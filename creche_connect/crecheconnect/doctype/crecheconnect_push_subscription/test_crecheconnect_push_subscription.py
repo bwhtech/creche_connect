@@ -52,7 +52,10 @@ class IntegrationTestCrecheConnectPush(IntegrationTestCase):
 	def pushes(self, job, name) -> dict:
 		with patch("creche_connect.push.webpush") as webpush:
 			job(name)
-		return {call.args[0]["endpoint"].rsplit("/", 1)[1]: json.loads(call.args[1]) for call in webpush.call_args_list}
+		return {
+			call.args[0]["endpoint"].rsplit("/", 1)[1]: json.loads(call.args[1])
+			for call in webpush.call_args_list
+		}
 
 	def test_new_thread_reaches_its_audience_but_not_its_author(self):
 		thread = self.post(self.coordinator, [self.district])
@@ -101,7 +104,9 @@ class IntegrationTestCrecheConnectPush(IntegrationTestCase):
 		self.assertEqual(set(self.pushes(push.reply_created, reply)), {self.volunteer, self.lead})
 
 	def test_reshare_to_team_reaches_the_new_people(self):
-		thread = api.create_thread("Test thread", "<p>Hello</p>", [self.state], designations=["Test coordinator"])["name"]
+		thread = api.create_thread(
+			"Test thread", "<p>Hello</p>", [self.state], designations=["Test coordinator"]
+		)["name"]
 		frappe.set_user(self.coordinator)
 		api.toggle_reshare(thread, "Please read", places=[self.district])
 		sent = self.pushes(push.reshare_created, f"{thread}-{self.coordinator}")
@@ -132,7 +137,11 @@ class IntegrationTestCrecheConnectPush(IntegrationTestCase):
 	def test_device_moves_to_whoever_signs_in_on_it(self):
 		frappe.set_user(self.outsider)
 		push.subscribe(device(self.volunteer))
-		owners = frappe.get_all(push.SUBSCRIPTION, {"endpoint": f"https://fcm.googleapis.com/fcm/send/{self.volunteer}"}, pluck="user")
+		owners = frappe.get_all(
+			push.SUBSCRIPTION,
+			{"endpoint": f"https://fcm.googleapis.com/fcm/send/{self.volunteer}"},
+			pluck="user",
+		)
 		self.assertEqual(owners, [self.outsider])
 		frappe.set_user(self.volunteer)
 		push.subscribe(device(self.volunteer))

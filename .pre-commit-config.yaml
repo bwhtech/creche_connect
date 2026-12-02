@@ -30,39 +30,6 @@ repos:
       - id: ruff-format
         name: "Run ruff formatter"
 
-  - repo: https://github.com/pre-commit/mirrors-prettier
-    rev: v2.7.1
-    hooks:
-      - id: prettier
-        types_or: [javascript, vue, scss]
-        # Ignore any files that might contain jinja / bundles
-        exclude: |
-            (?x)^(
-                creche_connect/public/dist/.*|
-                .*node_modules.*|
-                .*boilerplate.*|
-                creche_connect/templates/includes/.*|
-                creche_connect/public/js/lib/.*
-            )$
-
-
-  - repo: https://github.com/pre-commit/mirrors-eslint
-    rev: v8.44.0
-    hooks:
-      - id: eslint
-        types_or: [javascript]
-        args: ['--quiet']
-        # Ignore any files that might contain jinja / bundles
-        exclude: |
-            (?x)^(
-                creche_connect/public/dist/.*|
-                cypress/.*|
-                .*node_modules.*|
-                .*boilerplate.*|
-                creche_connect/templates/includes/.*|
-                creche_connect/public/js/lib/.*
-            )$
-
 ci:
     autoupdate_schedule: weekly
     skip: []

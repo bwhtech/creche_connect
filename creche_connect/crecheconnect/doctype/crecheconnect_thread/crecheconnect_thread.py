@@ -4,8 +4,8 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_datetime, now_datetime
 from frappe.query_builder import DocType
+from frappe.utils import get_datetime, now_datetime
 
 from creche_connect import push
 from creche_connect.api import (
@@ -34,8 +34,12 @@ class CrecheConnectThread(Document):
 		from creche_connect.crecheconnect.doctype.crecheconnect_thread_designation.crecheconnect_thread_designation import (
 			CrecheConnectThreadDesignation,
 		)
-		from creche_connect.crecheconnect.doctype.crecheconnect_thread_place.crecheconnect_thread_place import CrecheConnectThreadPlace
-		from creche_connect.crecheconnect.doctype.crecheconnect_thread_tag.crecheconnect_thread_tag import CrecheConnectThreadTag
+		from creche_connect.crecheconnect.doctype.crecheconnect_thread_place.crecheconnect_thread_place import (
+			CrecheConnectThreadPlace,
+		)
+		from creche_connect.crecheconnect.doctype.crecheconnect_thread_tag.crecheconnect_thread_tag import (
+			CrecheConnectThreadTag,
+		)
 
 		ack_required: DF.Check
 		content: DF.TextEditor | None
@@ -87,8 +91,14 @@ class CrecheConnectThread(Document):
 			frappe.qb.from_(Reaction)
 			.delete()
 			.where(
-				((Reaction.reference_doctype == "CrecheConnect Thread") & (Reaction.reference_name == str(self.name)))
-				| ((Reaction.reference_doctype == "CrecheConnect Reply") & Reaction.reference_name.isin(replies))
+				(
+					(Reaction.reference_doctype == "CrecheConnect Thread")
+					& (Reaction.reference_name == str(self.name))
+				)
+				| (
+					(Reaction.reference_doctype == "CrecheConnect Reply")
+					& Reaction.reference_name.isin(replies)
+				)
 			)
 			.run()
 		)

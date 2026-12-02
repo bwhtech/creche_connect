@@ -17,9 +17,15 @@ class CrecheConnectResource(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
-		from creche_connect.crecheconnect.doctype.crecheconnect_resource_file.crecheconnect_resource_file import CrecheConnectResourceFile
-		from creche_connect.crecheconnect.doctype.crecheconnect_thread_designation.crecheconnect_thread_designation import CrecheConnectThreadDesignation
-		from creche_connect.crecheconnect.doctype.crecheconnect_thread_place.crecheconnect_thread_place import CrecheConnectThreadPlace
+		from creche_connect.crecheconnect.doctype.crecheconnect_resource_file.crecheconnect_resource_file import (
+			CrecheConnectResourceFile,
+		)
+		from creche_connect.crecheconnect.doctype.crecheconnect_thread_designation.crecheconnect_thread_designation import (
+			CrecheConnectThreadDesignation,
+		)
+		from creche_connect.crecheconnect.doctype.crecheconnect_thread_place.crecheconnect_thread_place import (
+			CrecheConnectThreadPlace,
+		)
 
 		description: DF.SmallText | None
 		designations: DF.Table[CrecheConnectThreadDesignation]

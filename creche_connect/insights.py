@@ -17,9 +17,13 @@ def window_stats(start, end, members) -> dict:
 	threads = load_threads({"creation": ["between", [start, end]]})
 	audience = {t.name: {m.user for m in members if matches(m, t)} for t in threads}
 	in_threads = {"thread": ["in", list(audience) or [""]]}
-	visits = frappe.get_all("CrecheConnect Thread Visit", filters=in_threads, fields=["thread", "user", "creation"])
+	visits = frappe.get_all(
+		"CrecheConnect Thread Visit", filters=in_threads, fields=["thread", "user", "creation"]
+	)
 	acks = frappe.get_all("CrecheConnect Acknowledgement", filters=in_threads, fields=["thread", "user"])
-	replies = frappe.get_all("CrecheConnect Reply", filters=in_threads, fields=["name", "thread"], as_list=True)
+	replies = frappe.get_all(
+		"CrecheConnect Reply", filters=in_threads, fields=["name", "thread"], as_list=True
+	)
 	reply_thread = {str(name): thread for name, thread in replies}
 	reactions = frappe.get_all(
 		"CrecheConnect Reaction",

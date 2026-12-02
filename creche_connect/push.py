@@ -45,7 +45,12 @@ def subscribe(subscription: dict):
 		frappe.throw(_("This device can't receive notifications"))
 	frappe.db.delete(SUBSCRIPTION, {"endpoint": endpoint})
 	frappe.get_doc(
-		{"doctype": SUBSCRIPTION, "user": frappe.session.user, "endpoint": endpoint, "subscription": subscription}
+		{
+			"doctype": SUBSCRIPTION,
+			"user": frappe.session.user,
+			"endpoint": endpoint,
+			"subscription": subscription,
+		}
 	).insert(ignore_permissions=True)
 
 
@@ -105,7 +110,9 @@ def with_setting(settings: dict, value: str) -> set:
 def mentioned_users(ids: set, audience: set) -> set:
 	designations = [i.removeprefix(GROUP_MENTION) for i in ids if i.startswith(GROUP_MENTION)]
 	if designations:
-		ids |= set(frappe.get_all("CrecheConnect Member", {"designation": ["in", designations]}, pluck="user"))
+		ids |= set(
+			frappe.get_all("CrecheConnect Member", {"designation": ["in", designations]}, pluck="user")
+		)
 	return ids & audience
 
 
@@ -125,7 +132,11 @@ def reshare_created(name: str):
 	reshare = thread.reshares[user]
 	body = _("{0} reshared: {1}").format(get_fullname(user), reshare.note or preview(thread.content))
 	muted = with_setting(notify_settings(thread.name), "Mute")
-	push(dict.fromkeys(doc_audience(reshare) - {user, thread.owner} - muted, body), thread.title, f"/c/threads/{thread.name}")
+	push(
+		dict.fromkeys(doc_audience(reshare) - {user, thread.owner} - muted, body),
+		thread.title,
+		f"/c/threads/{thread.name}",
+	)
 
 
 def reply_created(name: str):
@@ -139,7 +150,9 @@ def reply_created(name: str):
 	mention_ids = set(extract_mentions(reply.content or ""))
 	audience = thread_audience(thread.name) | {thread.owner} if followers or mention_ids else {thread.owner}
 	mentioned = mentioned_users(mention_ids, audience)
-	bodies = dict.fromkeys(({thread.owner} | followers) & audience - with_setting(settings, "Mute"), f"{author}: {text}")
+	bodies = dict.fromkeys(
+		({thread.owner} | followers) & audience - with_setting(settings, "Mute"), f"{author}: {text}"
+	)
 	bodies |= dict.fromkeys(mentioned, _("{0} mentioned you: {1}").format(author, text))
 	bodies.pop(reply.owner, None)
 	push(bodies, thread.title, f"/c/threads/{thread.name}?reply={name}")

@@ -10,7 +10,12 @@ from creche_connect import api
 from creche_connect.search import CrecheConnectSearch, search
 
 EXTRA_TEST_RECORD_DEPENDENCIES = []
-IGNORE_TEST_RECORD_DEPENDENCIES = ["User", "CrecheConnect Place", "CrecheConnect Designation", "CrecheConnect Tag"]
+IGNORE_TEST_RECORD_DEPENDENCIES = [
+	"User",
+	"CrecheConnect Place",
+	"CrecheConnect Designation",
+	"CrecheConnect Tag",
+]
 
 
 def insert(doc: dict):
@@ -19,7 +24,13 @@ def insert(doc: dict):
 
 def place(kind: str, code: str, parent: str | None = None) -> str:
 	return insert(
-		{"doctype": "CrecheConnect Place", "place_name": code, "kind": kind, "code": code, "parent_place": parent}
+		{
+			"doctype": "CrecheConnect Place",
+			"place_name": code,
+			"kind": kind,
+			"code": code,
+			"parent_place": parent,
+		}
 	).name
 
 
@@ -297,7 +308,9 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		frappe.delete_doc("CrecheConnect Thread", name)
 		for doctype in ("CrecheConnect Reply", "CrecheConnect Thread Visit", "CrecheConnect Acknowledgement"):
 			self.assertFalse(frappe.db.exists(doctype, {"thread": name}))
-		self.assertFalse(frappe.db.exists("CrecheConnect Reaction", {"reference_name": ["in", [name, reply["id"]]]}))
+		self.assertFalse(
+			frappe.db.exists("CrecheConnect Reaction", {"reference_name": ["in", [name, reply["id"]]]})
+		)
 
 	def test_author_cannot_acknowledge_own_thread(self):
 		name = self.post(self.lead, [self.state], ack_required=True)
@@ -327,15 +340,26 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		name = self.post(self.lead, [self.state])
 		frappe.set_user(self.volunteer)
 		reply = api.add_reply(name, "<p>hi</p>")["id"]
-		self.assertRaises(frappe.PermissionError, api.update_message, "CrecheConnect Thread", name, "<p>x</p>")
+		self.assertRaises(
+			frappe.PermissionError, api.update_message, "CrecheConnect Thread", name, "<p>x</p>"
+		)
 		api.update_message("CrecheConnect Reply", reply, "<p>edited</p>")
 		frappe.set_user(self.lead)
-		self.assertRaises(frappe.PermissionError, api.update_message, "CrecheConnect Reply", reply, "<p>x</p>")
-		self.assertEqual(api.update_message("CrecheConnect Thread", name, "<p>new</p>", " New title ")["title"], "New title")
+		self.assertRaises(
+			frappe.PermissionError, api.update_message, "CrecheConnect Reply", reply, "<p>x</p>"
+		)
+		self.assertEqual(
+			api.update_message("CrecheConnect Thread", name, "<p>new</p>", " New title ")["title"],
+			"New title",
+		)
 		frappe.set_user(self.lead)
-		self.assertRaises(frappe.ValidationError, api.update_message, "CrecheConnect Thread", name, "<p>x</p>", " ")
+		self.assertRaises(
+			frappe.ValidationError, api.update_message, "CrecheConnect Thread", name, "<p>x</p>", " "
+		)
 		frappe.set_user("Administrator")
-		self.assertRaises(frappe.PermissionError, api.update_message, "CrecheConnect Reply", reply, "<p>by admin</p>")
+		self.assertRaises(
+			frappe.PermissionError, api.update_message, "CrecheConnect Reply", reply, "<p>by admin</p>"
+		)
 		desk = frappe.get_doc("CrecheConnect Thread", name)
 		self.assertRaises(frappe.PermissionError, desk.update({"content": "<p>by admin</p>"}).save)
 		frappe.get_doc("CrecheConnect Thread", name).update({"reply_policy": "posters"}).save()
@@ -388,7 +412,15 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 
 	def test_saving_a_member_without_renaming_keeps_them_logged_in(self):
 		insert({"doctype": "Role", "role_name": "Test Desk Role", "desk_access": 1})
-		insert({"doctype": "Has Role", "parent": self.volunteer, "parenttype": "User", "parentfield": "roles", "role": "Test Desk Role"})
+		insert(
+			{
+				"doctype": "Has Role",
+				"parent": self.volunteer,
+				"parenttype": "User",
+				"parentfield": "roles",
+				"role": "Test Desk Role",
+			}
+		)
 		frappe.db.sql(
 			"insert into tabSessions (user, sid, sessiondata, ipaddress, lastupdate, status) values (%s, %s, '{}', '127.0.0.1', now(), 'Active')",
 			(self.volunteer, frappe.generate_hash(length=20)),
@@ -413,7 +445,9 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		thread = api.get_thread(name)
 		self.assertIsNone(thread["editedAt"])
 		self.assertIsNone(thread["replies"][0]["editedAt"])
-		self.assertIsNotNone(api.update_message("CrecheConnect Reply", reply["id"], "<p>second</p>")["editedAt"])
+		self.assertIsNotNone(
+			api.update_message("CrecheConnect Reply", reply["id"], "<p>second</p>")["editedAt"]
+		)
 		frappe.set_user("Administrator")
 		frappe.get_doc("CrecheConnect Thread", name).update({"reply_policy": "posters"}).save()
 		frappe.set_user(self.lead)
@@ -570,7 +604,9 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertFalse(file.is_downloadable())
 		self.assertEqual(frappe.get_list("CrecheConnect Thread"), [])
 		for child in ("CrecheConnect Thread Place", "CrecheConnect Poll Option"):
-			self.assertEqual(frappe.get_list(child, parent_doctype="CrecheConnect Thread", fields=["parent"]), [])
+			self.assertEqual(
+				frappe.get_list(child, parent_doctype="CrecheConnect Thread", fields=["parent"]), []
+			)
 		stranger = "media-stranger@crecheconnect.test"
 		insert({"doctype": "User", "email": stranger, "first_name": "stranger", "user_type": "Website User"})
 		frappe.set_user("Administrator")
@@ -639,7 +675,14 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 
 	def test_uploaded_resource_file_is_private_to_members(self):
 		file = insert({"doctype": "File", "file_name": "guide.txt", "content": "hello", "is_private": 1})
-		resource = insert({"doctype": "CrecheConnect Resource", "title": "Guide", "kind": "Document", "files": [{"url": file.file_url}]})
+		resource = insert(
+			{
+				"doctype": "CrecheConnect Resource",
+				"title": "Guide",
+				"kind": "Document",
+				"files": [{"url": file.file_url}],
+			}
+		)
 		file.reload()
 		self.assertEqual((file.attached_to_doctype, file.attached_to_name), (resource.doctype, resource.name))
 		frappe.set_user(self.volunteer)
