@@ -251,7 +251,7 @@ THREADS = [
 		"seen": ["priya", "sneha", "deepak", "kiran"],
 		"tags": ["Logistics", "Urgent"],
 		"reactions": {"👍": ["deepak", "kiran"]},
-		"body": "<p>Because of the heavy rain alerts, evening classes at Pune and Nashik centres move to <strong>4–6 PM</strong> from tomorrow until the end of the month.</p><p>District officers, please inform the centre heads today.</p>",
+		"body": "<p>Because of the heavy rain alerts, evening classes at Pune and Nashik centres move to <strong>4-6 PM</strong> from tomorrow until the end of the month.</p><p>District officers, please inform the centre heads today.</p>",
 		"replies": [
 			(
 				"deepak",

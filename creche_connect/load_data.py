@@ -237,7 +237,11 @@ def clear():
 	)
 	for doctype in ("CrecheConnect Reply", "CrecheConnect Thread Visit", "CrecheConnect Acknowledgement"):
 		frappe.db.sql(f"delete from `tab{doctype}` where thread in ({threads})")
-	for doctype in ("CrecheConnect Thread Place", "CrecheConnect Thread Designation", "CrecheConnect Thread Tag"):
+	for doctype in (
+		"CrecheConnect Thread Place",
+		"CrecheConnect Thread Designation",
+		"CrecheConnect Thread Tag",
+	):
 		frappe.db.sql(
 			f"delete from `tab{doctype}` where parenttype = 'CrecheConnect Thread' and parent in ({threads})"
 		)

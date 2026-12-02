@@ -1,8 +1,8 @@
 from typing import ClassVar
 
 import frappe
-from frappe.search.sqlite_search import SQLiteSearch
 from frappe.query_builder import Criterion
+from frappe.search.sqlite_search import SQLiteSearch
 from frappe.utils import add_days, escape_html, now_datetime
 
 from creche_connect.api import Thread, ThreadPlace, ThreadTag, feed_query, get_me, thread_ids
@@ -63,7 +63,9 @@ def search(
 	days: int | None = None,
 ) -> dict:
 	since = add_days(now_datetime(), -days) if days else None
-	found = CrecheConnectSearch(tags, places, since).search(query.strip(), filters={"owner": authors} if authors else None)
+	found = CrecheConnectSearch(tags, places, since).search(
+		query.strip(), filters={"owner": authors} if authors else None
+	)
 	hits = [h for h in found["results"] if not since or h["modified"] >= since.timestamp()]
 	titles = {
 		str(name): title
@@ -80,7 +82,9 @@ def search(
 				"id": hit["id"],
 				"thread": hit["thread"],
 				"reply": str(hit["name"]) if hit["doctype"] == "CrecheConnect Reply" else None,
-				"title": marked(hit["title"]) if hit["doctype"] == "CrecheConnect Thread" else escape_html(titles[hit["thread"]]),
+				"title": marked(hit["title"])
+				if hit["doctype"] == "CrecheConnect Thread"
+				else escape_html(titles[hit["thread"]]),
 				"snippet": marked(hit["content"]),
 				"authorId": hit["author"],
 				"at": hit["modified"],

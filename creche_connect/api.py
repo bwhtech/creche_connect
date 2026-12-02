@@ -201,7 +201,10 @@ def reactions_for(doctype: str, names: list) -> dict:
 
 def load_threads(filters) -> list:
 	threads = frappe.get_all(
-		"CrecheConnect Thread", filters=filters, fields=THREAD_FIELDS, order_by="last_activity desc, name desc"
+		"CrecheConnect Thread",
+		filters=filters,
+		fields=THREAD_FIELDS,
+		order_by="last_activity desc, name desc",
 	)
 	if not threads:
 		return []
@@ -225,7 +228,15 @@ def load_threads(filters) -> list:
 	for r in frappe.get_all(
 		"CrecheConnect Reshare",
 		filters={"thread": ["in", names]},
-		fields=["name", "thread", "user", "place", "note", {"places": ["place"]}, {"designations": ["designation"]}],
+		fields=[
+			"name",
+			"thread",
+			"user",
+			"place",
+			"note",
+			{"places": ["place"]},
+			{"designations": ["designation"]},
+		],
 		order_by="creation asc",
 	):
 		r.places = [p.place for p in r.places]
@@ -359,13 +370,19 @@ def check_in_area(me, places: list):
 def check_content_length(content: str | None):
 	if len(content or "") > MAX_CONTENT_LENGTH:
 		frappe.throw(
-			_("This message is too long. Shorten it, or add long documents under Resources and link to them."),
+			_(
+				"This message is too long. Shorten it, or add long documents under Resources and link to them."
+			),
 			title=_("Message too long"),
 		)
 
 
 def check_only_author_edits(doc, *fields):
-	if not doc.is_new() and doc.owner != frappe.session.user and any(doc.has_value_changed(f) for f in fields):
+	if (
+		not doc.is_new()
+		and doc.owner != frappe.session.user
+		and any(doc.has_value_changed(f) for f in fields)
+	):
 		frappe.throw(_("Only the author can edit this message"), frappe.PermissionError)
 
 
@@ -700,7 +717,9 @@ def create_thread(
 	touch_visit(thread.name, me.user)
 	return {
 		"name": str(thread.name),
-		"tags": frappe.get_all("CrecheConnect Tag", filters={"name": ["in", tag_names]}, fields=["name", "color"]),
+		"tags": frappe.get_all(
+			"CrecheConnect Tag", filters={"name": ["in", tag_names]}, fields=["name", "color"]
+		),
 	}
 
 
@@ -743,7 +762,10 @@ def acknowledge(thread: str):
 
 @frappe.whitelist(methods=["POST"])
 def toggle_reshare(
-	thread: str, note: str | None = None, places: list[str] | None = None, designations: list[str] | None = None
+	thread: str,
+	note: str | None = None,
+	places: list[str] | None = None,
+	designations: list[str] | None = None,
 ) -> dict:
 	me = get_me()
 	doc = get_visible_thread(thread, me)
@@ -767,7 +789,9 @@ def toggle_reshare(
 				"designations": [{"designation": d} for d in designations or []],
 			}
 		).insert(ignore_permissions=True)
-		frappe.db.set_value("CrecheConnect Thread", thread, "last_activity", now_datetime(), update_modified=False)
+		frappe.db.set_value(
+			"CrecheConnect Thread", thread, "last_activity", now_datetime(), update_modified=False
+		)
 		notify_audience(thread)
 	return serialize(load_threads({"name": thread}), me)[0]
 
@@ -843,18 +867,27 @@ def toggle_reaction(doctype: Literal["CrecheConnect Thread", "CrecheConnect Repl
 	if emoji not in EMOJIS:
 		frappe.throw(_("Unsupported reaction"))
 	me = get_me()
-	thread = name if doctype == "CrecheConnect Thread" else frappe.db.get_value("CrecheConnect Reply", name, "thread")
+	thread = (
+		name
+		if doctype == "CrecheConnect Thread"
+		else frappe.db.get_value("CrecheConnect Reply", name, "thread")
+	)
 	get_visible_thread(thread, me)
 	mine = {"reference_doctype": doctype, "reference_name": name, "user": me.user}
 	had = frappe.db.exists("CrecheConnect Reaction", {**mine, "emoji": emoji})
 	frappe.db.delete("CrecheConnect Reaction", mine)
 	if not had:
-		frappe.get_doc({"doctype": "CrecheConnect Reaction", **mine, "emoji": emoji}).insert(ignore_permissions=True)
+		frappe.get_doc({"doctype": "CrecheConnect Reaction", **mine, "emoji": emoji}).insert(
+			ignore_permissions=True
+		)
 
 
 @frappe.whitelist(methods=["POST"])
 def update_message(
-	doctype: Literal["CrecheConnect Thread", "CrecheConnect Reply"], name: str, content: str, title: str | None = None
+	doctype: Literal["CrecheConnect Thread", "CrecheConnect Reply"],
+	name: str,
+	content: str,
+	title: str | None = None,
 ) -> dict:
 	get_me()
 	doc = frappe.get_doc(doctype, name)
