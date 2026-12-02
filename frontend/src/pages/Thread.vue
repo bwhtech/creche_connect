@@ -83,6 +83,7 @@ watch(
   () => state.activity,
   (a) => a?.thread === props.id && load(),
 )
+watch(() => state.resyncAt, () => load())
 
 const reply = replyDraft(() => props.id)
 const replyEmpty = computed(() => isBlank(reply.value))

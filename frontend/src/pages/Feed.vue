@@ -6,7 +6,7 @@ import FeedList from '../components/FeedList.vue'
 import TagFilter from '../components/TagFilter.vue'
 import { __ } from '../lib/translate'
 import FeedSidebar from '../components/FeedSidebar.vue'
-import { state, useMe, canStart, tagById, loadThreads, loadCounts, isMobile } from '../lib/store'
+import { state, useMe, canStart, tagById, resync, loadThreads, loadCounts, isMobile } from '../lib/store'
 
 const me = useMe()
 const route = useRoute()
@@ -36,6 +36,28 @@ async function more() {
   }
 }
 
+const pull = ref(0)
+const pulling = ref(false)
+const refreshing = ref(false)
+let startY = 0
+function pullStart(e: TouchEvent) {
+  pulling.value = !refreshing.value && (e.currentTarget as HTMLElement).scrollTop <= 0
+  startY = e.touches[0].clientY
+}
+function pullMove(e: TouchEvent) {
+  if (pulling.value) pull.value = Math.min(Math.max(e.touches[0].clientY - startY, 0) / 2, 80)
+}
+async function pullEnd() {
+  if (!pulling.value) return
+  pulling.value = false
+  if (pull.value >= 60) {
+    refreshing.value = true
+    await resync().catch(() => {})
+    refreshing.value = false
+  }
+  pull.value = 0
+}
+
 const count = (n: number) => (n ? ` ${n}` : '')
 const filters = computed(() => [
   { label: __('All'), value: '' },
@@ -59,7 +81,19 @@ const title = computed(
     </PageHeader>
 
     <div class="flex min-h-0 flex-1">
-      <div class="min-w-0 flex-1 overflow-y-auto">
+      <div class="min-w-0 flex-1 overflow-y-auto" @touchstart.passive="pullStart" @touchmove.passive="pullMove" @touchend="pullEnd" @touchcancel="pullEnd">
+        <div
+          v-if="isMobile"
+          class="flex items-end justify-center overflow-hidden"
+          :class="!pulling && 'transition-[height]'"
+          :style="{ height: `${refreshing ? 48 : pull}px` }"
+        >
+          <span
+            class="mb-3 size-5 text-ink-gray-6 transition-transform"
+            :class="refreshing ? 'lucide-loader-circle animate-spin' : ['lucide-arrow-down', pull >= 60 && 'rotate-180']"
+            aria-hidden="true"
+          />
+        </div>
         <div class="mx-auto max-w-[860px] px-3 pt-4 pb-20 sm:px-6 md:pt-8 lg:max-w-[680px]">
           <TabButtons v-if="isMobile" class="mb-3 w-full overflow-x-auto [scrollbar-width:none] [&>*]:flex-1" :model-value="filter ?? ''" :options="filters" @update:model-value="setFilter" />
           <TagFilter v-if="!isMobile || !filter || tag" class="lg:hidden" />
