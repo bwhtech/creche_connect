@@ -1,7 +1,7 @@
-import { reactive, computed, type Ref } from 'vue'
+import { reactive, computed, watch, type Ref } from 'vue'
 import { call, frappeRequest, dayjsLocal, upload, toast, dialog } from 'frappe-ui'
 import { io } from 'socket.io-client'
-import { breakpointsTailwind, useBreakpoints, useStorage } from '@vueuse/core'
+import { breakpointsTailwind, useBreakpoints, useDocumentVisibility, useStorage } from '@vueuse/core'
 import { disablePush, enablePush, pushOn, pushSupported } from './push'
 import { __ } from './translate'
 
@@ -56,6 +56,7 @@ export const state = reactive({
   feed: { filter: undefined as string | undefined, tag: undefined as string | undefined },
   counts: { total: 0, tags: {} as Record<string, number>, unread: 0, ack: 0 },
   activity: null as { thread: string } | null,
+  resyncAt: 0,
 })
 
 const placeMap = computed(() => Object.fromEntries(state.places.map((p) => [p.id, p])))
@@ -224,6 +225,12 @@ export function listenForActivity() {
       loadCounts()
     }, 300)
   })
+  watch(useDocumentVisibility(), (v) => v === 'visible' && resync())
+}
+
+export function resync() {
+  state.resyncAt = Date.now()
+  return Promise.all([loadBoot(), loadCounts(), state.threadsLoaded && loadThreads('refresh')])
 }
 
 export const fetchLatestReplies = (id: string, limit: number) => get('creche_connect.api.get_replies', { thread: id, limit })

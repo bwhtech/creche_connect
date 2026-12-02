@@ -6,7 +6,7 @@ import FeedList from '../components/FeedList.vue'
 import TagFilter from '../components/TagFilter.vue'
 import { __ } from '../lib/translate'
 import FeedSidebar from '../components/FeedSidebar.vue'
-import { state, useMe, canStart, tagById, loadThreads, loadCounts, isMobile } from '../lib/store'
+import { state, useMe, canStart, tagById, resync, loadThreads, loadCounts, isMobile } from '../lib/store'
 
 const me = useMe()
 const route = useRoute()
@@ -52,7 +52,7 @@ async function pullEnd() {
   pulling.value = false
   if (pull.value >= 60) {
     refreshing.value = true
-    await Promise.all([loadThreads('refresh'), loadCounts()]).catch(() => {})
+    await resync().catch(() => {})
     refreshing.value = false
   }
   pull.value = 0
