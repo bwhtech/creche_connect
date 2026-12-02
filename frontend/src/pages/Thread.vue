@@ -317,9 +317,16 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                 <template #prefix><span :class="policyOf(thread.policy).icon" class="size-3" aria-hidden="true" /></template>
               </Badge>
             </div>
-            <div class="-mx-2 space-y-1 pt-3">
-              <Button v-if="thread.hasOlder" class="mx-2 mb-2" variant="ghost" :label="__('Load older replies')" :loading="loadingOlder" @click="loadOlder" />
-              <template v-for="(m, i) in thread.replies" :key="m.id">
+            <TransitionGroup
+              tag="div"
+              class="-mx-2 space-y-1 pt-3"
+              enter-active-class="transition duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+              enter-from-class="opacity-0 translate-y-2 motion-reduce:translate-y-0"
+              leave-active-class="transition-opacity duration-150 ease-out"
+              leave-to-class="opacity-0"
+            >
+              <Button v-if="thread.hasOlder" key="older" class="mx-2 mb-2" variant="ghost" :label="__('Load older replies')" :loading="loadingOlder" @click="loadOlder" />
+              <div v-for="(m, i) in thread.replies" :key="m.id" class="space-y-1">
                 <div v-if="i === firstNew" id="new-replies" class="flex items-center gap-2 px-2 py-1 text-xs font-medium text-ink-red-4">
                   <span class="h-px flex-1 bg-surface-red-4" aria-hidden="true" />{{ __('New') }}
                 </div>
@@ -332,9 +339,9 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                   :class="{ 'bg-surface-gray-2': highlighted === m.id }"
                   @delete="confirmDelete(thread, m)"
                 />
-              </template>
-              <p v-if="!thread.replies.length" class="px-2 py-8 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
-            </div>
+              </div>
+              <p v-if="!thread.replies.length" key="empty" class="px-2 py-8 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
+            </TransitionGroup>
           </div>
         </div>
 
