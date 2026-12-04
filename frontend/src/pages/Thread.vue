@@ -109,14 +109,8 @@ function onKey(e: KeyboardEvent) {
 const acking = ref(false)
 async function ack() {
   acking.value = true
-  try {
-    await acknowledge(thread.value)
-    toast.success(__('Acknowledged'))
-  } catch (e) {
-    toast.error(errorText(e, __('Could not acknowledge')))
-  } finally {
-    acking.value = false
-  }
+  await acknowledge(thread.value)
+  acking.value = false
 }
 
 const replyBlock = computed(() =>

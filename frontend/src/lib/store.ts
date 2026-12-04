@@ -343,7 +343,11 @@ export async function deleteThread(t) {
 }
 
 export async function acknowledge(t) {
-  await post('creche_connect.api.acknowledge', { thread: t.id })
+  try {
+    await post('creche_connect.api.acknowledge', { thread: t.id })
+  } catch (e) {
+    return toast.error(errorText(e, __('Could not acknowledge')))
+  }
   loadCounts()
   for (const x of copies(t)) Object.assign(x, { needsAck: false, acks: [...x.acks, state.me.id] })
 }

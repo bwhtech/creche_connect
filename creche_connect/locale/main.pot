@@ -1793,6 +1793,15 @@ msgstr ""
 msgid "{0} asked everyone in the audience to acknowledge this thread."
 msgstr ""
 
+#: frontend/src/components/ThreadCard.vue:98
+#, python-brace-format
+msgid "{0} asked you to acknowledge this."
+msgstr ""
+
+#: frontend/src/components/ThreadCard.vue:105
+msgid "You acknowledged this"
+msgstr ""
+
 #: frontend/src/components/GeoPicker.vue:37
 #, python-brace-format
 msgid "{0} block"

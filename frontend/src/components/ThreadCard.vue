@@ -20,7 +20,7 @@ import TagChips from './TagChips.vue'
 import Reactions from './Reactions.vue'
 import ReshareButton from './ReshareButton.vue'
 import FileViewer from './FileViewer.vue'
-import { shareThread, userById, policyOf, when, withPreviews, fetchLatestReplies } from '../lib/store'
+import { acknowledge, shareThread, userById, policyOf, when, withPreviews, fetchLatestReplies } from '../lib/store'
 
 const props = defineProps<{ thread: any; first?: boolean }>()
 const router = useRouter()
@@ -39,6 +39,16 @@ function open(e: MouseEvent) {
   const controls = 'a, button, input, audio, video, [role=button]'
   if (e.composedPath().some((el) => el instanceof Element && el.matches(controls)) || getSelection()?.toString()) return
   router.push(to.value)
+}
+
+const acking = ref(false)
+const justAcked = ref(false)
+async function ack() {
+  acking.value = true
+  await acknowledge(props.thread)
+  acking.value = false
+  justAcked.value = !props.thread.needsAck
+  setTimeout(() => (justAcked.value = false), 3000)
 }
 
 const expanded = ref(false)
@@ -92,9 +102,18 @@ function toggle() {
         <Badge v-if="thread.policy !== 'everyone'" :label="policyOf(thread.policy).short" :theme="policyOf(thread.policy).theme" variant="outline" size="sm">
           <template #prefix><span :class="policyOf(thread.policy).icon" class="size-3" aria-hidden="true" /></template>
         </Badge>
-        <span v-if="thread.needsAck" class="text-xs text-ink-blue-link">{{ __('Needs your acknowledgment') }}</span>
         <TagChips v-if="thread.tags.length" :tags="thread.tags" />
       </div>
+      <div v-if="thread.needsAck" class="mt-3 flex items-center gap-3 rounded-4 bg-surface-blue-2 px-3 py-2.5">
+        <span class="lucide-badge-check size-4 shrink-0 text-ink-blue-6" aria-hidden="true" />
+        <p class="flex-1 text-p-sm text-ink-gray-8">{{ __('{0} asked you to acknowledge this.', userById(thread.authorId).name.split(' ')[0]) }}</p>
+        <Button variant="solid" theme="gray" size="sm" :label="__('Acknowledge')" :loading="acking" @click="ack" />
+      </div>
+      <Transition leave-active-class="transition-opacity duration-300" leave-to-class="opacity-0">
+        <p v-if="justAcked" class="mt-3 flex items-center gap-1.5 text-sm text-ink-gray-6">
+          <span class="lucide-badge-check size-4 shrink-0 text-ink-green-6" aria-hidden="true" />{{ __('You acknowledged this') }}
+        </p>
+      </Transition>
     </div>
     <div class="flex items-center gap-3 border-t border-outline-gray-1 bg-surface-gray-1 px-2.5 py-2 md:px-3.5">
       <Reactions :target="thread" doctype="CrecheConnect Thread" />
