@@ -1,5 +1,5 @@
 import { reactive, computed, watch, type Ref } from 'vue'
-import { call, frappeRequest, dayjsLocal, upload, toast, dialog } from 'frappe-ui'
+import { call, frappeRequest, dayjs, dayjsLocal, upload, toast, dialog } from 'frappe-ui'
 import { io } from 'socket.io-client'
 import { breakpointsTailwind, useBreakpoints, useDocumentVisibility, useStorage } from '@vueuse/core'
 import { disablePush, enablePush, pushOn, pushSupported } from './push'
@@ -20,6 +20,9 @@ export const uploadFunction = (file: File, o?: Parameters<typeof upload>[1]) =>
 export const colorOf = (c: string) => COLORS[c] ?? COLORS.blue
 const PLACE_COLORS = { Country: 'gray', State: 'green', District: 'blue', Block: 'violet' }
 export const when = (s: string) => dayjsLocal(s)
+dayjs.updateLocale('en', {
+  relativeTime: { future: 'in %s', past: '%s', s: 'now', m: '1m', mm: '%dm', h: '1h', hh: '%dh', d: '1d', dd: '%dd', M: '1mo', MM: '%dmo', y: '1y', yy: '%dy' },
+})
 export const errorText = (e, fallback: string) => e?.messages?.[0] ?? fallback
 
 const BUSY = ['QueryDeadlockError', 'QueryTimeoutError']
