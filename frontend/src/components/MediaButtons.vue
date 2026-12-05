@@ -26,9 +26,8 @@ async function addAudio(file: File) {
 }
 function attach(file?: File) {
   if (!file) return
-  if (file.type.startsWith('video/')) props.editor.chain().focus().uploadVideo(file).run()
-  else if (file.type.startsWith('audio/')) addAudio(file)
-  else toast.error(__('Pick an audio or video file'))
+  if (file.type.startsWith('audio/')) addAudio(file)
+  else props.editor.chain().focus().dropFiles([file]).run()
 }
 function onPick(e: Event) {
   const input = e.target as HTMLInputElement
@@ -82,13 +81,13 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
       </Tooltip>
     </template>
     <template v-else>
-      <Tooltip :text="__('Attach audio or video')">
-        <Button variant="ghost" icon="lucide-paperclip" :aria-label="__('Attach audio or video')" :loading="uploading" @click="picker?.click()" />
+      <Tooltip :text="__('Attach PDF, audio or video')">
+        <Button variant="ghost" icon="lucide-paperclip" :aria-label="__('Attach PDF, audio or video')" :loading="uploading" @click="picker?.click()" />
       </Tooltip>
       <Tooltip :text="__('Record a voice note')">
         <Button variant="ghost" icon="lucide-mic" :aria-label="__('Record a voice note')" @click="record" />
       </Tooltip>
     </template>
-    <input ref="picker" type="file" accept="audio/*,video/*" class="hidden" @change="onPick" />
+    <input ref="picker" type="file" accept="application/pdf,audio/*,video/*" class="hidden" @change="onPick" />
   </div>
 </template>

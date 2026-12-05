@@ -207,7 +207,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
       </template>
     </PageHeaderMobile>
     <PageHeader v-else>
-      <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: thread ? thread.title : __('Thread') }]" />
+      <Breadcrumbs class="max-w-lg" :items="[{ label: __('Feed'), route: { path: '/' } }, { label: thread ? thread.title : __('Thread') }]" />
     </PageHeader>
 
     <div v-if="loading" data-testid="thread-loading-skeleton" class="min-h-0 flex-1 overflow-y-auto">
