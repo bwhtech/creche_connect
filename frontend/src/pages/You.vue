@@ -5,7 +5,7 @@ import { Avatar, Button, useColorScheme } from 'frappe-ui'
 import AvatarPicker from '../components/AvatarPicker.vue'
 import { __, lang } from '../lib/translate'
 import { state, useMe, logout, togglePush, changeLanguage } from '../lib/store'
-import { pushOffered, pushOn } from '../lib/push'
+import { pushBusy, pushOffered, pushOn } from '../lib/push'
 
 const me = useMe()
 const router = useRouter()
@@ -19,7 +19,7 @@ const groups = computed(() => [
     ...(me.value.admin ? [{ label: __('Insights'), icon: 'lucide-chart-column', onClick: () => router.push('/insights') }] : []),
   ],
   [
-    ...(pushOffered ? [{ label: __('Notifications'), icon: 'lucide-bell', value: pushOn.value ? __('On') : __('Off'), onClick: togglePush }] : []),
+    ...(pushOffered ? [{ label: __('Notifications'), icon: pushBusy.value ? 'lucide-loader-circle animate-spin' : 'lucide-bell', value: pushOn.value ? __('On') : __('Off'), disabled: pushBusy.value, onClick: togglePush }] : []),
     { label: __('Theme'), icon: dark.value ? 'lucide-moon' : 'lucide-sun', value: dark.value ? __('Dark') : __('Light'), onClick: toggleColorScheme },
     ...(state.languages.length > 1 ? [{ label: __('Language'), icon: 'lucide-languages', value: state.languages.find((l) => l.name === lang)?.language_name, select: true }] : []),
     { label: __('Log out'), icon: 'lucide-log-out', onClick: logout },
@@ -40,7 +40,7 @@ const groups = computed(() => [
       </div>
 
       <nav v-for="(items, i) in groups" :key="i" class="mt-6 overflow-hidden rounded-7 bg-surface-base">
-        <component :is="item.select ? 'label' : 'button'" v-for="(item, j) in items" :key="item.label" :type="item.select ? undefined : 'button'" class="relative block w-full text-left active:bg-surface-gray-2" @click="item.onClick">
+        <component :is="item.select ? 'label' : 'button'" v-for="(item, j) in items" :key="item.label" :type="item.select ? undefined : 'button'" class="relative block w-full text-left active:bg-surface-gray-2 disabled:opacity-60" :disabled="item.disabled" @click="item.onClick">
           <span class="flex min-h-14 w-full items-stretch">
             <span class="flex w-14 shrink-0 items-center justify-center">
               <span :class="[item.icon, 'size-5 text-ink-gray-8']" aria-hidden="true" />
