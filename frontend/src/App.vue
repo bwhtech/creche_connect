@@ -8,7 +8,7 @@ import StatusPage from './components/StatusPage.vue'
 import AvatarPicker from './components/AvatarPicker.vue'
 import { __, lang } from './lib/translate'
 import { state, loadBoot, loadCounts, listenForActivity, useMe, canStart, RESOURCE_KINDS, logout, isMobile, togglePush, changeLanguage } from './lib/store'
-import { pushOffered, pushOn, checkPush } from './lib/push'
+import { pushBusy, pushOffered, pushOn, checkPush } from './lib/push'
 
 const me = useMe()
 onMounted(() => {
@@ -50,7 +50,7 @@ watchEffect(() => {
 const pickingAvatar = ref(false)
 const userMenu = computed(() => [
   { label: me.value.image ? __('Change photo') : __('Add photo'), icon: 'lucide-circle-user-round', onClick: () => (pickingAvatar.value = true) },
-  ...(pushOffered ? [{ label: pushOn.value ? __('Turn off notifications') : __('Turn on notifications'), icon: pushOn.value ? 'lucide-bell-off' : 'lucide-bell', onClick: togglePush }] : []),
+  ...(pushOffered ? [{ label: pushOn.value ? __('Turn off notifications') : __('Turn on notifications'), icon: pushBusy.value ? 'lucide-loader-circle animate-spin' : pushOn.value ? 'lucide-bell-off' : 'lucide-bell', disabled: pushBusy.value, onClick: togglePush }] : []),
   resolvedColorScheme.value === 'dark'
     ? { label: __('Light mode'), icon: 'lucide-sun', onClick: toggleColorScheme }
     : { label: __('Dark mode'), icon: 'lucide-moon', onClick: toggleColorScheme },

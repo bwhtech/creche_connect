@@ -4,6 +4,7 @@ import { __ } from './translate'
 
 export const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 export const pushOn = ref(false)
+export const pushBusy = ref(false)
 export const pushOffered = pushSupported || /iPhone|iPad/.test(navigator.userAgent)
 
 const registration = () => navigator.serviceWorker.getRegistration('/c')

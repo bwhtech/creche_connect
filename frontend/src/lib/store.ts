@@ -2,7 +2,7 @@ import { reactive, computed, watch, type Ref } from 'vue'
 import { call, frappeRequest, dayjs, dayjsLocal, upload, toast, dialog } from 'frappe-ui'
 import { io } from 'socket.io-client'
 import { breakpointsTailwind, useBreakpoints, useDocumentVisibility, useStorage } from '@vueuse/core'
-import { disablePush, enablePush, pushOn, pushSupported } from './push'
+import { disablePush, enablePush, pushBusy, pushOn, pushSupported } from './push'
 import { __ } from './translate'
 
 const COLORS = {
@@ -484,10 +484,14 @@ export async function setPinned(r, pinned: boolean) {
 
 export async function togglePush() {
   if (!pushSupported) return toast.info(__('On iPhone, add CrecheConnect to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and turn notifications on.'), { duration: 10000 })
+  if (pushBusy.value) return
+  pushBusy.value = true
   try {
     await (pushOn.value ? disablePush() : enablePush())
     toast.success(pushOn.value ? __('Notifications are on for this device') : __('Notifications are off for this device'))
   } catch (e) {
     toast.error(errorText(e, e?.message || __('Could not change notifications')))
+  } finally {
+    pushBusy.value = false
   }
 }
