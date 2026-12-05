@@ -42,7 +42,7 @@ self.addEventListener('notificationclick', (event) => {
 	event.waitUntil(
 		self.clients.matchAll({ type: 'window' }).then((windows) => {
 			const open = windows.find((w) => new URL(w.url).pathname.startsWith('/c'))
-			return open ? open.navigate(url).then((w) => w?.focus()) : self.clients.openWindow(url)
+			return open ? open.focus().then((w) => w.navigate(url)) : self.clients.openWindow(url)
 		}),
 	)
 })
