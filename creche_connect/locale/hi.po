@@ -195,8 +195,8 @@ msgstr "पढ़ने की पुष्टि माँगें"
 
 #: frontend/src/components/MediaButtons.vue:85
 #: frontend/src/components/MediaButtons.vue:86
-msgid "Attach audio or video"
-msgstr "ऑडियो या वीडियो जोड़ें"
+msgid "Attach PDF, audio or video"
+msgstr "PDF, ऑडियो या वीडियो जोड़ें"
 
 #. Label of the audience_section (Section Break) field in DocType
 #. 'CrecheConnect Thread'
@@ -1062,10 +1062,6 @@ msgstr "कोई फ़ोटो चुनें"
 msgid "Pick a place below to see who this reaches."
 msgstr "यह किस तक पहुँचेगी, देखने के लिए नीचे जगह चुनें।"
 
-#: frontend/src/components/MediaButtons.vue:31
-msgid "Pick an audio or video file"
-msgstr "कोई ऑडियो या वीडियो फ़ाइल चुनें"
-
 #: creche_connect/api.py:681 frontend/src/pages/Compose.vue:73
 msgid "Pick at least one place"
 msgstr "कम से कम एक जगह चुनें"
@@ -1918,3 +1914,7 @@ msgstr "सभी पोस्ट"
 #: frontend/src/components/FeedSidebar.vue
 msgid "See all"
 msgstr "सभी देखें"
+
+#: frontend/src/lib/editor.ts:6
+msgid "Only PDF files can be attached"
+msgstr "केवल PDF फ़ाइलें जोड़ी जा सकती हैं"

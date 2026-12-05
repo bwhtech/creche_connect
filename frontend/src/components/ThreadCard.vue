@@ -25,14 +25,21 @@ import { acknowledge, shareThread, userById, policyOf, when, withPreviews, fetch
 const props = defineProps<{ thread: any; first?: boolean }>()
 const router = useRouter()
 const to = computed(() => `/threads/${props.thread.id}`)
-const html = computed(() => withPreviews(props.thread.body, props.first))
+const parts = computed(() => {
+  const doc = new DOMParser().parseFromString(withPreviews(props.thread.body, props.first), 'text/html')
+  const nodes = [...doc.body.querySelectorAll('img, video, audio')]
+  const media = nodes[0]?.outerHTML
+  nodes.forEach((n) => n.remove())
+  doc.body.querySelectorAll('p:empty').forEach((p) => p.remove())
+  return { text: doc.body.innerHTML.trim(), media, more: nodes.length > 1 }
+})
 const body = ref<HTMLElement>()
 const clipped = ref(false)
 useResizeObserver(body, () => (clipped.value = body.value!.scrollHeight > body.value!.clientHeight + 1))
 
 const viewing = ref<{ url: string; name: string } | null>(null)
 function open(e: MouseEvent) {
-  if (e.target instanceof HTMLImageElement && body.value?.contains(e.target)) {
+  if (e.target instanceof HTMLImageElement && e.target.closest('.card-media')) {
     viewing.value = { url: e.target.src, name: e.target.alt || props.thread.title }
     return
   }
@@ -88,13 +95,9 @@ function toggle() {
         </RouterLink>
         <span v-if="thread.unread" class="size-2 shrink-0 rounded-full bg-surface-blue-7" :aria-label="__('Unread')" />
       </div>
-      <div
-        ref="body"
-        class="rich card-media mt-1.5 max-h-72 text-p-sm text-ink-gray-7"
-        :class="clipped && '[mask-image:linear-gradient(to_bottom,black_70%,transparent)]'"
-        v-html="html"
-      />
-      <span v-if="clipped" class="text-sm text-ink-blue-link">{{ __('Show more') }}</span>
+      <div v-if="parts.text" ref="body" class="rich mt-1.5 line-clamp-5 text-p-sm text-ink-gray-7" v-html="parts.text" />
+      <div v-if="parts.media" class="rich card-media" v-html="parts.media" />
+      <span v-if="clipped || parts.more" class="text-sm text-ink-blue-link">{{ __('Show more') }}</span>
       <Poll v-if="thread.poll" :thread="thread" class="mt-3 cursor-auto" @click.stop />
 
       <div class="mt-4 flex flex-wrap items-center gap-2">
