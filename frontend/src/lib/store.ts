@@ -258,7 +258,7 @@ export const fetchLatestReplies = (id: string, limit: number) => get('creche_con
 export const fetchThread = latest((id: string) => get('creche_connect.api.get_thread', { name: id }))
 export async function logout() {
   await disablePush().catch(() => {})
-  if ('caches' in window) for (const key of await caches.keys()) await (key === 'crecheconnect-api' ? caches.delete(key) : caches.open(key).then((c) => c.delete('/c')))
+  if ('caches' in window) for (const key of await caches.keys()) await (key.startsWith('crecheconnect-api:') ? caches.delete(key) : caches.open(key).then((c) => c.delete('/c')))
   await call('logout')
   window.location.href = '/login?redirect-to=/c'
 }

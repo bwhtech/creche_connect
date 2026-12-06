@@ -1,5 +1,5 @@
 const CACHE = `crecheconnect${location.search}`
-const API_CACHE = 'crecheconnect-api'
+const API_CACHE = 'crecheconnect-api:'
 const SWR = /^\/api\/method\/creche_connect\.api\.get_(boot|counts|threads)$/
 
 self.addEventListener('install', () => self.skipWaiting())
@@ -33,19 +33,19 @@ self.addEventListener('fetch', (event) => {
 async function staleWhileRevalidate(event, request) {
 	const user = (await self.cookieStore?.get('user_id'))?.value
 	if (!user || user === 'Guest') return fetch(request)
-	const url = new URL(request.url)
-	url.searchParams.set('_user', user)
-	const cache = await caches.open(API_CACHE)
-	const hit = await cache.match(url.href)
+	const name = API_CACHE + user
+	const cache = await caches.open(name)
+	const hit = await cache.match(request.url)
+	if (!hit) for (const key of await caches.keys()) if (key.startsWith(API_CACHE) && key !== name) await caches.delete(key)
 	const fresh = request.headers.get('cache-control') === 'no-cache'
 	const served = !fresh && (await hit?.clone().text())
 	const network = fetch(request).then(async (response) => {
 		if (!response.ok || response.redirected || !response.headers.get('content-type')?.includes('json')) {
-			if ([401, 403].includes(response.status) || response.redirected) await cache.delete(url.href)
+			if ([401, 403].includes(response.status) || response.redirected) await caches.delete(name)
 			return response
 		}
 		const body = await response.clone().text()
-		await cache.put(url.href, response.clone())
+		await cache.put(request.url, response.clone())
 		if (hit && !fresh && body !== served) for (const client of await self.clients.matchAll({ type: 'window' })) client.postMessage('crecheconnect-api')
 		return response
 	})
