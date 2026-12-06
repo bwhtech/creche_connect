@@ -167,7 +167,7 @@ function togglePin(r, pinned: boolean) {
                 <Badge class="max-md:hidden" :label="kindOf(selected).label" :theme="kindOf(selected).color" variant="subtle" size="sm" />
               </div>
               <p v-if="selected.description" class="mt-1 text-p-sm text-ink-gray-6">{{ __(selected.description) }}</p>
-              <AudienceChips v-if="me.admin && selected.places.length" :geo="selected" class="mt-2" />
+              <AudienceChips v-if="me.admin && selected.places.length" :geo="selected" class="mt-2 text-sm text-ink-gray-6" />
             </div>
             <template v-if="me.admin && !isMobile">
               <Switch :model-value="selected.pinned" :label="__('Pinned')" @update:model-value="togglePin(selected, $event)" />

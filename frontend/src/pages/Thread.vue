@@ -247,14 +247,14 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
       <div class="flex min-w-0 flex-1 flex-col">
         <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto">
           <div class="mx-auto max-w-[770px] px-4 pt-5 pb-12 sm:px-6 md:pt-10">
-            <AudienceChips :geo="thread.geo" />
-            <TextInput v-if="editing" v-model="editing.title" class="mt-4" size="lg" :aria-label="__('Topic')" />
-            <h1 v-else class="mt-4 text-2xl font-semibold text-ink-gray-9 md:text-3xl">{{ thread.title }}</h1>
+            <TextInput v-if="editing" v-model="editing.title" size="lg" :aria-label="__('Topic')" />
+            <h1 v-else class="text-2xl font-semibold text-ink-gray-9 md:text-3xl">{{ thread.title }}</h1>
             <div class="mt-4 flex items-center gap-2.5">
               <Avatar :label="author.name" :image="author.image" size="md" />
               <span class="shrink-0 text-sm text-ink-gray-8">{{ author.name }}</span>
               <span class="truncate text-sm text-ink-gray-6">{{ author.title }}</span>
               <span class="shrink-0 text-sm text-ink-gray-6">· {{ when(thread.createdAt).fromNow() }}</span>
+              <span v-if="thread.geo?.places?.length" class="flex shrink-0 items-center gap-1 text-sm text-ink-gray-6">· <AudienceChips :geo="thread.geo" /></span>
               <Tooltip v-if="thread.editedAt" :text="__('Edited {0}', when(thread.editedAt).format('DD MMM YYYY, h:mm A'))">
                 <span class="text-sm text-ink-gray-6">{{ __('(edited)') }}</span>
               </Tooltip>

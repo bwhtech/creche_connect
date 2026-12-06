@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { Button, Checkbox, TextInput } from 'frappe-ui'
 import { __ } from '../lib/translate'
-import { state, useMe, allowedPlaces, inPlace, rootPlace, peopleByPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS, toggleIn, colorOf, placeById } from '../lib/store'
+import { state, useMe, allowedPlaces, inPlace, rootPlace, peopleByPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS, toggleIn, colorOf, placeById, placeIcon } from '../lib/store'
 
 const draft = defineModel<{ places: string[]; designations: string[] }>({ required: true })
 
@@ -37,7 +37,6 @@ const childLabel = (p) => {
   return n === 1 ? __('{0} block', n) : __('{0} blocks', n)
 }
 const indent = (kind: string) => (query.value ? 'pl-4' : ({ Country: 'pl-4', State: 'pl-4', District: 'pl-10', Block: 'pl-16' })[kind])
-const iconFor = (kind: string) => ({ Country: 'lucide-globe', State: 'lucide-map' })[kind] ?? 'lucide-map-pin'
 const covered = (id: string) => draft.value.places.some((a) => a !== id && inPlace(id, a))
 const togglePlace = (id: string) =>
   (draft.value.places = draft.value.places.includes(id)
@@ -107,7 +106,7 @@ const toggleAllDesignations = () => (draft.value.designations = allDesignations.
               @click="childCounts[p.id] && !query ? toggleExpand(p.id) : covered(p.id) || togglePlace(p.id)"
             >
               <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-4" :class="[colorOf(p.color).soft, colorOf(p.color).ink]">
-                <span :class="iconFor(p.kind)" class="size-3.5" aria-hidden="true" />
+                <span :class="placeIcon(p.kind)" class="size-3.5" aria-hidden="true" />
               </span>
               <span class="min-w-0">
                 <span class="block truncate text-sm text-ink-gray-8">{{ p.name }}</span>

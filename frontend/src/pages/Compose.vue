@@ -235,7 +235,7 @@ async function post() {
               <span class="text-3xl font-semibold text-ink-gray-9 tabular-nums">{{ reach }}</span>
               <span class="text-sm text-ink-gray-6">{{ __('unique people') }}</span>
             </div>
-            <AudienceChips v-if="geo" :geo="geo" class="mt-4" />
+            <AudienceChips v-if="geo" :geo="geo" class="mt-4 text-sm text-ink-gray-6" />
             <div v-else class="mt-3 flex items-center gap-2 rounded-4 bg-surface-gray-2 px-3 py-2.5">
               <span class="lucide-map-pin size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
               <p class="text-p-sm text-ink-gray-7">{{ __('Pick a place below to see who this reaches.') }}</p>
