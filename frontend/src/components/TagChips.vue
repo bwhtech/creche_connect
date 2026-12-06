@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { tagById, colorOf } from '../lib/store'
+import { tagById } from '../lib/store'
 
 const props = defineProps<{ tags: string[] }>()
 const list = computed(() => props.tags.map(tagById).filter(Boolean))
@@ -13,11 +13,10 @@ const list = computed(() => props.tags.map(tagById).filter(Boolean))
       v-for="t in list"
       :key="t.id"
       :to="{ path: '/', query: { tag: t.id } }"
-      class="inline-flex h-5 items-center gap-0.5 rounded-full px-2 text-xs text-ink-gray-7 hover:bg-surface-gray-3"
-      :class="colorOf(t.color).soft"
+      class="inline-flex h-6 items-center gap-0.5 rounded-full bg-surface-gray-2 px-2.5 text-xs text-ink-gray-7 hover:bg-surface-gray-3"
       @click.stop
     >
-      <span :class="colorOf(t.color).ink" aria-hidden="true">#</span>
+      <span class="text-ink-gray-5" aria-hidden="true">#</span>
       {{ t.name }}
     </RouterLink>
   </div>
