@@ -83,9 +83,11 @@ function toggle() {
         <Avatar :label="userById(thread.authorId).name" :image="userById(thread.authorId).image" size="2xl" />
         <div class="min-w-0 flex-1">
           <p class="truncate text-base font-medium text-ink-gray-9">{{ userById(thread.authorId).name }}</p>
-          <p class="truncate text-xs text-ink-gray-5">
-            {{ [__(userById(thread.authorId).designation), when(thread.lastActivity).fromNow()].filter(Boolean).join(' · ') }}
-          </p>
+          <div class="flex items-center gap-1 text-xs text-ink-gray-5">
+            <span v-if="userById(thread.authorId).designation" class="truncate">{{ __(userById(thread.authorId).designation) }} ·</span>
+            <span class="shrink-0">{{ when(thread.lastActivity).fromNow() }}</span>
+            <template v-if="thread.geo?.places?.length">· <AudienceChips :geo="thread.geo" /></template>
+          </div>
         </div>
       </div>
 
@@ -100,8 +102,7 @@ function toggle() {
       <span v-if="clipped || parts.more" class="text-sm text-ink-blue-link">{{ __('Show more') }}</span>
       <Poll v-if="thread.poll" :thread="thread" class="mt-3 cursor-auto" @click.stop />
 
-      <div class="mt-4 flex flex-wrap items-center gap-2">
-        <AudienceChips :geo="thread.geo" />
+      <div v-if="thread.policy !== 'everyone' || thread.tags.length" class="mt-4 flex flex-wrap items-center gap-2">
         <Badge v-if="thread.policy !== 'everyone'" :label="policyOf(thread.policy).short" :theme="policyOf(thread.policy).theme" variant="outline" size="sm">
           <template #prefix><span :class="policyOf(thread.policy).icon" class="size-3" aria-hidden="true" /></template>
         </Badge>

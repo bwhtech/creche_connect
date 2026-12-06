@@ -1918,3 +1918,11 @@ msgstr "सभी देखें"
 #: frontend/src/lib/editor.ts:6
 msgid "Only PDF files can be attached"
 msgstr "केवल PDF फ़ाइलें जोड़ी जा सकती हैं"
+
+#: frontend/src/components/AudienceChips.vue
+msgid "Who can see this"
+msgstr "यह किसे दिखेगा"
+
+#: frontend/src/components/AudienceChips.vue
+msgid "Who"
+msgstr "किसके लिए"

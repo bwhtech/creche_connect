@@ -19,6 +19,7 @@ export const uploadFunction = (file: File, o?: Parameters<typeof upload>[1]) =>
     : upload(file, { ...o, private: !file.type.startsWith('image/'), optimize: true })
 export const colorOf = (c: string) => COLORS[c] ?? COLORS.blue
 const PLACE_COLORS = { Country: 'gray', State: 'green', District: 'blue', Block: 'violet' }
+export const placeIcon = (kind: string) => ({ Country: 'lucide-globe', State: 'lucide-map' })[kind] ?? 'lucide-map-pin'
 export const when = (s: string) => dayjsLocal(s)
 dayjs.updateLocale('en', {
   relativeTime: { future: 'in %s', past: '%s', s: 'now', m: '1m', mm: '%dm', h: '1h', hh: '%dh', d: '1d', dd: '%dd', M: '1mo', MM: '%dmo', y: '1y', yy: '%dy' },
