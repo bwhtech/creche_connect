@@ -92,15 +92,16 @@ const reply = replyDraft(() => props.id)
 const replyEmpty = computed(() => isBlank(reply.value))
 const replyHint = computed(() => (isMobile.value ? __('Write a reply…') : __('Write a reply…  (Ctrl + Enter to send)')))
 const writing = ref(false)
+const tapped = ref(false)
 async function startWriting() {
   try {
     await import('../components/RichEditor.vue')
     writing.value = true
   } catch {
-    connectionError()
+    if (tapped.value) connectionError()
   }
 }
-watch(replyEmpty, (empty) => empty || startWriting(), { immediate: true })
+watch(() => thread.value?.canReply, (canReply) => canReply && startWriting(), { immediate: true })
 const sending = ref(false)
 const scroller = ref<HTMLElement>()
 async function send() {
@@ -365,7 +366,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                   v-model="reply"
                   :people="people"
                   :placeholder="replyHint"
-                  :autofocus="replyEmpty"
+                  :autofocus="tapped"
                   content-class="rich max-h-60 min-h-[2.5rem] overflow-y-auto px-3 py-2 text-p-base text-ink-gray-8 sm:min-h-[3.5rem]"
                 >
                   <div class="flex items-center px-1 pb-1">
@@ -373,7 +374,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                     <Button class="ml-auto" variant="solid" theme="gray" icon="lucide-send-horizontal" :aria-label="__('Send reply')" :disabled="replyEmpty" :loading="sending" @click="send" />
                   </div>
                 </RichEditor>
-                <div v-else role="textbox" tabindex="0" :aria-label="replyHint" class="cursor-text" @focus="startWriting">
+                <div v-else role="textbox" tabindex="0" :aria-label="replyHint" class="cursor-text" @focus="tapped = true; startWriting()">
                   <p class="min-h-[2.5rem] px-3 py-2 text-p-base text-ink-gray-4 sm:min-h-[3.5rem]">{{ replyHint }}</p>
                   <div class="flex px-1 pb-1"><Button class="ml-auto" variant="solid" theme="gray" icon="lucide-send-horizontal" :aria-label="__('Send reply')" disabled /></div>
                 </div>

@@ -25,7 +25,6 @@ test.describe.serial('a thread reaches its audience', () => {
     test('volunteer in Bodh Gaya sees it and replies', async ({ page }) => {
       await page.goto('/c/')
       await page.getByText(topic).click()
-      await page.getByRole('textbox', { name: /Write a reply/ }).click()
       await page.locator('.ProseMirror').last().fill('Register shared with the block office.')
       await page.keyboard.press('Control+Enter')
       await expect(page.getByText('1 reply')).toBeVisible()
