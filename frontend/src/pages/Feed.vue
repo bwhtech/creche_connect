@@ -91,7 +91,8 @@ const title = computed(
 
 <template>
   <div class="flex h-full flex-col">
-    <PageHeader v-if="active">
+    <h1 v-if="isMobile" class="sr-only">{{ title }}</h1>
+    <PageHeader v-else-if="active">
       <h1 class="truncate text-2xl text-ink-gray-9">{{ title }}</h1>
       <Button v-if="canStart(me)" class="ml-auto max-md:hidden" variant="solid" theme="gray" icon-left="lucide-plus" :label="__('New thread')" route="/new" />
     </PageHeader>
