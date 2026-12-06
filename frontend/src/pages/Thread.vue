@@ -45,9 +45,11 @@ import {
 
 const RichEditor = defineAsyncComponent(() => import('../components/RichEditor.vue'))
 const props = defineProps<{ id: string }>()
+const route = useRoute()
 const me = useMe()
 const thread = ref<any>(null)
 const loading = ref(true)
+const previewed = ref(false)
 const visible = computed(() => !!thread.value)
 const author = computed(() => thread.value && userById(thread.value.authorId))
 const reach = computed(() => (thread.value ? reachOf(thread.value) : 0))
@@ -68,7 +70,12 @@ const unavailable = computed(() =>
 )
 async function load() {
   const row = thread.value?.id !== props.id && state.threads.find((t) => t.id === props.id)
-  if (row) ((thread.value = row), (loading.value = false))
+  // Keep the skeleton up when the thread can open at a reply below the post.
+  if (row && !route.query.reply && !(row.unread && row.lastVisit && row.replyCount)) {
+    thread.value = row
+    loading.value = false
+    previewed.value = true
+  }
   try {
     const t = await fetchThread(props.id)
     if (!t) return
@@ -81,7 +88,13 @@ async function load() {
   }
   loading.value = false
 }
-watch(() => props.id, () => ((thread.value = null), (loading.value = true), (seenBefore.value = undefined), load()), { immediate: true })
+watch(() => props.id, () => {
+  thread.value = null
+  loading.value = true
+  previewed.value = false
+  seenBefore.value = undefined
+  load()
+}, { immediate: true })
 watch(
   () => state.activity,
   (a) => a?.thread === props.id && load(),
@@ -148,13 +161,13 @@ async function loadOlder() {
 }
 
 const router = useRouter()
-const route = useRoute()
 const highlighted = ref<string | null>(null)
 async function revealReply() {
   const id = route.query.reply as string | undefined
   const loaded = () => thread.value.replies.some((r) => r.id === id)
   if (partial.value) return
   if (!id) {
+    if (previewed.value) return
     await nextTick()
     return document.getElementById('new-replies')?.scrollIntoView({ block: 'center' })
   }
@@ -168,7 +181,7 @@ async function revealReply() {
   document.getElementById(`reply-${id}`)?.scrollIntoView({ block: 'center' })
   setTimeout(() => (highlighted.value = null), 2500)
 }
-watch(() => [!partial.value && thread.value.id, route.query.reply], revealReply)
+watch([() => !partial.value && thread.value.id, () => route.query.reply], revealReply)
 
 const editing = ref<{ title: string; body: string } | null>(null)
 const saving = ref(false)
@@ -217,8 +230,8 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
   <div class="flex h-full flex-col">
     <PageHeaderMobile v-if="isMobile" :title="thread ? thread.title : __('Thread')">
       <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
-      <template v-if="visible && !partial" #suffix>
-        <Button variant="ghost" icon="lucide-info" :aria-label="__('Thread details')" @click="showInfo = true" />
+      <template v-if="visible" #suffix>
+        <Button variant="ghost" icon="lucide-info" :aria-label="__('Thread details')" :disabled="partial" @click="showInfo = true" />
       </template>
     </PageHeaderMobile>
     <PageHeader v-else>
@@ -264,7 +277,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
           <div class="mx-auto max-w-[770px] px-4 pt-5 pb-12 sm:px-6 md:pt-10">
             <TextInput v-if="editing" v-model="editing.title" size="lg" :aria-label="__('Topic')" />
             <h1 v-else class="text-2xl font-semibold text-ink-gray-9 md:text-3xl">{{ thread.title }}</h1>
-            <div class="mt-4 flex items-center gap-2.5">
+            <div class="mt-4 flex min-h-7 items-center gap-2.5">
               <Avatar :label="author.name" :image="author.image" size="md" />
               <span class="shrink-0 text-sm text-ink-gray-8">{{ author.name }}</span>
               <span class="truncate text-sm text-ink-gray-6">{{ author.title }}</span>
@@ -280,6 +293,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                 :options="threadMenu"
                 :button="{ icon: 'lucide-ellipsis', variant: 'ghost', 'aria-label': __('Thread actions') }"
               />
+              <span v-else-if="partial && !editing" class="size-7 shrink-0" aria-hidden="true" />
             </div>
 
             <div v-if="thread.needsAck" class="mt-6 flex md:mt-8 items-center gap-3 rounded-5 bg-surface-blue-2 px-4 py-3.5">
@@ -356,12 +370,12 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
           </div>
         </div>
 
-        <div v-if="!partial" class="border-t border-outline-gray-1 bg-surface-base">
+        <div class="border-t border-outline-gray-1 bg-surface-base">
           <div class="mx-auto max-w-[770px] px-3 py-2 sm:px-6 sm:py-4">
             <template v-if="thread.canReply">
               <div class="rounded-4 border border-outline-gray-2 bg-surface-base" @keydown="onKey">
                 <RichEditor
-                  v-if="writing"
+                  v-if="writing && !partial"
                   v-slot="{ editor }"
                   v-model="reply"
                   :people="people"
@@ -374,7 +388,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                     <Button class="ml-auto" variant="solid" theme="gray" icon="lucide-send-horizontal" :aria-label="__('Send reply')" :disabled="replyEmpty" :loading="sending" @click="send" />
                   </div>
                 </RichEditor>
-                <div v-else role="textbox" tabindex="0" :aria-label="replyHint" class="cursor-text" @focus="tapped = true; startWriting()">
+                <div v-else role="textbox" tabindex="0" :inert="partial" :aria-label="replyHint" class="cursor-text" @focus="tapped = true; startWriting()">
                   <p class="min-h-[2.5rem] px-3 py-2 text-p-base text-ink-gray-4 sm:min-h-[3.5rem]">{{ replyHint }}</p>
                   <div class="flex px-1 pb-1"><Button class="ml-auto" variant="solid" theme="gray" icon="lucide-send-horizontal" :aria-label="__('Send reply')" disabled /></div>
                 </div>
@@ -388,8 +402,8 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
         </div>
       </div>
 
-      <aside v-if="!isMobile && !partial" class="hidden w-[20rem] shrink-0 overflow-y-auto border-l border-outline-gray-1 lg:block">
-        <ThreadInfo :thread="thread" :reach="reach" />
+      <aside v-if="!isMobile" class="hidden w-[20rem] shrink-0 overflow-y-auto border-l border-outline-gray-1 lg:block">
+        <ThreadInfo v-if="!partial" :thread="thread" :reach="reach" />
       </aside>
     </div>
 
