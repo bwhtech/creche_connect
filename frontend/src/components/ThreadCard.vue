@@ -35,7 +35,7 @@ const parts = computed(() => {
 })
 const body = ref<HTMLElement>()
 const clipped = ref(false)
-useResizeObserver(body, () => (clipped.value = body.value!.scrollHeight > body.value!.clientHeight + 1))
+useResizeObserver(body, () => body.value!.isConnected && (clipped.value = body.value!.scrollHeight > body.value!.clientHeight + 1))
 
 const viewing = ref<{ url: string; name: string } | null>(null)
 onDeactivated(() => (viewing.value = null))
