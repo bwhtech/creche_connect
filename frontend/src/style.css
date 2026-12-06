@@ -110,6 +110,12 @@
 	.card-media video {
 		@apply bg-black object-contain;
 	}
+	.card-media img:not([height]) {
+		@apply aspect-[4/3];
+	}
+	.card-media video:not([height]) {
+		@apply aspect-video;
+	}
 	.reply-preview .rich :is(img, video) {
 		@apply max-h-60 w-auto;
 	}

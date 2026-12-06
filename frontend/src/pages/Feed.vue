@@ -21,7 +21,7 @@ watch(
   (key) => {
     if (!key) return
     const [f, t] = key
-    if (state.threadsLoaded && !f && !t && !state.feed.filter && !state.feed.tag) return
+    if (state.threadsLoaded && f === state.feed.filter && t === state.feed.tag) return
     const filterChanged = f !== state.feed.filter
     state.feed = { filter: f, tag: t }
     loadThreads().catch(() => {})
