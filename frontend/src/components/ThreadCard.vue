@@ -10,7 +10,7 @@ const ReplyPreview = defineAsyncComponent({
 </script>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
+import { computed, onDeactivated, ref, shallowRef } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useResizeObserver } from '@vueuse/core'
 import { Avatar, Badge, Button } from 'frappe-ui'
@@ -38,6 +38,7 @@ const clipped = ref(false)
 useResizeObserver(body, () => (clipped.value = body.value!.scrollHeight > body.value!.clientHeight + 1))
 
 const viewing = ref<{ url: string; name: string } | null>(null)
+onDeactivated(() => (viewing.value = null))
 function open(e: MouseEvent) {
   if (e.target instanceof HTMLImageElement && e.target.closest('.card-media')) {
     viewing.value = { url: e.target.src, name: e.target.alt || props.thread.title }

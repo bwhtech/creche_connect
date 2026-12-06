@@ -1,6 +1,5 @@
-import { reactive, computed, watch, type Ref } from 'vue'
-import { call, frappeRequest, dayjs, dayjsLocal, upload, toast, dialog } from 'frappe-ui'
-import { io } from 'socket.io-client'
+import { reactive, computed, ref, watch, type Ref } from 'vue'
+import { call, frappeRequest, dayjs, dayjsLocal, upload, toast } from 'frappe-ui'
 import { breakpointsTailwind, useBreakpoints, useDocumentVisibility, useStorage } from '@vueuse/core'
 import { disablePush, enablePush, pushBusy, pushOn, pushSupported } from './push'
 import { __ } from './translate'
@@ -13,10 +12,22 @@ const COLORS = {
   red: { dot: 'bg-surface-red-7', soft: 'bg-surface-red-2', ink: 'text-ink-red-6' },
 }
 const MAX_AUDIO_MB = 10
-export const uploadFunction = (file: File, o?: Parameters<typeof upload>[1]) =>
-  file.type.startsWith('audio/') && file.size > MAX_AUDIO_MB * 1024 * 1024
-    ? Promise.reject(new Error(__('Audio can be up to {0} MB', MAX_AUDIO_MB)))
-    : upload(file, { ...o, private: !file.type.startsWith('image/'), optimize: true })
+const MAX_IMAGE_PX = 1024
+async function shrink(file: File) {
+  if (!/^image\/(jpeg|heic)$/.test(file.type) || file.size < 300_000) return file
+  const image = await createImageBitmap(file).catch(() => null)
+  if (!image) return file
+  const scale = Math.min(1, MAX_IMAGE_PX / Math.max(image.width, image.height))
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) })
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+  image.close()
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8))
+  return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file
+}
+export const uploadFunction = async (file: File, o?: Parameters<typeof upload>[1]) => {
+  if (file.type.startsWith('audio/') && file.size > MAX_AUDIO_MB * 1024 * 1024) throw new Error(__('Audio can be up to {0} MB', MAX_AUDIO_MB))
+  return upload(await shrink(file), { ...o, private: !file.type.startsWith('image/'), optimize: true })
+}
 export const colorOf = (c: string) => COLORS[c] ?? COLORS.blue
 const PLACE_COLORS = { Country: 'gray', State: 'green', District: 'blue', Block: 'violet' }
 export const placeIcon = (kind: string) => ({ Country: 'lucide-globe', State: 'lucide-map' })[kind] ?? 'lucide-map-pin'
@@ -38,7 +49,7 @@ async function post(method: string, params = {}, tries = 5) {
 }
 
 export const get = (method: string, params = {}) =>
-  frappeRequest({ url: method, method: 'GET', params: Object.fromEntries(Object.entries(params).filter(([, v]) => v != null)) })
+  frappeRequest({ url: method, method: 'GET', headers: state.ready ? { 'Cache-Control': 'no-cache' } : {}, signal: AbortSignal.timeout(30_000), params: Object.fromEntries(Object.entries(params).filter(([, v]) => v != null)) })
 
 export const isMobile = useBreakpoints(breakpointsTailwind).smaller('md')
 
@@ -162,6 +173,7 @@ export async function loadBoot() {
     state.languages = b.languages
     state.users = b.members.map(shapeUser)
     state.me = shapeUser(b.me)
+    window.csrf_token = b.csrf_token
     state.ready = true
   } catch (e) {
     state.error = errorText(e, e?.message ?? __('Could not load CrecheConnect'))
@@ -214,7 +226,9 @@ export async function loadCounts() {
 }
 
 // The socket namespace must be the site name.
-export function listenForActivity() {
+export async function listenForActivity() {
+  if (document.readyState !== 'complete') await new Promise((r) => addEventListener('load', r, { once: true }))
+  const { io } = await import('socket.io-client')
   const { hostname, protocol, origin } = window.location
   const host = window.socketio_port ? `${protocol}//${hostname}:${window.socketio_port}` : origin
   const site = window.site_name && !window.site_name.includes('{{') ? window.site_name : hostname
@@ -229,18 +243,22 @@ export function listenForActivity() {
       loadCounts()
     }, 300)
   })
-  watch(useDocumentVisibility(), (v) => v === 'visible' && resync())
+  watch(useDocumentVisibility(), (v) => {
+    const away = Date.now() - state.resyncAt
+    if (v === 'visible' && away > 30_000) resync(away > 600_000)
+  })
 }
 
-export function resync() {
+export function resync(boot = true) {
   state.resyncAt = Date.now()
-  return Promise.all([loadBoot(), loadCounts(), state.threadsLoaded && loadThreads('refresh')])
+  return Promise.all([boot && loadBoot(), loadCounts(), state.threadsLoaded && loadThreads('refresh')])
 }
 
 export const fetchLatestReplies = (id: string, limit: number) => get('creche_connect.api.get_replies', { thread: id, limit })
 export const fetchThread = latest((id: string) => get('creche_connect.api.get_thread', { name: id }))
 export async function logout() {
   await disablePush().catch(() => {})
+  if ('caches' in window) for (const key of await caches.keys()) await (key.startsWith('crecheconnect-api:') ? caches.delete(key) : caches.open(key).then((c) => c.delete('/c')))
   await call('logout')
   window.location.href = '/login?redirect-to=/c'
 }
@@ -312,8 +330,17 @@ export async function deleteReply(t, reply) {
   for (const x of copies(t)) x.replyCount -= 1
 }
 
+export const connectionError = () => toast.error(__('Could not load. Check your connection and try again.'))
+export const showDialogs = ref(false)
+export async function confirm(options) {
+  const { dialog } = await import('./dialogs').catch(() => ({ dialog: null }))
+  if (!dialog) return connectionError()
+  showDialogs.value = true
+  dialog.confirm(options)
+}
+
 export function confirmDelete(t, reply = null, onDone?: () => void) {
-  dialog.confirm({
+  confirm({
     title: reply ? __('Delete this reply?') : __('Delete this thread?'),
     message: reply ? __('The reply and its reactions will be removed.') : __('All replies, reactions and acknowledgements in it will be removed too.'),
     icon: 'lucide-trash-2',

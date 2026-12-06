@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { Avatar, Button, Dropdown, Tooltip, toast } from 'frappe-ui'
-import { Editor, EditorContent } from 'frappe-ui/editor'
 import Reactions from './Reactions.vue'
 import EditHistory from './EditHistory.vue'
 import { __ } from '../lib/translate'
 import { canDelete, isAuthor, errorText, isBlank, updateMessage, userById, when, withPreviews } from '../lib/store'
 
-const props = defineProps<{ message: any; kit: any[]; compact?: boolean }>()
+const RichEditor = defineAsyncComponent(() => import('./RichEditor.vue'))
+const props = defineProps<{ message: any; people: () => any[]; compact?: boolean }>()
 const emit = defineEmits<{ delete: [] }>()
 const author = computed(() => userById(props.message.authorId))
 const body = computed(() => withPreviews(props.message.body))
@@ -50,9 +50,7 @@ async function save() {
       </div>
       <div v-if="draft !== null" class="mt-1.5">
         <div class="rounded-4 border border-outline-gray-2 bg-surface-base">
-          <Editor v-model="draft" :extensions="kit">
-            <EditorContent class="rich max-h-60 min-h-[3.5rem] overflow-y-auto px-3 py-2 text-p-base text-ink-gray-8" />
-          </Editor>
+          <RichEditor v-model="draft" :people="people" content-class="rich max-h-60 min-h-[3.5rem] overflow-y-auto px-3 py-2 text-p-base text-ink-gray-8" />
         </div>
         <div class="mt-2 flex justify-end gap-2">
           <Button :label="__('Cancel')" @click="draft = null" />

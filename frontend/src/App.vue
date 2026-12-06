@@ -96,7 +96,11 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
     </div>
     <MobileShell v-else-if="isMobile">
       <StatusPage v-if="!online" v-bind="offline" />
-      <RouterView v-show="online" :class="!showTabs && 'pb-[env(safe-area-inset-bottom)]'" />
+      <RouterView v-slot="{ Component }">
+        <KeepAlive include="Feed">
+          <component :is="Component" v-show="online" :class="!showTabs && 'pb-[env(safe-area-inset-bottom)]'" />
+        </KeepAlive>
+      </RouterView>
       <template v-if="showTabs" #nav>
         <MobileNav>
           <MobileNavItem :label="__('Feed')" route="/" :active="route.path === '/'">
@@ -171,7 +175,11 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
         </Sidebar>
       </template>
       <StatusPage v-if="!online" v-bind="offline" />
-      <RouterView v-show="online" />
+      <RouterView v-slot="{ Component }">
+        <KeepAlive include="Feed">
+          <component :is="Component" v-show="online" />
+        </KeepAlive>
+      </RouterView>
     </DesktopShell>
     <AvatarPicker v-if="state.ready" v-model:open="pickingAvatar" />
   </div>

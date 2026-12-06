@@ -12,7 +12,8 @@ const props = defineProps<{ thread: any; replies: Promise<any> }>()
 const emit = defineEmits<{ failed: [] }>()
 const to = computed(() => `/threads/${props.thread.id}`)
 const latest = ref<any>(null)
-const kit = editorKit(() => audienceOf(props.thread.geo, props.thread.authorId))
+const people = () => audienceOf(props.thread.geo, props.thread.authorId)
+const kit = editorKit(people)
 onMounted(async () => {
   try {
     const page: any = await props.replies
@@ -49,7 +50,7 @@ function onKey(e: KeyboardEvent) {
       <RouterLink v-if="thread.replyCount > shown.length" :to="to" class="mx-2 block py-1 text-sm font-medium text-ink-gray-6 hover:text-ink-gray-8">
         {{ __('View all {0} replies', thread.replyCount) }}
       </RouterLink>
-      <MessageItem v-for="m in shown" :key="m.id" :message="m" :kit="kit" @delete="confirmDelete(latest, m)" />
+      <MessageItem v-for="m in shown" :key="m.id" :message="m" :people="people" @delete="confirmDelete(latest, m)" />
       <p v-if="!shown.length && !thread.canReply" class="px-2 py-2 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
       <div v-if="thread.canReply" class="mt-2 flex items-end gap-3 px-2" @keydown="onKey">
         <Avatar :label="state.me.name" :image="state.me.image" size="lg" class="mb-0.5 max-md:hidden" />

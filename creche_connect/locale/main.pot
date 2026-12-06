@@ -1916,3 +1916,7 @@ msgstr ""
 #: frontend/src/components/FeedSidebar.vue
 msgid "See all"
 msgstr ""
+
+#: frontend/src/lib/store.ts
+msgid "Could not load. Check your connection and try again."
+msgstr ""

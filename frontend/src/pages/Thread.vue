@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch, nextTick } from 'vue'
+import { computed, defineAsyncComponent, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Avatar, Badge, BottomSheet, Breadcrumbs, Button, Dropdown, PageHeader, PageHeaderBackButton, PageHeaderMobile, Skeleton, TextInput, Tooltip, dialog, toast } from 'frappe-ui'
-import { Editor, EditorContent } from 'frappe-ui/editor'
-import { editorKit } from '../lib/editor'
+import { Avatar, Badge, BottomSheet, Breadcrumbs, Button, Dropdown, PageHeader, PageHeaderBackButton, PageHeaderMobile, Skeleton, TextInput, Tooltip, toast } from 'frappe-ui'
 import AudienceChips from '../components/AudienceChips.vue'
 import MessageItem from '../components/MessageItem.vue'
 import MediaButtons from '../components/MediaButtons.vue'
@@ -36,13 +34,16 @@ import {
   closePoll,
   isMobile,
   shareThread,
+  confirm,
   confirmDelete,
+  connectionError,
   replyDraft,
   clearDraft,
   setNotify,
   withPreviews,
 } from '../lib/store'
 
+const RichEditor = defineAsyncComponent(() => import('../components/RichEditor.vue'))
 const props = defineProps<{ id: string }>()
 const me = useMe()
 const thread = ref<any>(null)
@@ -51,7 +52,8 @@ const visible = computed(() => !!thread.value)
 const author = computed(() => thread.value && userById(thread.value.authorId))
 const reach = computed(() => (thread.value ? reachOf(thread.value) : 0))
 const showInfo = ref(false)
-const kit = editorKit(() => audienceOf(thread.value?.geo, thread.value?.authorId))
+const people = () => audienceOf(thread.value?.geo, thread.value?.authorId)
+const partial = computed(() => !thread.value?.replies)
 const seenBefore = ref<string | null>()
 const firstNew = computed(() => {
   const since = seenBefore.value
@@ -65,6 +67,8 @@ const unavailable = computed(() =>
     : { icon: 'lucide-lock', title: __("You can't see this thread"), text: __("It was sent to a place or designation that doesn't include you.") },
 )
 async function load() {
+  const row = thread.value?.id !== props.id && state.threads.find((t) => t.id === props.id)
+  if (row) ((thread.value = row), (loading.value = false))
   try {
     const t = await fetchThread(props.id)
     if (!t) return
@@ -74,11 +78,10 @@ async function load() {
   } catch (e) {
     thread.value = null
     removed.value = e?.exc_type === 'DoesNotExistError'
-  } finally {
-    loading.value = false
   }
+  loading.value = false
 }
-watch(() => props.id, () => ((loading.value = true), (seenBefore.value = undefined), load()), { immediate: true })
+watch(() => props.id, () => ((thread.value = null), (loading.value = true), (seenBefore.value = undefined), load()), { immediate: true })
 watch(
   () => state.activity,
   (a) => a?.thread === props.id && load(),
@@ -87,6 +90,17 @@ watch(() => state.resyncAt, () => load())
 
 const reply = replyDraft(() => props.id)
 const replyEmpty = computed(() => isBlank(reply.value))
+const replyHint = computed(() => (isMobile.value ? __('Write a reply…') : __('Write a reply…  (Ctrl + Enter to send)')))
+const writing = ref(false)
+async function startWriting() {
+  try {
+    await import('../components/RichEditor.vue')
+    writing.value = true
+  } catch {
+    connectionError()
+  }
+}
+watch(replyEmpty, (empty) => empty || startWriting(), { immediate: true })
 const sending = ref(false)
 const scroller = ref<HTMLElement>()
 async function send() {
@@ -138,7 +152,7 @@ const highlighted = ref<string | null>(null)
 async function revealReply() {
   const id = route.query.reply as string | undefined
   const loaded = () => thread.value.replies.some((r) => r.id === id)
-  if (!thread.value) return
+  if (partial.value) return
   if (!id) {
     await nextTick()
     return document.getElementById('new-replies')?.scrollIntoView({ block: 'center' })
@@ -153,7 +167,7 @@ async function revealReply() {
   document.getElementById(`reply-${id}`)?.scrollIntoView({ block: 'center' })
   setTimeout(() => (highlighted.value = null), 2500)
 }
-watch(() => [thread.value?.id, route.query.reply], revealReply)
+watch(() => [!partial.value && thread.value.id, route.query.reply], revealReply)
 
 const editing = ref<{ title: string; body: string } | null>(null)
 const saving = ref(false)
@@ -173,7 +187,7 @@ function notifyItem(value: 'Follow' | 'Mute', on: string, off: string, icon: str
   return { label: active ? off : on, icon, onClick }
 }
 function confirmClose() {
-  dialog.confirm({
+  confirm({
     title: __('Close this poll?'),
     message: __('Nobody can vote or change their vote after this. Results stay visible.'),
     confirmLabel: __('Close poll'),
@@ -202,7 +216,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
   <div class="flex h-full flex-col">
     <PageHeaderMobile v-if="isMobile" :title="thread ? thread.title : __('Thread')">
       <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
-      <template v-if="visible" #suffix>
+      <template v-if="visible && !partial" #suffix>
         <Button variant="ghost" icon="lucide-info" :aria-label="__('Thread details')" @click="showInfo = true" />
       </template>
     </PageHeaderMobile>
@@ -259,7 +273,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                 <span class="text-sm text-ink-gray-6">{{ __('(edited)') }}</span>
               </Tooltip>
               <Dropdown
-                v-if="threadMenu.length && !editing"
+                v-if="!partial && threadMenu.length && !editing"
                 class="ml-auto"
                 align="end"
                 :options="threadMenu"
@@ -272,7 +286,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               <p class="flex-1 text-p-sm text-ink-gray-8">
                 {{ __('{0} asked everyone in the audience to acknowledge this thread.', author.name.split(' ')[0]) }}
               </p>
-              <Button variant="solid" theme="gray" :label="__('Acknowledge')" :loading="acking" @click="ack" />
+              <Button variant="solid" theme="gray" :label="__('Acknowledge')" :loading="acking" :disabled="partial" @click="ack" />
             </div>
             <p v-else-if="thread.ackRequired && thread.acks.includes(me.id)" class="mt-6 flex items-center gap-2 text-sm text-ink-gray-6 md:mt-8">
               <span class="lucide-badge-check size-4 shrink-0 text-ink-green-6" aria-hidden="true" />You acknowledged this thread
@@ -280,9 +294,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
 
             <div v-if="editing" class="mt-6 md:mt-8">
               <div class="rounded-4 border border-outline-gray-2 bg-surface-base">
-                <Editor v-model="editing.body" :extensions="kit">
-                  <EditorContent class="rich min-h-[10rem] px-3 py-2 text-p-md text-ink-gray-8" />
-                </Editor>
+                <RichEditor v-model="editing.body" :people="people" content-class="rich min-h-[10rem] px-3 py-2 text-p-md text-ink-gray-8" />
               </div>
               <div class="mt-2 flex justify-end gap-2">
                 <Button :label="__('Cancel')" @click="editing = null" />
@@ -311,7 +323,11 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                 <template #prefix><span :class="policyOf(thread.policy).icon" class="size-3" aria-hidden="true" /></template>
               </Badge>
             </div>
+            <div v-if="partial" class="space-y-3 pt-4">
+              <Skeleton v-for="i in 3" :key="i" class="h-10 w-full" />
+            </div>
             <TransitionGroup
+              v-else
               tag="div"
               class="-mx-2 space-y-1 pt-3"
               enter-active-class="transition duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
@@ -327,7 +343,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                 <MessageItem
                   :id="`reply-${m.id}`"
                   :message="m"
-                  :kit="kit"
+                  :people="people"
                   :compact="sameAuthor(i) && i !== firstNew"
                   class="transition-colors duration-700"
                   :class="{ 'bg-surface-gray-2': highlighted === m.id }"
@@ -339,17 +355,28 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
           </div>
         </div>
 
-        <div class="border-t border-outline-gray-1 bg-surface-base">
+        <div v-if="!partial" class="border-t border-outline-gray-1 bg-surface-base">
           <div class="mx-auto max-w-[770px] px-3 py-2 sm:px-6 sm:py-4">
             <template v-if="thread.canReply">
               <div class="rounded-4 border border-outline-gray-2 bg-surface-base" @keydown="onKey">
-                <Editor v-slot="{ editor }" v-model="reply" :extensions="kit" :placeholder="isMobile ? __('Write a reply…') : __('Write a reply…  (Ctrl + Enter to send)')">
-                  <EditorContent class="rich max-h-60 min-h-[2.5rem] overflow-y-auto px-3 py-2 text-p-base text-ink-gray-8 sm:min-h-[3.5rem]" />
+                <RichEditor
+                  v-if="writing"
+                  v-slot="{ editor }"
+                  v-model="reply"
+                  :people="people"
+                  :placeholder="replyHint"
+                  :autofocus="replyEmpty"
+                  content-class="rich max-h-60 min-h-[2.5rem] overflow-y-auto px-3 py-2 text-p-base text-ink-gray-8 sm:min-h-[3.5rem]"
+                >
                   <div class="flex items-center px-1 pb-1">
                     <MediaButtons :editor="editor" />
                     <Button class="ml-auto" variant="solid" theme="gray" icon="lucide-send-horizontal" :aria-label="__('Send reply')" :disabled="replyEmpty" :loading="sending" @click="send" />
                   </div>
-                </Editor>
+                </RichEditor>
+                <div v-else role="textbox" tabindex="0" :aria-label="replyHint" class="cursor-text" @focus="startWriting">
+                  <p class="min-h-[2.5rem] px-3 py-2 text-p-base text-ink-gray-4 sm:min-h-[3.5rem]">{{ replyHint }}</p>
+                  <div class="flex px-1 pb-1"><Button class="ml-auto" variant="solid" theme="gray" icon="lucide-send-horizontal" :aria-label="__('Send reply')" disabled /></div>
+                </div>
               </div>
             </template>
             <div v-else class="flex items-center gap-2 rounded-4 bg-surface-gray-2 px-3 py-3 text-sm text-ink-gray-6">
@@ -360,12 +387,12 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
         </div>
       </div>
 
-      <aside v-if="!isMobile" class="hidden w-[20rem] shrink-0 overflow-y-auto border-l border-outline-gray-1 lg:block">
+      <aside v-if="!isMobile && !partial" class="hidden w-[20rem] shrink-0 overflow-y-auto border-l border-outline-gray-1 lg:block">
         <ThreadInfo :thread="thread" :reach="reach" />
       </aside>
     </div>
 
-    <BottomSheet v-if="visible" v-model:open="showInfo" :title="__('Thread details')">
+    <BottomSheet v-if="visible && !partial" v-model:open="showInfo" :title="__('Thread details')">
       <ThreadInfo :thread="thread" :reach="reach" class="pb-[env(safe-area-inset-bottom)]" />
     </BottomSheet>
     <EditHistory v-if="showHistory" v-model:open="showHistory" doctype="CrecheConnect Thread" :name="thread.id" />
