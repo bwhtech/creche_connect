@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { Button, PageHeader, TabButtons } from 'frappe-ui'
 import FeedList from '../components/FeedList.vue'
 import TagFilter from '../components/TagFilter.vue'
@@ -17,14 +17,30 @@ const filter = computed(() => route.query.filter as string | undefined)
 const tag = computed(() => tagById(route.query.tag as string))
 
 watch(
-  () => [filter.value, route.query.tag as string | undefined],
-  ([f, t], old) => {
+  () => route.path === '/' && [filter.value, route.query.tag as string | undefined],
+  (key) => {
+    if (!key) return
+    const [f, t] = key
+    if (state.threadsLoaded && !f && !t && !state.feed.filter && !state.feed.tag) return
+    const filterChanged = f !== state.feed.filter
     state.feed = { filter: f, tag: t }
     loadThreads().catch(() => {})
-    if (f !== old?.[0]) loadCounts().catch(() => {})
+    if (filterChanged) loadCounts().catch(() => {})
   },
   { immediate: true },
 )
+
+const scroller = ref<HTMLElement>()
+let scrollTop = 0
+onBeforeRouteLeave(() => {
+  scrollTop = scroller.value?.scrollTop ?? 0
+})
+const active = ref(true)
+onActivated(() => {
+  active.value = true
+  if (scroller.value) scroller.value.scrollTop = scrollTop
+})
+onDeactivated(() => (active.value = false))
 
 const loadingMore = ref(false)
 async function more() {
@@ -75,13 +91,13 @@ const title = computed(
 
 <template>
   <div class="flex h-full flex-col">
-    <PageHeader>
+    <PageHeader v-if="active">
       <h1 class="truncate text-2xl text-ink-gray-9">{{ title }}</h1>
       <Button v-if="canStart(me)" class="ml-auto max-md:hidden" variant="solid" theme="gray" icon-left="lucide-plus" :label="__('New thread')" route="/new" />
     </PageHeader>
 
     <div class="flex min-h-0 flex-1">
-      <div class="min-w-0 flex-1 overflow-y-auto" @touchstart.passive="pullStart" @touchmove.passive="pullMove" @touchend="pullEnd" @touchcancel="pullEnd">
+      <div ref="scroller" class="min-w-0 flex-1 overflow-y-auto" @touchstart.passive="pullStart" @touchmove.passive="pullMove" @touchend="pullEnd" @touchcancel="pullEnd">
         <div
           v-if="isMobile"
           class="flex items-end justify-center overflow-hidden"

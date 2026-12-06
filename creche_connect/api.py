@@ -250,13 +250,15 @@ def load_threads(filters) -> list:
 	return threads
 
 
-def serialize(threads, me) -> list:
+def serialize(threads, me, with_acks: bool = True) -> list:
 	if not threads:
 		return []
 	names = [t.name for t in threads]
 	acks = group_by(
 		frappe.get_all(
-			"CrecheConnect Acknowledgement", filters={"thread": ["in", names]}, fields=["thread", "user"]
+			"CrecheConnect Acknowledgement",
+			filters={"thread": ["in", names], **({} if with_acks else {"user": me.user})},
+			fields=["thread", "user"],
 		),
 		"thread",
 		"user",
@@ -457,7 +459,6 @@ def get_boot() -> dict:
 			filters={
 				"parenttype": "User",
 				"role": ["in", list(ADMIN_ROLES)],
-				"parent": ["in", [m.user for m in members]],
 			},
 			pluck="parent",
 		)
@@ -466,6 +467,7 @@ def get_boot() -> dict:
 		m.is_admin = m.user in admins
 	return {
 		"me": me,
+		"csrf_token": frappe.sessions.get_csrf_token(),
 		"members": members,
 		"places": frappe.get_all(
 			"CrecheConnect Place",
@@ -596,7 +598,7 @@ def get_threads(
 	page = rows[:size]
 	threads = load_threads({"name": ["in", [r[0] for r in page]]}) if page else []
 	return {
-		"threads": serialize(threads, me),
+		"threads": serialize(threads, me, with_acks=False),
 		"cursor": f"{page[-1][1]}|{page[-1][0]}" if len(rows) > size else None,
 	}
 

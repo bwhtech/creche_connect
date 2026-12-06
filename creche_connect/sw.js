@@ -1,10 +1,12 @@
 const CACHE = `crecheconnect${location.search}`
+const API_CACHE = 'crecheconnect-api'
+const SWR = /^\/api\/method\/creche_connect\.api\.get_(boot|counts|threads)$/
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) =>
 	event.waitUntil(
-		caches
-			.keys()
+		Promise.resolve(self.registration.navigationPreload?.enable())
+			.then(() => caches.keys())
 			.then((keys) => Promise.all(keys.filter((key) => key.startsWith('crecheconnect?build=') && key !== CACHE).map((key) => caches.delete(key))))
 			.then(() => self.clients.claim()),
 	),
@@ -14,22 +16,44 @@ self.addEventListener('fetch', (event) => {
 	const { request } = event
 	const url = new URL(request.url)
 	if (request.method !== 'GET' || url.origin !== location.origin) return
+	if (SWR.test(url.pathname) && !url.searchParams.has('cursor')) return event.respondWith(staleWhileRevalidate(event, request))
 	const key = request.mode === 'navigate' ? '/c' : url.pathname.startsWith('/assets/') ? request : null
 	if (!key) return
 	event.respondWith((async () => {
 		const cache = await caches.open(CACHE)
 		const hit = await cache.match(key)
 		if (hit && url.pathname.startsWith('/assets/creche_connect/frontend/assets/')) return hit
-		try {
-			const response = await fetch(request)
-			if (response.ok && !response.redirected) event.waitUntil(cache.put(key, response.clone()))
-			return response
-		} catch (error) {
-			if (hit) return hit
-			throw error
-		}
+		const network = Promise.resolve(event.preloadResponse).then((preloaded) => preloaded || fetch(request))
+		event.waitUntil(network.then((response) => response.ok && !response.redirected && cache.put(key, response.clone())).catch(() => {}))
+		const slow = new Promise((resolve) => hit && request.mode === 'navigate' && setTimeout(resolve, 3000, hit))
+		return Promise.race([network, slow]).catch((error) => hit || Promise.reject(error))
 	})())
 })
+
+async function staleWhileRevalidate(event, request) {
+	const user = (await self.cookieStore?.get('user_id'))?.value
+	if (!user || user === 'Guest') return fetch(request)
+	const url = new URL(request.url)
+	url.searchParams.set('_user', user)
+	const cache = await caches.open(API_CACHE)
+	const hit = await cache.match(url.href)
+	const fresh = request.headers.get('cache-control') === 'no-cache'
+	const served = !fresh && (await hit?.clone().text())
+	const network = fetch(request).then(async (response) => {
+		if (!response.ok || response.redirected || !response.headers.get('content-type')?.includes('json')) {
+			if ([401, 403].includes(response.status) || response.redirected) await cache.delete(url.href)
+			return response
+		}
+		const body = await response.clone().text()
+		await cache.put(url.href, response.clone())
+		if (hit && !fresh && body !== served) for (const client of await self.clients.matchAll({ type: 'window' })) client.postMessage('crecheconnect-api')
+		return response
+	})
+	if (!hit) return network
+	if (fresh) return network.catch(() => hit)
+	event.waitUntil(network.catch(() => {}))
+	return hit
+}
 
 self.addEventListener('push', (event) => {
 	const { title, body, url } = event.data.json()

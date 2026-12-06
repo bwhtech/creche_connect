@@ -1926,3 +1926,7 @@ msgstr "यह किसे दिखेगा"
 #: frontend/src/components/AudienceChips.vue
 msgid "Who"
 msgstr "किसके लिए"
+
+#: frontend/src/lib/store.ts
+msgid "Could not load. Check your connection and try again."
+msgstr "लोड नहीं हो सका। अपना इंटरनेट कनेक्शन जाँचें और फिर से कोशिश करें।"
