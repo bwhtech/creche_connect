@@ -279,7 +279,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             <h1 v-else class="text-2xl font-semibold text-ink-gray-9 md:text-3xl">{{ thread.title }}</h1>
             <div class="mt-4 flex min-h-7 items-center gap-2.5">
               <Avatar :label="author.name" :image="author.image" size="md" />
-              <span class="shrink-0 text-sm text-ink-gray-8">{{ author.name }}</span>
+              <span class="truncate text-sm text-ink-gray-8">{{ author.name }}</span>
               <span class="truncate text-sm text-ink-gray-6">{{ author.title }}</span>
               <span class="shrink-0 text-sm text-ink-gray-6">· {{ when(thread.createdAt).fromNow() }}</span>
               <span v-if="thread.geo?.places?.length" class="flex shrink-0 items-center gap-1 text-sm text-ink-gray-6">· <AudienceChips :geo="thread.geo" /></span>
@@ -288,7 +288,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               </Tooltip>
               <Dropdown
                 v-if="!partial && threadMenu.length && !editing"
-                class="ml-auto"
+                class="ml-auto shrink-0"
                 align="end"
                 :options="threadMenu"
                 :button="{ icon: 'lucide-ellipsis', variant: 'ghost', 'aria-label': __('Thread actions') }"
