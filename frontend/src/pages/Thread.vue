@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Avatar, Badge, BottomSheet, Breadcrumbs, Button, Dropdown, PageHeader, Popover, PageHeaderBackButton, PageHeaderMobile, Skeleton, TextInput, Tooltip, toast } from 'frappe-ui'
+import { Avatar, Badge, BottomSheet, Breadcrumbs, Button, Dropdown, PageHeader, PageHeaderBackButton, PageHeaderMobile, Skeleton, TextInput, Tooltip, toast } from 'frappe-ui'
 import AudienceChips from '../components/AudienceChips.vue'
 import MessageItem from '../components/MessageItem.vue'
 import MediaButtons from '../components/MediaButtons.vue'
@@ -186,7 +186,7 @@ watch([() => !partial.value && thread.value.id, () => route.query.reply], reveal
 const editing = ref<{ title: string; body: string } | null>(null)
 const saving = ref(false)
 const showHistory = ref(false)
-const fullName = ref(false)
+const showAuthor = ref(false)
 const threadMenu = computed(() => [
   { label: __('Share'), icon: 'lucide-share-2', onClick: () => shareThread(thread.value) },
   !isAuthor(thread.value.authorId) && thread.value.notify !== 'Mute' && notifyItem('Follow', __('Follow replies'), __('Unfollow'), 'lucide-bell-plus'),
@@ -280,23 +280,26 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             <h1 v-else class="text-2xl font-semibold text-ink-gray-9 md:text-3xl">{{ thread.title }}</h1>
             <div class="mt-4 flex min-h-7 items-center gap-2.5">
               <Avatar :label="author.name" :image="author.image" size="md" />
-              <Popover v-model:open="fullName" :auto-focus="false">
-                <template #trigger>
-                  <button
-                    type="button"
-                    class="flex min-w-0 items-center gap-2.5 text-sm"
-                    @pointerenter="(e) => e.pointerType === 'mouse' && (fullName = true)"
-                    @pointerleave="(e) => e.pointerType === 'mouse' && (fullName = false)"
-                  >
-                    <span class="truncate text-ink-gray-8">{{ author.name }}</span>
-                    <span class="truncate text-ink-gray-6">{{ author.title }}</span>
-                  </button>
-                </template>
-                <div class="px-3 py-2 text-sm">
-                  <p class="text-ink-gray-9">{{ author.name }}</p>
-                  <p v-if="author.title" class="text-ink-gray-6">{{ author.title }}</p>
+              <Tooltip v-if="!isMobile">
+                <template #content>{{ author.name }}<br v-if="author.title" />{{ author.title }}</template>
+                <span class="flex min-w-0 items-center gap-2.5 text-sm">
+                  <span class="truncate text-ink-gray-8">{{ author.name }}</span>
+                  <span class="truncate text-ink-gray-6">{{ author.title }}</span>
+                </span>
+              </Tooltip>
+              <button v-else type="button" class="flex min-w-0 items-center gap-2.5 text-sm" @click="showAuthor = true">
+                <span class="truncate text-ink-gray-8">{{ author.name }}</span>
+                <span class="truncate text-ink-gray-6">{{ author.title }}</span>
+              </button>
+              <BottomSheet v-if="showAuthor" v-model:open="showAuthor" :title="__('Posted by')">
+                <div class="flex items-center gap-3 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+                  <Avatar :label="author.name" :image="author.image" size="2xl" />
+                  <div class="min-w-0">
+                    <p class="text-base text-ink-gray-9">{{ author.name }}</p>
+                    <p v-if="author.title" class="text-sm text-ink-gray-6">{{ author.title }}</p>
+                  </div>
                 </div>
-              </Popover>
+              </BottomSheet>
               <span class="shrink-0 text-sm text-ink-gray-6">· {{ when(thread.createdAt).fromNow() }}</span>
               <span v-if="thread.geo?.places?.length" class="flex shrink-0 items-center gap-1 text-sm text-ink-gray-6">· <AudienceChips :geo="thread.geo" /></span>
               <Tooltip v-if="thread.editedAt" :text="__('Edited {0}', when(thread.editedAt).format('DD MMM YYYY, h:mm A'))">
