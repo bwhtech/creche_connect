@@ -186,7 +186,6 @@ watch([() => !partial.value && thread.value.id, () => route.query.reply], reveal
 const editing = ref<{ title: string; body: string } | null>(null)
 const saving = ref(false)
 const showHistory = ref(false)
-const fullName = ref(false)
 const threadMenu = computed(() => [
   { label: __('Share'), icon: 'lucide-share-2', onClick: () => shareThread(thread.value) },
   !isAuthor(thread.value.authorId) && thread.value.notify !== 'Mute' && notifyItem('Follow', __('Follow replies'), __('Unfollow'), 'lucide-bell-plus'),
@@ -280,14 +279,16 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             <h1 v-else class="text-2xl font-semibold text-ink-gray-9 md:text-3xl">{{ thread.title }}</h1>
             <div class="mt-4 flex min-h-7 items-center gap-2.5">
               <Avatar :label="author.name" :image="author.image" size="md" />
-              <Popover v-model:open="fullName" :auto-focus="false">
+              <Tooltip v-if="!isMobile">
+                <template #content>{{ author.name }}<br v-if="author.title" />{{ author.title }}</template>
+                <span class="flex min-w-0 items-center gap-2.5 text-sm">
+                  <span class="truncate text-ink-gray-8">{{ author.name }}</span>
+                  <span class="truncate text-ink-gray-6">{{ author.title }}</span>
+                </span>
+              </Tooltip>
+              <Popover v-else :auto-focus="false">
                 <template #trigger>
-                  <button
-                    type="button"
-                    class="flex min-w-0 items-center gap-2.5 text-sm"
-                    @pointerenter="(e) => e.pointerType === 'mouse' && (fullName = true)"
-                    @pointerleave="(e) => e.pointerType === 'mouse' && (fullName = false)"
-                  >
+                  <button type="button" class="flex min-w-0 items-center gap-2.5 text-sm">
                     <span class="truncate text-ink-gray-8">{{ author.name }}</span>
                     <span class="truncate text-ink-gray-6">{{ author.title }}</span>
                   </button>
