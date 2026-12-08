@@ -186,6 +186,7 @@ watch([() => !partial.value && thread.value.id, () => route.query.reply], reveal
 const editing = ref<{ title: string; body: string } | null>(null)
 const saving = ref(false)
 const showHistory = ref(false)
+const fullName = ref(false)
 const threadMenu = computed(() => [
   { label: __('Share'), icon: 'lucide-share-2', onClick: () => shareThread(thread.value) },
   !isAuthor(thread.value.authorId) && thread.value.notify !== 'Mute' && notifyItem('Follow', __('Follow replies'), __('Unfollow'), 'lucide-bell-plus'),
@@ -279,7 +280,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             <h1 v-else class="text-2xl font-semibold text-ink-gray-9 md:text-3xl">{{ thread.title }}</h1>
             <div class="mt-4 flex min-h-7 items-center gap-2.5">
               <Avatar :label="author.name" :image="author.image" size="md" />
-              <span class="truncate text-sm text-ink-gray-8">{{ author.name }}</span>
+              <span class="text-sm text-ink-gray-8" :class="fullName ? 'min-w-0 break-words' : 'truncate'" :title="author.name" @click="fullName = !fullName">{{ author.name }}</span>
               <span class="truncate text-sm text-ink-gray-6">{{ author.title }}</span>
               <span class="shrink-0 text-sm text-ink-gray-6">· {{ when(thread.createdAt).fromNow() }}</span>
               <span v-if="thread.geo?.places?.length" class="flex shrink-0 items-center gap-1 text-sm text-ink-gray-6">· <AudienceChips :geo="thread.geo" /></span>
