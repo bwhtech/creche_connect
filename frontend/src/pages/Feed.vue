@@ -90,9 +90,19 @@ const filters = computed(() => [
   { label: __('Mentions'), value: 'mentions' },
   ...(canStart(me.value) ? [{ label: __('My posts'), value: 'mine' }] : []),
 ])
-const inMore = computed(() => ['mentions', 'mine'].includes(filter.value ?? ''))
-const moreFilters = computed(() => filters.value.slice(3).map((f) => ({ label: f.label, onClick: () => setFilter(f.value) })))
 const setFilter = (f: string) => router.push({ path: '/', query: { ...route.query, filter: f || undefined } })
+const setTag = (id?: string) => router.push({ path: '/', query: { ...route.query, tag: id } })
+const moreFilters = computed(() => [
+  { group: __('Show'), options: filters.value.slice(3).map((f) => ({ label: f.label, onClick: () => setFilter(f.value) })) },
+  {
+    group: __('Tags'),
+    options: state.tags.filter((t) => state.counts.tags[t.id]).map((t) => ({ label: `${t.name}${count(state.counts.tags[t.id])}`, onClick: () => setTag(t.id) })),
+  },
+].filter((g) => g.options.length))
+const applied = computed(() => [
+  ...filters.value.slice(3).filter((f) => f.value === filter.value).map((f) => ({ label: f.label, clear: () => setFilter('') })),
+  ...(tag.value ? [{ label: tag.value.name, clear: () => setTag() }] : []),
+])
 
 const title = computed(
   () => ({ unread: __('Unread'), ack: __('To acknowledge'), mentions: __('Mentions'), mine: __('My posts'), saved: __('Saved') })[filter.value ?? ''] ?? __('Feed'),
@@ -126,13 +136,18 @@ const title = computed(
             <Button variant="ghost" icon="lucide-chevron-left" :aria-label="__('Back')" route="/you" />
             <span class="text-lg font-semibold text-ink-gray-9">{{ __('Saved') }}</span>
           </div>
-          <div v-else-if="isMobile" class="mb-3 flex items-center gap-2">
-            <TabButtons class="min-w-0 [&_[data-state=inactive]_*]:!text-ink-gray-7" :model-value="filter ?? ''" :options="filters.slice(0, 3)" @update:model-value="setFilter" />
-            <Dropdown :options="moreFilters" align="end">
-              <Button :variant="inMore ? 'subtle' : 'ghost'" :class="!inMore && '!text-ink-gray-6'" icon-right="lucide-chevron-down" :label="inMore ? title : __('More')" />
-            </Dropdown>
-          </div>
-          <TagFilter v-if="(!isMobile || !filter || tag) && filter !== 'saved'" class="lg:hidden" />
+          <template v-else-if="isMobile">
+            <div class="flex items-center gap-2">
+              <TabButtons fluid class="min-w-0 flex-1 [&_[data-slot=tab-button]]:!flex-auto [&_[data-state=inactive]_*]:!text-ink-gray-7" :model-value="filter ?? ''" :options="filters.slice(0, 3)" @update:model-value="setFilter" />
+              <Dropdown :options="moreFilters" align="end">
+                <Button :variant="applied.length ? 'subtle' : 'ghost'" icon="lucide-list-filter" :aria-label="__('More filters')" />
+              </Dropdown>
+            </div>
+            <div v-if="applied.length" class="mt-3 flex flex-wrap gap-2">
+              <Button v-for="f in applied" :key="f.label" size="sm" icon-right="lucide-x" :aria-label="__('Remove filter {0}', f.label)" @click="f.clear">{{ f.label }}</Button>
+            </div>
+          </template>
+          <TagFilter v-if="!isMobile && filter !== 'saved'" class="lg:hidden" />
           <div class="mt-4 md:mt-8 lg:mt-0">
             <StatusPage v-if="failed" class="py-10" icon="lucide-wifi-off" :title="__('Could not load threads')" :text="__('Check your connection and try again.')">
               <Button :label="__('Try again')" class="mt-2" @click="reload" />

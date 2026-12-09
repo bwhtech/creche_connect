@@ -131,8 +131,8 @@ async function post() {
     <PageHeaderMobile v-if="isMobile" :title="isPoll ? __('New poll') : __('New thread')">
       <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
       <template v-if="canStart(me)" #suffix>
-        <span v-if="geo" class="mr-2 text-sm text-ink-gray-7 tabular-nums" aria-live="polite">{{ __('{0} people', reach) }}</span>
-        <Button :variant="ready ? 'solid' : 'subtle'" theme="gray" :label="__('Post')" :loading="posting" @click="post" />
+        <span v-if="geo" class="mr-2 self-center truncate text-sm text-ink-gray-7 tabular-nums max-[359px]:mr-1 max-[359px]:text-xs" aria-live="polite">{{ __('{0} people', reach) }}</span>
+        <Button class="shrink-0 max-[359px]:!px-1.5" :variant="ready ? 'solid' : 'subtle'" theme="gray" :label="__('Post')" :loading="posting" @click="post" />
       </template>
     </PageHeaderMobile>
     <PageHeader v-else>

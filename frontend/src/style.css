@@ -120,6 +120,13 @@
 	.reply-preview .rich :is(img, video) {
 		@apply max-h-60 w-auto;
 	}
+	.reply-preview .ProseMirror-focused p.is-editor-empty::before {
+		content: attr(data-placeholder);
+		float: left;
+		color: var(--ink-gray-4);
+		pointer-events: none;
+		height: 0;
+	}
 	.mention {
 		@apply text-ink-blue-6;
 	}

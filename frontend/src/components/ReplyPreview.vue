@@ -33,7 +33,7 @@ onMounted(async () => {
   }
 })
 const shown = computed(() => latest.value.replies.slice(-3))
-const hint = computed(() => (shown.value.length ? __('Write a reply…') : __('Be the first to reply…')))
+const hint = __('Write a reply…')
 const draft = replyDraft(() => props.thread.id)
 const sending = ref(false)
 async function send() {
