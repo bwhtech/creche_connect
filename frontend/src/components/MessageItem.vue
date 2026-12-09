@@ -41,12 +41,14 @@ async function save() {
       </span>
     </div>
     <div class="min-w-0 flex-1">
-      <div v-if="!compact" class="flex items-baseline gap-2">
-        <span class="shrink-0 text-base-semibold text-ink-gray-9">{{ author.name }}</span>
-        <span class="truncate text-xs text-ink-gray-6">{{ author.title }}</span>
-        <Tooltip :text="when(message.at).format('DD MMM YYYY, h:mm A')">
-          <span class="ml-auto shrink-0 text-xs text-ink-gray-6">{{ when(message.at).fromNow() }}</span>
-        </Tooltip>
+      <div v-if="!compact">
+        <p class="truncate text-sm font-medium text-ink-gray-9">{{ author.name }}</p>
+        <div class="flex min-w-0 items-center gap-1 text-xs text-ink-gray-6">
+          <span v-if="author.title" class="truncate">{{ author.title }} ·</span>
+          <Tooltip :text="when(message.at).format('DD MMM YYYY, h:mm A')">
+            <span class="shrink-0">{{ when(message.at).fromNow() }}</span>
+          </Tooltip>
+        </div>
       </div>
       <div v-if="draft !== null" class="mt-1.5">
         <div class="rounded-4 border border-outline-gray-2 bg-surface-base">

@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, h, onMounted, ref, watch, watchEffect } from 'vue'
-import { useOnline } from '@vueuse/core'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useTitle } from '@vueuse/core'
 import { DesktopShell, MobileShell, MobileNav, MobileNavItem, Badge, Sidebar, SidebarHeader, SidebarItem, ScrollArea, Button, Avatar, Dropdown, Skeleton, useColorScheme } from 'frappe-ui'
 import StatusPage from './components/StatusPage.vue'
 import AvatarPicker from './components/AvatarPicker.vue'
 import { __, lang } from './lib/translate'
-import { state, loadBoot, loadCounts, listenForActivity, useMe, canStart, RESOURCE_KINDS, logout, isMobile, togglePush, changeLanguage } from './lib/store'
+import { state, loadBoot, loadCounts, listenForActivity, useMe, canStart, RESOURCE_KINDS, logout, isMobile, online, togglePush, changeLanguage } from './lib/store'
 import { pushBusy, pushOffered, pushOn, checkPush } from './lib/push'
 
 const me = useMe()
@@ -17,7 +16,6 @@ onMounted(() => {
   listenForActivity()
   checkPush()
 })
-const online = useOnline()
 const offline = { icon: 'lucide-wifi-off', title: __("You're offline"), text: __("Check your mobile data or Wi-Fi. CrecheConnect will carry on from here once you're back online.") }
 watch(online, (on) => on && !state.ready && loadBoot())
 const reload = () => window.location.reload()
@@ -98,12 +96,16 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
       </div>
     </div>
     <MobileShell v-else-if="isMobile">
-      <StatusPage v-if="!online" v-bind="offline" />
-      <RouterView v-slot="{ Component }">
-        <KeepAlive include="Feed">
-          <component :is="Component" v-show="online" :class="!showTabs && 'pb-[env(safe-area-inset-bottom)]'" />
-        </KeepAlive>
-      </RouterView>
+      <div class="flex h-full flex-col">
+        <p v-if="!online" role="status" class="flex shrink-0 items-center gap-2 bg-surface-gray-2 px-4 py-2 text-sm text-ink-gray-7">
+          <span class="lucide-wifi-off size-4 shrink-0" aria-hidden="true" />{{ offline.title }}
+        </p>
+        <RouterView v-slot="{ Component }">
+          <KeepAlive include="Feed">
+            <component :is="Component" class="min-h-0 flex-1" :class="!showTabs && 'pb-[env(safe-area-inset-bottom)]'" />
+          </KeepAlive>
+        </RouterView>
+      </div>
       <template v-if="showTabs" #nav>
         <MobileNav>
           <MobileNavItem :label="__('Feed')" route="/" :active="route.path === '/' && !savedView" @click="savedView && router.push('/')">
@@ -151,7 +153,7 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
                   :route="{ path: '/resources', query: { r: r.id } }"
                   :active="route.path === '/resources' && route.query.r === r.id"
                 >
-                  <template #suffix>
+                  <template v-if="r.files.length > 1" #suffix>
                     <span class="text-xs text-ink-gray-6 tabular-nums">{{ r.files.length }}</span>
                   </template>
                 </SidebarItem>
@@ -177,12 +179,16 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
           </Dropdown>
         </Sidebar>
       </template>
-      <StatusPage v-if="!online" v-bind="offline" />
-      <RouterView v-slot="{ Component }">
-        <KeepAlive include="Feed">
-          <component :is="Component" v-show="online" />
-        </KeepAlive>
-      </RouterView>
+      <div class="flex h-full flex-col">
+        <p v-if="!online" role="status" class="flex shrink-0 items-center gap-2 bg-surface-gray-2 px-4 py-2 text-sm text-ink-gray-7">
+          <span class="lucide-wifi-off size-4 shrink-0" aria-hidden="true" />{{ offline.title }}
+        </p>
+        <RouterView v-slot="{ Component }">
+          <KeepAlive include="Feed">
+            <component :is="Component" class="min-h-0 flex-1" />
+          </KeepAlive>
+        </RouterView>
+      </div>
     </DesktopShell>
     <AvatarPicker v-if="state.ready" v-model:open="pickingAvatar" />
   </div>

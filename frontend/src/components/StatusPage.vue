@@ -7,7 +7,7 @@ defineProps<{ icon: string; title: string; text?: string }>()
     <div class="rounded-full bg-surface-gray-2 p-3 text-ink-gray-6">
       <span :class="icon" class="block size-6" aria-hidden="true" />
     </div>
-    <p class="text-base text-ink-gray-7">{{ title }}</p>
+    <p class="text-base font-medium text-ink-gray-9">{{ title }}</p>
     <p v-if="text" class="max-w-sm text-p-sm text-ink-gray-6">{{ text }}</p>
     <slot />
   </div>

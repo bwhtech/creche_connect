@@ -798,6 +798,10 @@ msgstr ""
 msgid "Members confirm they have read it. You see who did."
 msgstr "सदस्य पुष्टि करेंगे कि उन्होंने पढ़ लिया है। आप देख पाएँगे किसने किया।"
 
+#: frontend/src/pages/Feed.vue
+msgid "More"
+msgstr "और"
+
 #: frontend/src/App.vue:42 frontend/src/pages/Feed.vue:43
 #: frontend/src/pages/Feed.vue:49
 msgid "Mentions"
@@ -1075,8 +1079,8 @@ msgid "Pick one or more"
 msgstr "एक या ज़्यादा चुनें"
 
 #: frontend/src/components/ReshareButton.vue:76
-msgid "Pick places and cadres in your area"
-msgstr "अपने क्षेत्र की जगहें और कैडर चुनें"
+msgid "Pick places and designations in your area"
+msgstr "अपने क्षेत्र की जगहें और पद चुनें"
 
 #: frontend/src/pages/Compose.vue:223
 msgid "Pick where, then optionally who. Everyone who matches sees the thread in their feed."
@@ -1930,3 +1934,151 @@ msgstr "किसके लिए"
 #: frontend/src/lib/store.ts
 msgid "Could not load. Check your connection and try again."
 msgstr "लोड नहीं हो सका। अपना इंटरनेट कनेक्शन जाँचें और फिर से कोशिश करें।"
+
+#: frontend/src/pages/Search.vue
+msgid "Find a thread or reply"
+msgstr "कोई पोस्ट या जवाब खोजें"
+
+#: frontend/src/pages/Compose.vue
+msgid "Add a topic and pick a place to post."
+msgstr "पोस्ट करने के लिए विषय लिखें और जगह चुनें।"
+
+#: frontend/src/pages/Compose.vue
+msgid "Add a question, two options and a place to post."
+msgstr "पोस्ट करने के लिए सवाल, दो विकल्प और जगह जोड़ें।"
+
+#: frontend/src/pages/Search.vue
+msgid "No matches"
+msgstr "कोई नतीजा नहीं"
+
+#: frontend/src/pages/Search.vue
+msgid "Could not search"
+msgstr "खोज नहीं हो सकी"
+
+#: frontend/src/pages/Search.vue
+msgid "Check your connection and try again."
+msgstr "अपना इंटरनेट जाँचें और फिर से कोशिश करें।"
+
+#: frontend/src/pages/Search.vue
+msgid "Try other words, or clear the filters."
+msgstr "दूसरे शब्द आज़माएँ, या फ़िल्टर हटा दें।"
+
+#: frontend/src/pages/Compose.vue
+msgid "No one matches this audience. Change the place or designation."
+msgstr "इस ऑडियंस में कोई नहीं है। जगह या पद बदलें।"
+
+#: frontend/src/pages/Compose.vue
+msgid "Pick a place under “Who is this for?” to see who this reaches."
+msgstr "यह किस तक पहुँचेगा, देखने के लिए “यह किसके लिए है?” में जगह चुनें।"
+
+#: frontend/src/pages/Compose.vue
+msgid "e.g. Attendance register due Friday"
+msgstr "जैसे: हाज़िरी रजिस्टर शुक्रवार तक"
+
+#: frontend/src/pages/You.vue
+msgid "Alerts for new threads and replies"
+msgstr "नई पोस्ट और जवाबों की सूचना"
+
+#: frontend/src/components/GeoPicker.vue
+msgid "Tick a place to include everyone there. Tap its district or block count to pick smaller areas."
+msgstr "किसी जगह पर टिक करें तो वहाँ सभी को मिलेगा। छोटे इलाके चुनने के लिए उसके ज़िले या ब्लॉक की गिनती पर टैप करें।"
+
+#: frontend/src/pages/Thread.vue
+msgid "You can reply once you are back online."
+msgstr "इंटरनेट वापस आने पर आप जवाब दे सकेंगे।"
+
+#: frontend/src/pages/Thread.vue
+msgid "Seen by {0} of {1}"
+msgstr "{1} में से {0} ने देखा"
+
+#: frontend/src/components/ThreadCard.vue
+msgid "Show 1 reply"
+msgstr "1 जवाब देखें"
+
+#: frontend/src/components/ThreadCard.vue
+msgid "Show {0} replies"
+msgstr "{0} जवाब देखें"
+
+#: frontend/src/pages/Resources.vue
+msgid "Search resources"
+msgstr "संसाधन खोजें"
+
+#: frontend/src/pages/Resources.vue
+msgid "No resources match."
+msgstr "कोई संसाधन नहीं मिला।"
+
+#: frontend/src/pages/Feed.vue
+msgid "Could not load threads"
+msgstr "पोस्ट लोड नहीं हो सकीं"
+
+#: frontend/src/pages/Search.vue
+msgid "Clear filters"
+msgstr "फ़िल्टर हटाएँ"
+
+#: frontend/src/components/ThreadCard.vue
+msgid "Hide replies"
+msgstr "जवाब छिपाएं"
+
+#: frontend/src/components/FeedList.vue
+msgid "Show all threads"
+msgstr "सभी थ्रेड दिखाएं"
+
+#: frontend/src/pages/Compose.vue
+msgid "Add a question"
+msgstr "एक प्रश्न जोड़ें"
+
+#: frontend/src/pages/Compose.vue
+msgid "Add a topic"
+msgstr "एक विषय जोड़ें"
+
+#: frontend/src/pages/Compose.vue
+msgid "people"
+msgstr "लोग"
+
+
+#: frontend/src/pages/Thread.vue
+msgid "Could not load this thread"
+msgstr "यह थ्रेड लोड नहीं हो सका"
+
+#: frontend/src/pages/Search.vue
+msgid "Try other words."
+msgstr "दूसरे शब्द आज़माएं।"
+
+#: frontend/src/components/ReshareButton.vue
+msgid "Reshare now"
+msgstr "अभी दोबारा शेयर करें"
+
+#: frontend/src/components/ReshareButton.vue
+msgid "Add a note or more people…"
+msgstr "नोट या और लोग जोड़ें…"
+
+#: frontend/src/components/ReshareButton.vue
+msgid "Moves this thread back to the top of the feed. People in your area who can already see it will see your note."
+msgstr "यह थ्रेड फ़ीड में फिर से सबसे ऊपर आ जाएगा। आपके क्षेत्र के जो लोग इसे पहले से देख सकते हैं, वे आपका नोट देखेंगे।"
+
+
+
+
+#: frontend/src/pages/Search.vue
+msgid "For example, try “attendance register”."
+msgstr "उदाहरण के लिए, “attendance register” आज़माएं।"
+
+#: frontend/src/components/Poll.vue
+msgid "Poll results"
+msgstr "पोल के नतीजे"
+
+#: frontend/src/components/Poll.vue
+msgid "You can vote when you’re back online."
+msgstr "ऑनलाइन होने पर आप वोट कर सकेंगे।"
+
+#: frontend/src/components/ReshareButton.vue
+msgid "{0} people match this selection"
+msgstr "इस चयन से {0} लोग मेल खाते हैं"
+
+#: frontend/src/components/ReshareButton.vue
+msgid "Also send to a selected audience"
+msgstr "चुने हुए लोगों को भी भेजें"
+
+#: frontend/src/components/GeoPicker.vue
+msgid "Optional. Everyone there is included unless you pick specific designations."
+msgstr "वैकल्पिक। जब तक आप कोई पद नहीं चुनते, वहाँ के सभी लोग शामिल हैं।"

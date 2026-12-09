@@ -22,13 +22,14 @@ const seenPct = computed(() => (props.reach ? Math.min(100, Math.round((props.th
             <div class="truncate text-xs text-ink-gray-6">{{ __(p.kind) }}{{ p.parent ? ` · ${p.parent}` : '' }}</div>
           </div>
         </div>
-        <div v-if="thread.geo" class="pt-1 text-xs text-ink-gray-6">
-          {{ thread.geo.designations.length ? thread.geo.designations.map((d) => __(d)).join(', ') : __('Every designation') }}
-        </div>
       </div>
       <div class="mt-3 flex justify-between border-t border-outline-gray-1 pt-3 text-sm">
-        <span class="text-ink-gray-6">{{ __('Unique people') }}</span>
+        <span class="text-ink-gray-6">{{ __('People') }}</span>
         <span class="text-ink-gray-9 tabular-nums">{{ reach }}</span>
+      </div>
+      <div v-if="thread.geo" class="mt-2 flex justify-between gap-4 text-sm">
+        <span class="text-ink-gray-6">{{ __('Designations') }}</span>
+        <span class="text-right text-ink-gray-9">{{ thread.geo.designations.length ? thread.geo.designations.map((d) => __(d)).join(', ') : __('All') }}</span>
       </div>
     </section>
 

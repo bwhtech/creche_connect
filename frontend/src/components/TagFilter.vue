@@ -16,14 +16,15 @@ const setTag = (id?: string) => router.push({ path: '/', query: { ...route.query
 </script>
 
 <template>
-  <div class="-mx-3 flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+  <div class="-mx-3 flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] max-md:pr-12 max-md:[mask-image:linear-gradient(to_right,black_85%,transparent)] md:mx-0 md:flex-wrap md:px-0">
     <button
+      v-if="active"
       type="button"
       class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm transition active:scale-[0.97]"
       :class="!active ? 'border-transparent bg-surface-gray-3 text-ink-gray-9' : 'border-outline-gray-2 text-ink-gray-7 hover:bg-surface-gray-1'"
       @click="setTag(undefined)"
     >
-      {{ __('All tags') }}
+      {{ __('All posts') }}
       <span class="text-ink-gray-6 tabular-nums">{{ state.counts.total }}</span>
     </button>
     <button

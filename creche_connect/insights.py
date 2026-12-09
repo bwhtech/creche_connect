@@ -63,6 +63,7 @@ def kpis(stats) -> dict:
 		"reached": len(stats["reached"]),
 		"seenRate": rate(len(stats["seen"]), len(stats["reached"])),
 		"ackRate": rate(len(stats["acked"]), len(stats["ack_due"])),
+		"ackDue": len(stats["ack_due"]),
 		"reactions": len(stats["reactions"]),
 	}
 
@@ -89,6 +90,7 @@ def region_stats(stats, members, depth: int) -> dict:
 			"reach": reach[code],
 			"seenRate": rate(seen[code], reach[code]),
 			"ackRate": rate(acked[code], ack_due[code]),
+			"ackDue": ack_due[code],
 			"reactions": reactions[code],
 			"threads": threads[code],
 		}

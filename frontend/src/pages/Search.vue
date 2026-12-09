@@ -2,7 +2,8 @@
 import { computed, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useStorage, watchDebounced } from '@vueuse/core'
-import { Avatar, MultiSelect, PageHeader, Select, TextInput } from 'frappe-ui'
+import { Avatar, Button, MultiSelect, PageHeader, Select, TextInput } from 'frappe-ui'
+import StatusPage from '../components/StatusPage.vue'
 import { __ } from '../lib/translate'
 import { searchThreads, state, useMe, userById, when, isMobile } from '../lib/store'
 
@@ -12,7 +13,11 @@ const list = (v) => (v == null ? [] : [v].flat())
 const query = ref((route.query.q as string) ?? '')
 const filters = reactive({ tags: list(route.query.tag), authors: list(route.query.author), places: list(route.query.place), days: (route.query.days as string) ?? '' })
 const found = ref<any>(null)
+let current = ''
+const failed = ref(false)
 const loading = ref(false)
+const typed = computed(() => query.value.trim().length >= 2)
+const filtered = computed(() => filters.tags.length || filters.authors.length || filters.places.length || filters.days)
 const recent = useStorage<string[]>(`crecheconnect:recent-searches:${useMe().value.id}`, [])
 
 function remember() {
@@ -31,50 +36,60 @@ const dayOptions = [
   { label: __('Past year'), value: '365' },
 ]
 
-watchDebounced(
-  [query, filters],
-  async () => {
-    const q = query.value.trim()
-    router.replace({ query: { q: q || undefined, tag: filters.tags, author: filters.authors, place: filters.places, days: filters.days || undefined } })
-    if (q.length < 2) return (found.value = null)
-    loading.value = true
-    try {
-      found.value = (await searchThreads({ query: q, ...filters, days: Number(filters.days) || null })) ?? found.value
-    } finally {
-      loading.value = false
-    }
-  },
-  { debounce: 250, immediate: true, deep: true },
-)
+async function run() {
+  const q = query.value.trim()
+  const key = JSON.stringify([q, filters])
+  current = key
+  failed.value = false
+  router.replace({ query: { q: q || undefined, tag: filters.tags, author: filters.authors, place: filters.places, days: filters.days || undefined } })
+  if (q.length < 2) return (found.value = null), (loading.value = false)
+  loading.value = true
+  try {
+    const result = await searchThreads({ query: q, ...filters, days: Number(filters.days) || null })
+    if (key === current) found.value = result
+  } catch {
+    if (key === current) (failed.value = true), (found.value = null)
+  } finally {
+    if (key === current) loading.value = false
+  }
+}
+watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: true })
 </script>
 
 <template>
   <div class="flex h-full flex-col">
     <PageHeader>
-      <h1 class="text-2xl text-ink-gray-9">{{ __('Search') }}</h1>
+      <h1 class="text-2xl font-semibold text-ink-gray-9">{{ __('Search') }}</h1>
     </PageHeader>
 
     <div class="min-h-0 flex-1 overflow-y-auto">
       <div class="mx-auto max-w-[860px] px-3 pt-8 pb-20 sm:px-6">
-        <TextInput v-model="query" size="lg" :autofocus="!isMobile" :placeholder="__('Search threads and replies')" :aria-label="__('Search')" @keydown.enter="remember">
+        <TextInput v-model="query" size="lg" :autofocus="!isMobile" :placeholder="__('Search threads and replies')" :aria-label="__('Search')" aria-describedby="search-hint" @keydown.enter="remember">
           <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
         </TextInput>
-        <div class="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <div v-if="typed || filtered" class="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <MultiSelect v-model="filters.tags" :options="tagOptions" variant="outline" :placeholder="__('Tag')" class="w-full sm:w-40" />
           <MultiSelect v-model="filters.authors" :options="authorOptions" variant="outline" :placeholder="__('Author')" class="w-full sm:w-48" />
           <MultiSelect v-model="filters.places" :options="placeOptions" variant="outline" :placeholder="__('Place')" class="w-full sm:w-48" />
           <Select v-model="filters.days" :options="dayOptions" variant="outline" class="w-full sm:w-40" />
         </div>
 
-        <p class="mt-3 min-h-5 text-sm text-ink-gray-6">
-          <template v-if="query.trim().length < 2">{{ __('Type at least two letters.') }}</template>
-          <template v-else-if="loading && !found">{{ __('Searching…') }}</template>
-          <template v-else-if="found">
+        <p v-if="typed" class="mt-3 min-h-5 text-sm text-ink-gray-6" aria-live="polite">
+          <template v-if="loading">{{ __('Searching…') }}</template>
+          <template v-else-if="found?.results.length">
             {{ found.results.length === 1 ? __('{0} match', found.results.length) : __('{0} matches', found.results.length) }}
           </template>
         </p>
+        <StatusPage v-if="typed && !loading && failed" class="mt-12" icon="lucide-wifi-off" :title="__('Could not search')" :text="__('Check your connection and try again.')">
+          <Button :label="__('Try again')" class="mt-2" @click="run" />
+        </StatusPage>
+        <StatusPage v-else-if="typed && !loading && found && !found.results.length" class="mt-12" icon="lucide-search-x" :title="__('No matches')" :text="filtered ? __('Try other words, or clear the filters.') : __('Try other words.')">
+          <Button v-if="filtered" :label="__('Clear filters')" class="mt-2" @click="Object.assign(filters, { tags: [], authors: [], places: [], days: '' })" />
+        </StatusPage>
 
-        <div v-if="query.trim().length < 2 && recent.length" class="mt-4">
+        <p v-if="query.trim() && !typed" id="search-hint" class="mt-2 text-sm text-ink-gray-6">{{ __('Type at least two letters.') }}</p>
+        <StatusPage v-if="!typed && !recent.length" class="mt-16" icon="lucide-search" :title="__('Find a thread or reply')" :text="__('For example, try “attendance register”.')" />
+        <div v-if="!typed && recent.length" class="mt-4">
           <div class="flex items-center px-2 pb-1 text-sm text-ink-gray-6">
             {{ __('Recent searches') }}
             <button type="button" class="ml-auto hover:text-ink-gray-8" @click="recent = []">{{ __('Clear') }}</button>
@@ -93,7 +108,7 @@ watchDebounced(
 
         <div class="mt-4 divide-y divide-outline-gray-1">
           <RouterLink
-            v-for="r in found?.results ?? []"
+            v-for="r in loading ? [] : found?.results ?? []"
             :key="r.id"
             :to="{ path: `/threads/${r.thread}`, query: r.reply ? { reply: r.reply } : {} }"
             class="flex gap-3 rounded-4 px-2 py-3 hover:bg-surface-gray-1 [&_mark]:bg-surface-blue-2 [&_mark]:text-ink-gray-9"

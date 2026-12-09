@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { Avatar, Badge, Button, Tooltip, toast } from 'frappe-ui'
 import { __ } from '../lib/translate'
-import { errorText, reachOf, remindPoll, userById, vote, when } from '../lib/store'
+import { errorText, online, reachOf, remindPoll, userById, vote, when } from '../lib/store'
 
 const props = defineProps<{ thread: any }>()
 const poll = computed(() => props.thread.poll)
@@ -25,6 +25,7 @@ const result = computed(() => {
 })
 const hint = computed(() => {
   if (poll.value.closed) return ''
+  if (!online.value) return __('You can vote when you’re back online.')
   return poll.value.voted ? __('You voted · tap to change') : __('Tap to vote · results show after you vote')
 })
 
@@ -50,7 +51,7 @@ async function remind() {
   <div class="space-y-3 rounded-4 border border-outline-gray-1 bg-surface-elevation-1 p-2.5 md:p-3.5">
     <div class="space-y-1">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-p-sm text-ink-gray-7">{{ poll.multiple ? __('Pick one or more') : __('Pick one') }}</span>
+        <span class="text-p-sm text-ink-gray-7">{{ poll.closed ? __('Poll results') : poll.multiple ? __('Pick one or more') : __('Pick one') }}</span>
         <Badge v-if="poll.anonymous" :label="__('Anonymous')" theme="violet" variant="subtle" size="sm" />
         <Badge v-if="poll.closed" :label="__('Closed')" variant="subtle" size="sm">
           <template #prefix><span class="lucide-lock size-3" aria-hidden="true" /></template>
@@ -66,10 +67,10 @@ async function remind() {
         v-for="o in poll.options"
         :key="o.id"
         type="button"
-        :disabled="poll.closed"
+        :disabled="poll.closed || !online"
         :aria-pressed="o.mine"
         :title="o.label"
-        class="relative flex h-7 w-full items-center gap-2 overflow-hidden rounded-full px-2.5 text-left transition enabled:active:scale-[0.98] [corner-shape:squircle]"
+        class="relative flex min-h-7 w-full items-center gap-2 overflow-hidden rounded-full px-2.5 py-1 text-left max-md:min-h-11 max-md:rounded-4 transition enabled:active:scale-[0.98] [corner-shape:squircle]"
         :class="o.mine ? 'bg-surface-violet-1' : 'bg-surface-gray-2 enabled:hover:bg-surface-gray-3'"
         @click="pick(o)"
       >
@@ -80,7 +81,7 @@ async function remind() {
           :style="{ transform: `scaleX(${pct(o) / 100})` }"
         />
         <span v-if="!poll.closed || o.mine" class="relative size-3.5 shrink-0" :class="icon(o)" aria-hidden="true" />
-        <span class="relative min-w-0 flex-1 truncate text-sm" :class="o.mine ? 'font-medium text-ink-gray-9' : 'text-ink-gray-7'">
+        <span class="relative min-w-0 flex-1 text-sm break-words" :class="o.mine ? 'font-medium text-ink-gray-9' : 'text-ink-gray-7'">
           {{ o.label }}
         </span>
         <template v-if="showResults">
@@ -102,6 +103,7 @@ async function remind() {
       <Button
         v-if="!poll.closed && poll.canManage"
         class="ml-auto"
+        :disabled="!online"
         variant="ghost"
         icon-left="lucide-bell-ring"
         :label="__('Remind those who haven’t voted')"

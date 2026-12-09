@@ -12,7 +12,9 @@ import { state, useMe, addResource, updateResource, deleteResource, setPinned, e
 const me = useMe()
 const route = useRoute()
 const router = useRouter()
-const selected = computed(() => state.resources.find((r) => r.id === route.query.r) || (isMobile.value ? null : state.resources[0]))
+const selected = computed(() => state.resources.find((r) => r.id === route.query.r && (isMobile.value || shown.value.includes(r))) || (isMobile.value ? null : shown.value[0]))
+const find = ref('')
+const shown = computed(() => state.resources.filter((r) => __(r.title).toLowerCase().includes(find.value.trim().toLowerCase())))
 const pick = (r) => (isMobile.value && r ? router.push : router.replace)({ query: r ? { r: r.id } : {} })
 
 const isFile = (url: string) => url.startsWith('/private/files/')
@@ -131,14 +133,17 @@ function togglePin(r, pinned: boolean) {
       </template>
     </PageHeaderMobile>
     <PageHeader v-else>
-      <h1 class="text-2xl text-ink-gray-9">{{ __('Program resources') }}</h1>
+      <h1 class="text-2xl font-semibold text-ink-gray-9">{{ __('Resources') }}</h1>
       <Button v-if="me.admin" class="ml-auto" variant="solid" theme="gray" icon-left="lucide-plus" :label="isMobile ? __('Add') : __('Add resource')" @click="openNew" />
     </PageHeader>
 
     <div class="flex min-h-0 flex-1">
-      <aside v-if="!isMobile || !selected" class="space-y-0.5 overflow-y-auto p-2 md:w-[18rem] md:shrink-0 md:border-r md:border-outline-gray-1" :class="isMobile && 'flex-1'">
+      <aside v-if="!isMobile || !selected" class="space-y-0.5 overflow-y-auto p-2 max-md:px-3 md:w-[18rem] md:shrink-0 md:border-r md:border-outline-gray-1" :class="isMobile && 'flex-1'">
+        <TextInput v-if="state.resources.length > 6" v-model="find" class="mb-2" :placeholder="__('Search resources')" :aria-label="__('Search resources')">
+          <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
+        </TextInput>
         <button
-          v-for="r in state.resources"
+          v-for="r in shown"
           :key="r.id"
           class="flex w-full items-center gap-3 rounded-4 px-2 py-2 text-left"
           :class="selected?.id === r.id ? 'bg-surface-gray-3' : 'hover:bg-surface-gray-1'"
@@ -149,10 +154,12 @@ function togglePin(r, pinned: boolean) {
           </span>
           <div class="min-w-0 flex-1">
             <div class="truncate text-base text-ink-gray-8">{{ __(r.title) }}</div>
-            <div class="truncate text-xs text-ink-gray-6">{{ filesCount(r) }}</div>
+            <div class="truncate text-xs text-ink-gray-6">{{ kindOf(r).label }}<template v-if="r.files.length > 1"> · {{ filesCount(r) }}</template></div>
           </div>
+          <span v-if="isMobile" class="lucide-chevron-right size-4 shrink-0 text-ink-gray-4" aria-hidden="true" />
         </button>
         <p v-if="!state.resources.length" class="px-2 py-10 text-center text-p-sm text-ink-gray-6">{{ __('No resources yet.') }}</p>
+        <p v-else-if="!shown.length" class="px-2 py-10 text-center text-p-sm text-ink-gray-6">{{ __('No resources match.') }}</p>
       </aside>
 
       <div v-if="selected" class="min-w-0 flex-1 overflow-y-auto">
@@ -163,7 +170,7 @@ function togglePin(r, pinned: boolean) {
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <h2 class="text-xl text-ink-gray-9">{{ __(selected.title) }}</h2>
+                <h2 class="text-xl font-semibold text-ink-gray-9">{{ __(selected.title) }}</h2>
                 <Badge class="max-md:hidden" :label="kindOf(selected).label" :theme="kindOf(selected).color" variant="subtle" size="sm" />
               </div>
               <p v-if="selected.description" class="mt-1 text-p-sm text-ink-gray-6">{{ __(selected.description) }}</p>
@@ -174,8 +181,8 @@ function togglePin(r, pinned: boolean) {
               <Button icon="lucide-pencil" :aria-label="__('Edit resource')" variant="ghost" @click="openEdit(selected)" />
             </template>
           </div>
-          <div class="mt-6 text-sm text-ink-gray-6">{{ filesCount(selected) }}</div>
-          <div class="mt-2 divide-y divide-outline-gray-1 rounded-5 border border-outline-gray-1 p-1">
+          <div v-if="selected.files.length > 1" class="mt-6 text-sm text-ink-gray-6">{{ filesCount(selected) }}</div>
+          <div class="mt-6 divide-y divide-outline-gray-1 rounded-5 border border-outline-gray-1 p-1" :class="selected.files.length > 1 && '!mt-2'">
             <a
               v-for="(f, i) in selected.files"
               :key="f.url + i"
@@ -185,7 +192,7 @@ function togglePin(r, pinned: boolean) {
               class="flex items-center gap-3 rounded-4 px-3 py-2.5 hover:bg-surface-gray-1"
               @click.exact="viewable(f) && ($event.preventDefault(), view(f))"
             >
-              <span class="w-4 shrink-0 text-right text-xs text-ink-gray-5 tabular-nums">{{ i + 1 }}</span>
+              <span v-if="selected.files.length > 1" class="w-4 shrink-0 text-right text-xs text-ink-gray-5 tabular-nums">{{ i + 1 }}</span>
               <span :class="fileIcon(f)" class="size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
               <span class="min-w-0 flex-1 truncate text-base text-ink-gray-8" :title="fileLabel(f)">{{ fileLabel(f) }}</span>
               <span :class="viewable(f) ? 'lucide-eye' : 'lucide-arrow-up-right'" class="size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />

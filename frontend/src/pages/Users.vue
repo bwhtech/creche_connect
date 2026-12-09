@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Avatar, Badge, Button, Dialog, FormControl, PageHeader, Switch, TextInput, toast } from 'frappe-ui'
+import { Avatar, Badge, Button, Dialog, FormControl, PageHeader, PageHeaderBackButton, Switch, TextInput, toast } from 'frappe-ui'
 import { List, ListHeader, ListHeaderCell, ListRows, ListRow, ListCell } from 'frappe-ui/list'
 import { __ } from '../lib/translate'
 import { state, useMe, STATES, DESIGNATIONS, districtsOf, blocksOf, placeById, placePath, placeFrom, saveUser, chain, inPlace, errorText, isMobile } from '../lib/store'
@@ -78,7 +78,8 @@ async function save() {
 <template>
   <div class="flex h-full flex-col">
     <PageHeader>
-      <h1 class="text-2xl text-ink-gray-9">{{ __('Users') }}</h1>
+      <PageHeaderBackButton v-if="isMobile" class="-ml-2" :fallback-route="{ path: '/you' }" />
+      <h1 class="text-2xl font-semibold text-ink-gray-9">{{ __('Users') }}</h1>
       <Button v-if="me.admin && isMobile" class="ml-auto" variant="solid" theme="gray" icon-left="lucide-user-plus" label="Add" @click="add" />
       <div v-if="!isMobile" class="ml-auto flex items-center gap-2">
         <div class="w-40">
@@ -105,11 +106,11 @@ async function save() {
             </TextInput>
           </div>
         </div>
-        <p class="mb-5 text-p-sm text-ink-gray-6 max-md:hidden">
-          {{ __('Each user has a state, district, block and designation. Threads reach people by these four fields.') }}
-          <span class="tabular-nums">{{ __('{0} of {1} shown.', rows.length, state.users.length) }}</span>
+        <p class="mb-5 text-p-sm text-ink-gray-6 max-md:mb-2 max-md:text-xs">
+          <span class="max-md:hidden">{{ __('Each user has a state, district, block and designation. Threads reach people by these four fields.') }}</span>
+          <span class="tabular-nums md:ml-1">{{ __('{0} of {1} shown.', rows.length, state.users.length) }}</span>
         </p>
-        <List :columns="{ base: ['minmax(0,1fr)', '3rem'], md: ['minmax(0,1.4fr)', 'minmax(0,1fr)', 'minmax(0,1fr)', 'minmax(0,1fr)', '8rem', '4rem'] }" :row-height="56">
+        <List :columns="{ base: ['minmax(0,1fr)', '3rem'], md: ['minmax(0,1.4fr)', 'minmax(0,1fr)', 'minmax(0,1fr)', 'minmax(0,1fr)', '8rem', '4rem'] }" :row-height="isMobile ? 72 : 56">
           <ListHeader v-if="!isMobile">
             <ListHeaderCell>{{ __('Name') }}</ListHeaderCell>
             <ListHeaderCell class="max-md:hidden">{{ __('State') }}</ListHeaderCell>
@@ -124,24 +125,23 @@ async function save() {
                 <div class="flex min-w-0 items-center gap-3">
                   <Avatar :label="item.name" :image="item.image" size="lg" />
                   <div class="min-w-0">
-                    <div class="truncate text-base text-ink-gray-8">
-                      {{ item.name }}
-                      <span v-if="item.admin" class="ml-1 text-xs text-ink-gray-6">{{ __('Admin') }}</span>
+                    <div class="flex min-w-0 items-center gap-1.5">
+                      <span class="truncate text-base font-medium text-ink-gray-9">{{ item.name }}</span>
+                      <Badge v-if="item.admin" :label="__('Admin')" theme="blue" variant="subtle" size="sm" />
                     </div>
-                    <div class="truncate text-xs text-ink-gray-6">
-                      {{ __(item.designation) }}<span class="md:hidden"> · {{ item.where }}</span>
-                    </div>
+                    <div class="truncate text-xs text-ink-gray-6">{{ __(item.designation) }}</div>
+                    <div class="flex min-w-0 gap-1 text-xs text-ink-gray-6 md:hidden"><span class="truncate">{{ item.where }}</span><span v-if="item.canPost && !item.admin" class="shrink-0 font-medium text-ink-green-7">· {{ __('Can start threads') }}</span></div>
                   </div>
                 </div>
               </ListCell>
               <ListCell class="max-md:hidden">
                 <span class="truncate text-sm" :class="item.place ? 'text-ink-gray-7' : 'text-ink-gray-6'">{{ item.levels[0] || __('National') }}</span>
               </ListCell>
-              <ListCell class="max-md:hidden"><span class="truncate text-sm text-ink-gray-7">{{ item.levels[1] || '—' }}</span></ListCell>
-              <ListCell class="max-md:hidden"><span class="truncate text-sm text-ink-gray-7">{{ item.levels[2] || '—' }}</span></ListCell>
+              <ListCell class="max-md:hidden"><span class="truncate text-sm" :class="item.levels[1] ? 'text-ink-gray-7' : 'text-ink-gray-4'">{{ item.levels[1] || '—' }}</span></ListCell>
+              <ListCell class="max-md:hidden"><span class="truncate text-sm" :class="item.levels[2] ? 'text-ink-gray-7' : 'text-ink-gray-4'">{{ item.levels[2] || '—' }}</span></ListCell>
               <ListCell class="max-md:hidden">
                 <Badge v-if="item.canPost" :label="__('Can start threads')" theme="green" variant="subtle" size="sm" />
-                <span v-else class="text-sm text-ink-gray-6">{{ __('Read and reply') }}</span>
+                <Badge v-else :label="__('Read and reply')" theme="gray" variant="subtle" size="sm" />
               </ListCell>
               <ListCell class="justify-end">
                 <Button v-if="me.admin" size="sm" variant="ghost" icon="lucide-pencil" :aria-label="`Edit ${item.name}`" @click="edit(item)" />
