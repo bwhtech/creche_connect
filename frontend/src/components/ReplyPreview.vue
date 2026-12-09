@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Avatar, Button, LoadingIndicator, toast } from 'frappe-ui'
-import { Editor, EditorContent } from 'frappe-ui/editor'
 import MessageItem from './MessageItem.vue'
-import { editorKit } from '../lib/editor'
 import { __ } from '../lib/translate'
-import { audienceOf, confirmDelete, errorText, addReply, isBlank, state, replyDraft, clearDraft } from '../lib/store'
+import { audienceOf, confirmDelete, connectionError, errorText, addReply, isBlank, state, replyDraft, clearDraft } from '../lib/store'
 
+const RichEditor = defineAsyncComponent(() => import('./RichEditor.vue'))
 const props = defineProps<{ thread: any; replies: Promise<any> }>()
 const emit = defineEmits<{ failed: [] }>()
 const to = computed(() => `/threads/${props.thread.id}`)
 const latest = ref<any>(null)
 const people = () => audienceOf(props.thread.geo, props.thread.authorId)
-const kit = editorKit(people)
+const writing = ref(false)
+const tapped = ref(!props.thread.replyCount)
+async function startWriting() {
+  try {
+    await import('./RichEditor.vue')
+    writing.value = true
+  } catch {
+    if (tapped.value) connectionError()
+  }
+}
+if (props.thread.canReply) startWriting()
 onMounted(async () => {
   try {
     const page: any = await props.replies
@@ -24,6 +33,7 @@ onMounted(async () => {
   }
 })
 const shown = computed(() => latest.value.replies.slice(-3))
+const hint = computed(() => (shown.value.length ? __('Write a reply…') : __('Be the first to reply…')))
 const draft = replyDraft(() => props.thread.id)
 const sending = ref(false)
 async function send() {
@@ -55,12 +65,18 @@ function onKey(e: KeyboardEvent) {
       <div v-if="thread.canReply" class="mt-2 flex items-end gap-3 px-2" @keydown="onKey">
         <Avatar :label="state.me.name" :image="state.me.image" size="lg" class="mb-0.5 max-md:hidden" />
         <div class="min-w-0 flex-1 rounded-4 border border-outline-gray-2 bg-surface-base">
-          <Editor v-model="draft" :extensions="kit" :placeholder="shown.length ? __('Write a reply…') : __('Be the first to reply…')">
-            <div class="flex items-end">
-              <EditorContent class="rich max-h-40 min-h-[2.25rem] flex-1 overflow-y-auto px-3 py-1.5 text-p-base text-ink-gray-8" />
-              <Button class="m-1" variant="ghost" icon="lucide-send-horizontal" :aria-label="__('Send reply')" :disabled="isBlank(draft)" :loading="sending" @click="send" />
-            </div>
-          </Editor>
+          <div class="flex items-end">
+            <RichEditor
+              v-if="writing"
+              v-model="draft"
+              :people="people"
+              :placeholder="hint"
+              :autofocus="tapped"
+              content-class="rich max-h-40 min-h-[2.25rem] min-w-0 flex-1 overflow-y-auto px-3 py-1.5 text-p-base text-ink-gray-8"
+            />
+            <p v-else role="textbox" tabindex="0" :aria-label="hint" class="min-h-[2.25rem] flex-1 cursor-text px-3 py-1.5 text-p-base text-ink-gray-4" @focus="(tapped = true), startWriting()">{{ hint }}</p>
+            <Button class="m-1" variant="ghost" icon="lucide-send-horizontal" :aria-label="__('Send reply')" :disabled="!writing || isBlank(draft)" :loading="sending" @click="send" />
+          </div>
         </div>
       </div>
     </template>

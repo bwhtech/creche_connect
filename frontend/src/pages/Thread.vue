@@ -114,7 +114,7 @@ const reply = replyDraft(() => props.id)
 const replyEmpty = computed(() => isBlank(reply.value))
 const replyHint = computed(() => (isMobile.value ? __('Write a reply…') : __('Write a reply…  (Ctrl + Enter to send)')))
 const writing = ref(false)
-const tapped = ref(!!route.query.compose)
+const tapped = ref(false)
 async function startWriting() {
   try {
     await import('../components/RichEditor.vue')
@@ -341,7 +341,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
 
             <div class="mt-5 space-y-4 md:mt-8 md:space-y-6">
               <TagChips v-if="thread.tags.length" :tags="thread.tags" />
-              <fieldset :disabled="!online" class="-ml-2 flex flex-wrap items-center gap-x-2 gap-y-1 disabled:opacity-50"><Reactions :target="thread" doctype="CrecheConnect Thread" /><ReshareButton :thread="thread" /><Button v-if="thread.canReply && online" variant="ghost" size="sm" icon-left="lucide-message-square" :label="__('Reply')" @click="focusReply" /><Button variant="ghost" size="sm" icon-left="lucide-share-2" :label="__('Share')" @click="shareThread(thread)" /><SaveButton :thread="thread" class="ml-auto" /></fieldset>
+              <fieldset :disabled="!online" class="-ml-2 flex items-center gap-1 disabled:opacity-50 md:gap-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><ReshareButton :thread="thread" /><Button v-if="thread.canReply && online" variant="ghost" size="sm" icon-left="lucide-message-square" :label="__('Reply')" @click="focusReply" /><Button variant="ghost" size="sm" :icon="isMobile ? 'lucide-share-2' : undefined" :icon-left="isMobile ? undefined : 'lucide-share-2'" :label="__('Share')" @click="shareThread(thread)" /><SaveButton :thread="thread" class="ml-auto" /></fieldset>
               <div v-for="r in thread.reshareNotes" :key="r.user" class="flex gap-2.5">
                 <span class="lucide-repeat-2 mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
                 <p class="text-p-sm text-ink-gray-8">

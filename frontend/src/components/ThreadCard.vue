@@ -21,7 +21,8 @@ import Reactions from './Reactions.vue'
 import ReshareButton from './ReshareButton.vue'
 import SaveButton from './SaveButton.vue'
 import FileViewer from './FileViewer.vue'
-import { acknowledge, online, shareThread, userById, policyOf, when, withPreviews, fetchLatestReplies } from '../lib/store'
+import { __ } from '../lib/translate'
+import { acknowledge, isMobile, online, shareThread, userById, policyOf, when, withPreviews, fetchLatestReplies } from '../lib/store'
 
 const props = defineProps<{ thread: any; first?: boolean }>()
 const router = useRouter()
@@ -61,13 +62,18 @@ async function ack() {
 }
 
 const expanded = ref(false)
+const replyLabel = computed(() => {
+  const n = props.thread.replyCount
+  if (!n) return __('Reply')
+  return expanded.value ? __('Hide replies') : n === 1 ? __('Show 1 reply') : __('Show {0} replies', n)
+})
 const replies = shallowRef<Promise<any>>()
 let repliesAt = -1
 function toggle() {
   expanded.value = !expanded.value
   if (expanded.value && repliesAt !== props.thread.replyCount) {
     repliesAt = props.thread.replyCount
-    replies.value = fetchLatestReplies(props.thread.id, 3)
+    replies.value = repliesAt ? fetchLatestReplies(props.thread.id, 3) : Promise.resolve({ replies: [] })
   }
 }
 </script>
@@ -122,7 +128,7 @@ function toggle() {
         </p>
       </Transition>
     </div>
-    <fieldset :disabled="!online" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 pb-2 disabled:opacity-50 md:px-3.5 md:pb-3">
+    <fieldset :disabled="!online" class="flex items-center gap-1 px-2.5 pb-2 disabled:opacity-50 md:gap-3 md:px-3.5 md:pb-3">
       <Reactions :target="thread" doctype="CrecheConnect Thread" />
       <Button
         v-if="thread.replyCount || thread.canReply"
@@ -130,15 +136,16 @@ function toggle() {
         variant="ghost"
         size="sm"
         icon-left="lucide-message-square"
-        :icon-right="thread.replyCount ? (expanded ? 'lucide-chevron-up' : 'lucide-chevron-down') : undefined"
+        :icon-right="thread.replyCount && !isMobile ? (expanded ? 'lucide-chevron-up' : 'lucide-chevron-down') : undefined"
         :class="expanded && '!bg-surface-gray-3'"
-        :aria-expanded="thread.replyCount ? expanded : undefined"
-        @click="thread.replyCount ? toggle() : router.push({ path: to, query: { compose: '1' } })"
+        :aria-label="replyLabel"
+        :aria-expanded="expanded"
+        @click="toggle"
       >
-        {{ !thread.replyCount ? __('Reply') : expanded ? __('Hide replies') : thread.replyCount === 1 ? __('Show 1 reply') : __('Show {0} replies', thread.replyCount) }}
+        {{ (isMobile && thread.replyCount) || replyLabel }}
       </Button>
       <ReshareButton :thread="thread" />
-      <Button variant="ghost" size="sm" icon-left="lucide-share-2" :label="__('Share')" @click="shareThread(thread)" />
+      <Button variant="ghost" size="sm" :icon="isMobile ? 'lucide-share-2' : undefined" :icon-left="isMobile ? undefined : 'lucide-share-2'" :label="__('Share')" @click="shareThread(thread)" />
       <SaveButton :thread="thread" class="ml-auto" />
     </fieldset>
     <ReplyPreview v-if="expanded" :thread="thread" :replies="replies" @failed="(expanded = false), (repliesAt = -1)" />

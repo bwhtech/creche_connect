@@ -46,6 +46,7 @@
 		input,
 		textarea,
 		select,
+		[role='textbox'],
 		[contenteditable='true'] {
 			font-size: 16px !important;
 		}
