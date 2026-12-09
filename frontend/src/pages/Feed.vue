@@ -7,7 +7,7 @@ import TagFilter from '../components/TagFilter.vue'
 import { __ } from '../lib/translate'
 import FeedSidebar from '../components/FeedSidebar.vue'
 import StatusPage from '../components/StatusPage.vue'
-import { state, useMe, canStart, tagById, resync, loadThreads, loadCounts, isMobile } from '../lib/store'
+import { state, useMe, canStart, tagById, connectionError, reloadIfUpdated, resync, loadThreads, loadCounts, isMobile } from '../lib/store'
 
 const me = useMe()
 const route = useRoute()
@@ -76,7 +76,7 @@ async function pullEnd() {
   pulling.value = false
   if (pull.value >= 60) {
     refreshing.value = true
-    await resync().catch(() => {})
+    await Promise.all([resync(), reloadIfUpdated()]).catch(connectionError)
     refreshing.value = false
   }
   pull.value = 0

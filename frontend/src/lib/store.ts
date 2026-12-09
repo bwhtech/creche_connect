@@ -242,6 +242,7 @@ export async function listenForActivity() {
   }
   const socket = io(`${host}/${site}`, { withCredentials: true })
   socket.on('crecheconnect_poll', (payload) => (state.activity = payload))
+  socket.io.on('reconnect', () => setTimeout(() => resync(false).catch(() => {}), Math.random() * 3000))
   socket.on('crecheconnect_activity', (payload) => {
     clearTimeout(threadTimer)
     threadTimer = setTimeout(() => (state.activity = payload), 300)
@@ -262,6 +263,12 @@ export function resync(boot = true) {
 }
 
 export const fetchLatestReplies = (id: string, limit: number) => get('creche_connect.api.get_replies', { thread: id, limit })
+export async function reloadIfUpdated() {
+  const page = await fetch('/c')
+  const entry = document.querySelector('script[type=module]')!.getAttribute('src')!
+  if (page.ok && !(await page.text()).includes(entry)) location.reload()
+}
+
 export const fetchThread = latest((id: string) => get('creche_connect.api.get_thread', { name: id }))
 export async function logout() {
   await disablePush().catch(() => {})
