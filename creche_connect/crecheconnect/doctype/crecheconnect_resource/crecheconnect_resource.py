@@ -44,15 +44,15 @@ class CrecheConnectResource(Document):
 				frappe.throw(_("Row {0}: add a file, or a link that starts with https://").format(f.idx))
 
 	def on_update(self):
-		attach_files(self)
+		attach_files(self, [frappe.session.user])
 
 
-def attach_files(resource):
+def attach_files(resource, owners: list):
 	urls = [f.url for f in resource.files if f.url.startswith(("/files/", "/private/files/"))]
 	if urls:
 		frappe.db.set_value(
 			"File",
-			{"file_url": ["in", urls], "attached_to_name": ["is", "not set"]},
+			{"file_url": ["in", urls], "owner": ["in", owners], "attached_to_name": ["is", "not set"]},
 			{"attached_to_doctype": resource.doctype, "attached_to_name": resource.name},
 		)
 
