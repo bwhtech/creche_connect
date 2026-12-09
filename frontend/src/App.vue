@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, h, onMounted, ref, watch, watchEffect } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { useTitle } from '@vueuse/core'
+import { refAutoReset, useTitle } from '@vueuse/core'
 import { DesktopShell, MobileShell, MobileNav, MobileNavItem, Badge, Sidebar, SidebarHeader, SidebarItem, ScrollArea, Button, Avatar, Dropdown, Skeleton, useColorScheme } from 'frappe-ui'
 import StatusPage from './components/StatusPage.vue'
 import AvatarPicker from './components/AvatarPicker.vue'
@@ -46,6 +46,9 @@ const { resolvedColorScheme, toggleColorScheme } = useColorScheme()
 watchEffect(() => {
   const color = resolvedColorScheme.value === 'dark' ? '#0f0f0f' : '#ffffff'
   document.querySelectorAll('meta[name=theme-color]').forEach((m) => m.setAttribute('content', color))
+// iOS only re-reads the status bar colour when a layer at the top appears or disappears
+const statusBarTint = refAutoReset(false, 500)
+watch(resolvedColorScheme, () => (statusBarTint.value = true))
 })
 const pickingAvatar = ref(false)
 const userMenu = computed(() => [
@@ -64,6 +67,7 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
 </script>
 
 <template>
+    <div v-if="isMobile && statusBarTint" class="pointer-events-none fixed inset-x-0 top-0 z-50 h-3 bg-surface-base bg-clip-text" />
   <div class="h-dvh w-full bg-surface-base text-ink-gray-9">
     <StatusPage v-if="!state.ready && (!online || state.unreachable)" v-bind="offline">
       <Button :label="__('Try again')" class="mt-2" @click="reload" />
