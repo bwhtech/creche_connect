@@ -31,8 +31,8 @@ has_permission = {
 	"CrecheConnect Thread": "creche_connect.crecheconnect.doctype.crecheconnect_thread.crecheconnect_thread.has_permission",
 }
 permission_query_conditions = {
-	"CrecheConnect Resource": "creche_connect.crecheconnect.doctype.crecheconnect_resource.crecheconnect_resource.permission_query_conditions",
-	"CrecheConnect Thread": "creche_connect.crecheconnect.doctype.crecheconnect_thread.crecheconnect_thread.permission_query_conditions",
+	"CrecheConnect Resource": "creche_connect.api.admin_only_conditions",
+	"CrecheConnect Thread": "creche_connect.api.admin_only_conditions",
 }
 website_redirects = [{"source": "/", "target": "/c"}]
 

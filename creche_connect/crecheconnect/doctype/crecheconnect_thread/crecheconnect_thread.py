@@ -9,14 +9,13 @@ from frappe.utils import get_datetime, now_datetime
 
 from creche_connect import push
 from creche_connect.api import (
-	MEMBER_FIELDS,
 	attach_media,
 	can_see,
-	check_content_length,
-	check_only_author_edits,
+	get_member,
 	is_admin,
 	load_threads,
 	notify_audience,
+	validate_message,
 )
 
 MAX_POLL_OPTIONS = 10
@@ -57,10 +56,7 @@ class CrecheConnectThread(Document):
 	_DOCTYPE_NAME = "CrecheConnect Thread"
 
 	def validate(self):
-		check_content_length(self.content)
-		check_only_author_edits(self, "content", "title")
-		if not self.is_new() and (self.has_value_changed("content") or self.has_value_changed("title")):
-			self.edited_at = now_datetime()
+		validate_message(self, "content", "title")
 		self.validate_poll()
 
 	def validate_poll(self):
@@ -127,12 +123,8 @@ def has_permission(doc=None, ptype=None, user=None):
 		return True
 	if ptype != "read" or not doc:
 		return False
-	me = frappe.db.get_value("CrecheConnect Member", user, MEMBER_FIELDS, as_dict=True)
+	me = get_member(user)
 	if not me:
 		return frappe.db.get_value("CrecheConnect Thread", doc.name, "owner") == user
 	threads = load_threads({"name": doc.name})
 	return bool(threads) and can_see(me, threads[0])
-
-
-def permission_query_conditions(user=None):
-	return "" if is_admin(user) else "1=0"
