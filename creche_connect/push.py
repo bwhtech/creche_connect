@@ -60,9 +60,9 @@ def unsubscribe(endpoint: str):
 
 
 def push(bodies: dict, title: str, url: str):
-	subscriptions = [
-		s for s in frappe.get_all(SUBSCRIPTION, fields=["name", "user", "subscription"]) if s.user in bodies
-	]
+	subscriptions = frappe.get_all(
+		SUBSCRIPTION, filters={"user": ["in", list(bodies)]}, fields=["name", "user", "subscription"]
+	)
 	if not subscriptions:
 		return
 	key, site = vapid(), get_url()
@@ -89,7 +89,8 @@ def preview(html: str | None) -> str:
 
 
 def queue(job: str, name):
-	frappe.enqueue(f"creche_connect.push.{job}", enqueue_after_commit=True, name=str(name))
+	if frappe.db.exists(SUBSCRIPTION):
+		frappe.enqueue(f"creche_connect.push.{job}", enqueue_after_commit=True, name=str(name))
 
 
 def notify_settings(thread: str) -> dict:
@@ -117,16 +118,12 @@ def mentioned_users(ids: set, audience: set) -> set:
 
 
 def thread_created(name: str):
-	if not frappe.db.count(SUBSCRIPTION):
-		return
 	thread = frappe.get_doc("CrecheConnect Thread", name)
 	body = f"{get_fullname(thread.owner)}: {preview(thread.content)}"
 	push(dict.fromkeys(thread_audience(name) - {thread.owner}, body), thread.title, f"/c/threads/{name}")
 
 
 def reshare_created(name: str):
-	if not frappe.db.count(SUBSCRIPTION):
-		return
 	thread_name, user = frappe.db.get_value("CrecheConnect Reshare", name, ["thread", "user"])
 	thread = load_threads({"name": thread_name})[0]
 	reshare = thread.reshares[user]
@@ -140,8 +137,6 @@ def reshare_created(name: str):
 
 
 def reply_created(name: str):
-	if not frappe.db.count(SUBSCRIPTION):
-		return
 	reply = frappe.get_doc("CrecheConnect Reply", name)
 	thread = frappe.get_doc("CrecheConnect Thread", reply.thread)
 	author, text = get_fullname(reply.owner), preview(reply.content)

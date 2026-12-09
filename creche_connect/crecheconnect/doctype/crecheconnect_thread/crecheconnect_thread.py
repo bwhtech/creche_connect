@@ -85,6 +85,11 @@ class CrecheConnectThread(Document):
 		notify_audience(self.name)
 
 	def on_trash(self):
+		Reshare = DocType("CrecheConnect Reshare")
+		reshares = frappe.qb.from_(Reshare).select(Reshare.name).where(Reshare.thread == self.name)
+		for child in ("CrecheConnect Thread Place", "CrecheConnect Thread Designation"):
+			Child = DocType(child)
+			frappe.qb.from_(Child).delete().where(Child.parent.isin(reshares)).run()
 		Reaction, Reply = DocType("CrecheConnect Reaction"), DocType("CrecheConnect Reply")
 		replies = frappe.qb.from_(Reply).select(Reply.name).where(Reply.thread == self.name)
 		(

@@ -61,8 +61,10 @@ def has_permission(doc=None, ptype=None, user=None):
 	user = user or frappe.session.user
 	if is_admin(user):
 		return True
+	if ptype != "read" or not doc:
+		return False
 	me = frappe.db.get_value("CrecheConnect Member", user, MEMBER_FIELDS, as_dict=True)
-	if not me or not doc:
+	if not me:
 		return False
 	audience = frappe._dict(
 		places=[p.place for p in doc.get("places") or []],
