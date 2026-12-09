@@ -11,7 +11,7 @@ import StatusPage from '../components/StatusPage.vue'
 import { __ } from '../lib/translate'
 import dayjs from 'dayjs'
 import { editorKit } from '../lib/editor'
-import { state, audienceOf, useMe, canStart, createThread, reachOf, toggleIn, colorOf, errorText, POLICIES, policyOf, isMobile } from '../lib/store'
+import { state, audienceOf, useMe, canStart, createThread, reachOf, toggleIn, colorOf, errorText, POLICIES, isMobile } from '../lib/store'
 
 const me = useMe()
 const router = useRouter()
@@ -54,7 +54,6 @@ function setDeadline(on: boolean) {
 const newTag = ref('')
 const tags = computed(() => [...state.tags, ...addedTags.value])
 const posting = ref(false)
-const showRules = ref(false)
 
 const geo = computed(() => (draft.value.places.length ? { ...draft.value } : null))
 const kit = editorKit(() => audienceOf(geo.value))
@@ -234,19 +233,12 @@ async function post() {
             <p v-if="geo && !reach" class="mt-3 flex items-center gap-2 text-p-sm text-ink-red-6" role="status">
               <span class="lucide-circle-alert size-4 shrink-0" aria-hidden="true" />{{ __('No one matches this audience. Change the place or designation.') }}
             </p>
-            <div v-if="isMobile" class="mt-6 rounded-4 border border-outline-gray-2">
-              <button type="button" class="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left" :aria-expanded="showRules" @click="showRules = !showRules">
-                <span class="min-w-0 flex-1">
-                  <span class="block text-sm text-ink-gray-8">{{ __('Thread rules') }}</span>
-                  <span class="block text-xs text-ink-gray-6">{{ __('Who can reply') }}: {{ policyOf(policy).label }} · {{ __('Ask for acknowledgment') }}: {{ ackRequired ? __('On') : __('Off') }}</span>
-                </span>
-                <span class="size-4 shrink-0 text-ink-gray-6" :class="showRules ? 'lucide-chevron-up' : 'lucide-chevron-down'" aria-hidden="true" />
-              </button>
-              <div v-if="showRules" class="space-y-4 border-t border-outline-gray-1 p-3">
-                <FormControl v-model="policy" type="select" :label="__('Who can reply')" :options="POLICIES.filter((p) => p.value !== 'posters').map((p) => ({ label: p.label, value: p.value }))" />
-                <Switch v-model="ackRequired" :label="__('Ask for acknowledgment')" />
-              </div>
-            </div>
+          </section>
+
+          <section v-if="isMobile" class="space-y-3">
+            <h3 class="text-base-semibold text-ink-gray-8">{{ __('Thread rules') }}</h3>
+            <FormControl v-model="policy" type="select" :label="__('Who can reply')" :options="POLICIES.filter((p) => p.value !== 'posters').map((p) => ({ label: p.label, value: p.value }))" />
+            <Switch v-model="ackRequired" :label="__('Ask for acknowledgment')" />
           </section>
 
           <section>
