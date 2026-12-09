@@ -100,6 +100,22 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertIn(name, self.visible_to(self.coordinator))
 		self.assertNotIn(name, self.visible_to(self.outsider))
 
+	def test_saved_threads_are_private_and_stay_unread(self):
+		name = self.post(self.lead, [self.district])
+		frappe.set_user(self.volunteer)
+		api.set_saved(name, True)
+		self.assertEqual(self.feed(filter="saved"), [name])
+		self.assertIn(name, self.feed(filter="unread"))
+		frappe.set_user(self.coordinator)
+		self.assertNotIn(name, self.feed(filter="saved"))
+		frappe.set_user(self.volunteer)
+		api.mark_read(name)
+		self.assertTrue(api.get_thread(name)["saved"])
+		api.set_saved(name, False)
+		self.assertEqual(self.feed(filter="saved"), [])
+		frappe.set_user(self.outsider)
+		self.assertRaises(frappe.PermissionError, api.set_saved, name, True)
+
 	def test_designations_narrow_the_audience(self):
 		name = self.post(self.lead, [self.state], designations=["Test coordinator"])
 		self.assertIn(name, self.visible_to(self.coordinator))

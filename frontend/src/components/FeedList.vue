@@ -10,6 +10,7 @@ const EMPTY = {
   ack: { icon: 'lucide-badge-check', title: __('Nothing to acknowledge'), text: __("You've acknowledged everything sent to you.") },
   mentions: { icon: 'lucide-at-sign', title: __('No mentions yet'), text: __('When someone @mentions you, it shows here.') },
   mine: { icon: 'lucide-send', title: __('No posts yet'), text: __('Threads you post show here.') },
+  saved: { icon: 'lucide-bookmark', title: __('Nothing saved yet'), text: __('Tap the bookmark on a thread to keep it here.') },
 }
 const NOTHING = { icon: 'lucide-inbox', title: __('Nothing here'), text: __('No threads match this view yet.') }
 </script>

@@ -444,6 +444,13 @@ export async function setNotify(t, notify: '' | 'Follow' | 'Mute') {
   toast.success(NOTIFY_TOASTS[notify])
 }
 
+export async function setSaved(t, saved: boolean) {
+  await post('creche_connect.api.set_saved', { name: t.id, saved })
+  for (const x of copies(t)) x.saved = saved
+  if (!saved && state.feed.filter === 'saved') state.threads = state.threads.filter((x) => x.id !== t.id)
+  if (saved) toast.success(__('Saved'))
+}
+
 export async function setAvatar(image: string | null) {
   await post('creche_connect.api.set_avatar', { image })
   state.me.image = userById(state.me.id).image = image ?? ''

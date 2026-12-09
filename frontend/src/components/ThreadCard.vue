@@ -19,6 +19,7 @@ import Poll from './Poll.vue'
 import TagChips from './TagChips.vue'
 import Reactions from './Reactions.vue'
 import ReshareButton from './ReshareButton.vue'
+import SaveButton from './SaveButton.vue'
 import FileViewer from './FileViewer.vue'
 import { acknowledge, shareThread, userById, policyOf, when, withPreviews, fetchLatestReplies } from '../lib/store'
 
@@ -135,6 +136,7 @@ function toggle() {
       </Button>
       <ReshareButton :thread="thread" />
       <Button variant="ghost" size="sm" icon="lucide-share-2" :aria-label="__('Share')" @click="shareThread(thread)" />
+      <SaveButton :thread="thread" class="ml-auto" />
     </div>
     <ReplyPreview v-if="expanded" :thread="thread" :replies="replies" @failed="(expanded = false), (repliesAt = -1)" />
     <FileViewer v-if="viewing" :file="viewing" @close="viewing = null" />

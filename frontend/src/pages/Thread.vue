@@ -8,6 +8,7 @@ import MediaButtons from '../components/MediaButtons.vue'
 import TagChips from '../components/TagChips.vue'
 import Reactions from '../components/Reactions.vue'
 import ReshareButton from '../components/ReshareButton.vue'
+import SaveButton from '../components/SaveButton.vue'
 import EditHistory from '../components/EditHistory.vue'
 import Poll from '../components/Poll.vue'
 import ThreadInfo from '../components/ThreadInfo.vue'
@@ -339,7 +340,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             <Poll v-if="thread.poll" :thread="thread" class="mt-6 md:mt-8" />
             <div class="mt-6 space-y-4 border-t border-outline-gray-1 pt-4 md:mt-10 md:space-y-6 md:pt-6">
               <TagChips v-if="thread.tags.length" :tags="thread.tags" />
-              <div class="flex items-center gap-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><ReshareButton :thread="thread" /></div>
+              <div class="flex items-center gap-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><ReshareButton :thread="thread" /><SaveButton :thread="thread" class="ml-auto" /></div>
               <div v-for="r in thread.reshareNotes" :key="r.user" class="flex gap-2.5">
                 <span class="lucide-repeat-2 mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
                 <p class="text-p-sm text-ink-gray-8">
