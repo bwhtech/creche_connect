@@ -2,9 +2,9 @@
 import { computed, ref, watch } from 'vue'
 import { Avatar, BottomSheet, Button, Popover, Tooltip, toast } from 'frappe-ui'
 import { __ } from '../lib/translate'
-import { state, useMe, toggleReaction, namesOf as names, isMobile, userById } from '../lib/store'
+import { state, useMe, toggleReaction, namesOf as names, isMobile, userById, type MessageDoctype } from '../lib/store'
 
-const props = defineProps<{ target: any; doctype: 'CrecheConnect Thread' | 'CrecheConnect Reply' }>()
+const props = defineProps<{ target: any; doctype: MessageDoctype }>()
 const me = useMe()
 const open = ref(false)
 

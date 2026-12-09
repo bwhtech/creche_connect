@@ -11,7 +11,7 @@ from py_vapid import Vapid
 from py_vapid.utils import b64urlencode
 from pywebpush import WebPushException, webpush
 
-from creche_connect.api import GROUP_MENTION, doc_audience, load_threads, thread_audience
+from creche_connect.api import GROUP_MENTION, doc_audience, load_threads, thread_audience, thread_url
 
 SUBSCRIPTION = "CrecheConnect Push Subscription"
 VAPID_KEY = (SUBSCRIPTION, "vapid", "private_key")
@@ -120,7 +120,7 @@ def mentioned_users(ids: set, audience: set) -> set:
 def thread_created(name: str):
 	thread = frappe.get_doc("CrecheConnect Thread", name)
 	body = f"{get_fullname(thread.owner)}: {preview(thread.content)}"
-	push(dict.fromkeys(thread_audience(name) - {thread.owner}, body), thread.title, f"/c/threads/{name}")
+	push(dict.fromkeys(thread_audience(name) - {thread.owner}, body), thread.title, thread_url(name))
 
 
 def reshare_created(name: str):
@@ -132,7 +132,7 @@ def reshare_created(name: str):
 	push(
 		dict.fromkeys(doc_audience(reshare) - {user, thread.owner} - muted, body),
 		thread.title,
-		f"/c/threads/{thread.name}",
+		thread_url(thread.name),
 	)
 
 
@@ -150,4 +150,4 @@ def reply_created(name: str):
 	)
 	bodies |= dict.fromkeys(mentioned, _("{0} mentioned you: {1}").format(author, text))
 	bodies.pop(reply.owner, None)
-	push(bodies, thread.title, f"/c/threads/{thread.name}?reply={name}")
+	push(bodies, thread.title, f"{thread_url(thread.name)}?reply={name}")

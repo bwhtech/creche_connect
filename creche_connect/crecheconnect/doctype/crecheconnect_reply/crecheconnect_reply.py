@@ -4,16 +4,10 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import now_datetime, strip_html
+from frappe.utils import strip_html
 
 from creche_connect import push
-from creche_connect.api import (
-	attach_media,
-	check_content_length,
-	check_only_author_edits,
-	delete_media,
-	notify_audience,
-)
+from creche_connect.api import attach_media, delete_media, notify_audience, validate_message
 
 
 class CrecheConnectReply(Document):
@@ -37,10 +31,7 @@ class CrecheConnectReply(Document):
 		content = self.content or ""
 		if not strip_html(content).strip() and not any(t in content for t in ("<img", "<audio", "<video")):
 			frappe.throw(_("Write a reply or add a picture, audio or video"))
-		check_content_length(self.content)
-		check_only_author_edits(self, "content")
-		if not self.is_new() and self.has_value_changed("content"):
-			self.edited_at = now_datetime()
+		validate_message(self, "content")
 
 	def after_insert(self):
 		self.update_thread_stats()

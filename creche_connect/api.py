@@ -20,6 +20,7 @@ Reply = DocType("CrecheConnect Reply")
 Reshare = DocType("CrecheConnect Reshare")
 
 FeedFilter = Literal["unread", "ack", "mine", "mentions", "saved"]
+MessageDoctype = Literal["CrecheConnect Thread", "CrecheConnect Reply"]
 PAGE_SIZE = 30
 GROUP_MENTION = "designation:"
 MAX_PAGE_SIZE = 300
@@ -52,25 +53,45 @@ def is_admin(user: str | None = None) -> bool:
 	return bool(ADMIN_ROLES & set(frappe.get_roles(user)))
 
 
+def admin_only_conditions(user: str | None = None) -> str:
+	return "" if is_admin(user) else "1=0"
+
+
+def get_member(user: str):
+	member = frappe.db.get_value("CrecheConnect Member", user, MEMBER_FIELDS, as_dict=True)
+	if member:
+		member.is_admin = is_admin(user)
+	return member
+
+
 def get_me():
 	user = frappe.session.user
-	me = frappe.db.get_value("CrecheConnect Member", user, MEMBER_FIELDS, as_dict=True)
-	admin = is_admin(user)
-	if not me:
-		if not admin:
-			frappe.throw(
-				_("You are not a CrecheConnect member yet. Ask an admin to add you."), frappe.PermissionError
-			)
-		me = frappe._dict(
-			user=user,
-			full_name=get_fullname(user),
-			designation=None,
-			place=None,
-			can_post=1,
-			image=frappe.db.get_value("User", user, "user_image"),
+	if me := get_member(user):
+		return me
+	if not is_admin(user):
+		frappe.throw(
+			_("You are not a CrecheConnect member yet. Ask an admin to add you."), frappe.PermissionError
 		)
-	me.is_admin = admin
-	return me
+	return frappe._dict(
+		user=user,
+		full_name=get_fullname(user),
+		designation=None,
+		place=None,
+		can_post=1,
+		image=frappe.db.get_value("User", user, "user_image"),
+		is_admin=True,
+	)
+
+
+def thread_url(thread) -> str:
+	return f"/c/threads/{thread}"
+
+
+def audience_of(doc) -> frappe._dict:
+	return frappe._dict(
+		places=[p.place for p in doc.get("places") or []],
+		designations=[d.designation for d in doc.get("designations") or []],
+	)
 
 
 @request_cache
@@ -239,8 +260,7 @@ def load_threads(filters) -> list:
 		],
 		order_by="creation asc",
 	):
-		r.places = [p.place for p in r.places]
-		r.designations = [d.designation for d in r.designations]
+		r.update(audience_of(r))
 		reshares.setdefault(r.thread, {})[r.user] = r
 	for t in threads:
 		t.reshares = reshares.get(t.name, {})
@@ -371,23 +391,18 @@ def check_in_area(me, places: list):
 		)
 
 
-def check_content_length(content: str | None):
-	if len(content or "") > MAX_CONTENT_LENGTH:
+def validate_message(doc, *fields):
+	if len(doc.content or "") > MAX_CONTENT_LENGTH:
 		frappe.throw(
 			_(
 				"This message is too long. Shorten it, or add long documents under Resources and link to them."
 			),
 			title=_("Message too long"),
 		)
-
-
-def check_only_author_edits(doc, *fields):
-	if (
-		not doc.is_new()
-		and doc.owner != frappe.session.user
-		and any(doc.has_value_changed(f) for f in fields)
-	):
-		frappe.throw(_("Only the author can edit this message"), frappe.PermissionError)
+	if not doc.is_new() and any(doc.has_value_changed(f) for f in fields):
+		if doc.owner != frappe.session.user:
+			frappe.throw(_("Only the author can edit this message"), frappe.PermissionError)
+		doc.edited_at = now_datetime()
 
 
 def get_visible_thread(name: str, me):
@@ -445,12 +460,6 @@ def send_activity(thread: str, sender: str, event: str = "crecheconnect_activity
 		frappe.publish_realtime(event, {"thread": thread}, user=user)
 
 
-def get_member(user: str) -> dict:
-	member = frappe.db.get_value("CrecheConnect Member", user, MEMBER_FIELDS, as_dict=True)
-	member.is_admin = is_admin(user)
-	return member
-
-
 @frappe.whitelist(methods=["GET"])
 def get_boot() -> dict:
 	me = get_me()
@@ -503,8 +512,7 @@ def load_resources(filters=None) -> list:
 		order_by="creation asc",
 	)
 	for r in resources:
-		r.places = [p.place for p in r.places]
-		r.designations = [d.designation for d in r.designations]
+		r.update(audience_of(r))
 	return resources
 
 
@@ -878,7 +886,7 @@ def remind_poll(thread: str) -> int:
 				_("{0} is waiting for your vote on {1}.").format(
 					get_fullname(doc.owner), frappe.bold(escape_html(doc.title))
 				),
-				get_url(f"/c/threads/{thread}"),
+				get_url(thread_url(thread)),
 				_("Open the poll"),
 			),
 			reference_doctype="CrecheConnect Thread",
@@ -888,7 +896,7 @@ def remind_poll(thread: str) -> int:
 
 
 @frappe.whitelist(methods=["POST"])
-def toggle_reaction(doctype: Literal["CrecheConnect Thread", "CrecheConnect Reply"], name: str, emoji: str):
+def toggle_reaction(doctype: MessageDoctype, name: str, emoji: str):
 	if emoji not in EMOJIS:
 		frappe.throw(_("Unsupported reaction"))
 	me = get_me()
@@ -909,7 +917,7 @@ def toggle_reaction(doctype: Literal["CrecheConnect Thread", "CrecheConnect Repl
 
 @frappe.whitelist(methods=["POST"])
 def update_message(
-	doctype: Literal["CrecheConnect Thread", "CrecheConnect Reply"],
+	doctype: MessageDoctype,
 	name: str,
 	content: str,
 	title: str | None = None,
@@ -924,7 +932,7 @@ def update_message(
 
 
 @frappe.whitelist(methods=["GET"])
-def get_edit_history(doctype: Literal["CrecheConnect Thread", "CrecheConnect Reply"], name: str) -> list:
+def get_edit_history(doctype: MessageDoctype, name: str) -> list:
 	is_thread = doctype == "CrecheConnect Thread"
 	fields = ("title", "content") if is_thread else ("content",)
 	doc = frappe.db.get_value(
@@ -955,7 +963,7 @@ def get_edit_history(doctype: Literal["CrecheConnect Thread", "CrecheConnect Rep
 
 
 @frappe.whitelist(methods=["POST"])
-def delete_message(doctype: Literal["CrecheConnect Thread", "CrecheConnect Reply"], name: str):
+def delete_message(doctype: MessageDoctype, name: str):
 	if frappe.db.get_value(doctype, name, "owner") != frappe.session.user and not get_me().is_admin:
 		frappe.throw(_("Only the author or an admin can delete this message"), frappe.PermissionError)
 	frappe.delete_doc(doctype, name, ignore_permissions=True)

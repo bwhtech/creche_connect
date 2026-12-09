@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from creche_connect.api import MEMBER_FIELDS, can_see_resource, is_admin
+from creche_connect.api import audience_of, can_see_resource, get_member, is_admin
 
 
 class CrecheConnectResource(Document):
@@ -63,15 +63,5 @@ def has_permission(doc=None, ptype=None, user=None):
 		return True
 	if ptype != "read" or not doc:
 		return False
-	me = frappe.db.get_value("CrecheConnect Member", user, MEMBER_FIELDS, as_dict=True)
-	if not me:
-		return False
-	audience = frappe._dict(
-		places=[p.place for p in doc.get("places") or []],
-		designations=[d.designation for d in doc.get("designations") or []],
-	)
-	return can_see_resource(me, audience)
-
-
-def permission_query_conditions(user=None):
-	return "" if is_admin(user) else "1=0"
+	me = get_member(user)
+	return bool(me) and can_see_resource(me, audience_of(doc))

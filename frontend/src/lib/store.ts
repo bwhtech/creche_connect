@@ -29,6 +29,7 @@ export const uploadFunction = async (file: File, o?: Parameters<typeof upload>[1
   return upload(await shrink(file), { ...o, private: !file.type.startsWith('image/'), optimize: true })
 }
 export const colorOf = (c: string) => COLORS[c] ?? COLORS.blue
+export type MessageDoctype = 'CrecheConnect Thread' | 'CrecheConnect Reply'
 const PLACE_COLORS = { Country: 'gray', State: 'green', District: 'blue', Block: 'violet' }
 export const placeIcon = (kind: string) => ({ Country: 'lucide-globe', State: 'lucide-map' })[kind] ?? 'lucide-map-pin'
 export const when = (s: string) => dayjsLocal(s)
@@ -314,7 +315,7 @@ export async function addReply(t, body: string) {
 export const isAuthor = (authorId: string) => authorId === state.me.id
 export const canDelete = (authorId: string) => isAuthor(authorId) || state.me.admin
 
-export async function updateMessage(target, doctype: 'CrecheConnect Thread' | 'CrecheConnect Reply', body: string, title?: string) {
+export async function updateMessage(target, doctype: MessageDoctype, body: string, title?: string) {
   const res: any = await post('creche_connect.api.update_message', { doctype, name: target.id, content: body, title })
   Object.assign(target, { body: res.body, editedAt: res.editedAt })
   if (doctype === 'CrecheConnect Thread') for (const x of copies(target)) Object.assign(x, res)
@@ -329,7 +330,7 @@ export async function changeLanguage(language: string) {
   }
 }
 
-export const fetchEditHistory = (doctype: 'CrecheConnect Thread' | 'CrecheConnect Reply', name: string) =>
+export const fetchEditHistory = (doctype: MessageDoctype, name: string) =>
   get('creche_connect.api.get_edit_history', { doctype, name })
 
 export async function deleteReply(t, reply) {
@@ -393,7 +394,7 @@ export async function toggleReshare(t, note = '', geo?: { places: string[]; desi
   for (const x of copies(t)) Object.assign(x, fresh)
 }
 
-export async function toggleReaction(target, emoji: string, doctype: 'CrecheConnect Thread' | 'CrecheConnect Reply') {
+export async function toggleReaction(target, emoji: string, doctype: MessageDoctype) {
   const before = target.reactions
   const others = Object.entries(before as Record<string, string[]>)
     .map(([e, uids]) => [e, uids.filter((id) => id !== state.me.id)] as const)

@@ -5,9 +5,9 @@ import { Avatar, BottomSheet, Dialog, LoadingIndicator } from 'frappe-ui'
 import HtmlDiff from 'htmldiff-js'
 import DOMPurify from 'dompurify'
 import { __ } from '../lib/translate'
-import { errorText, fetchEditHistory, isMobile, userById, when } from '../lib/store'
+import { errorText, fetchEditHistory, isMobile, userById, when, type MessageDoctype } from '../lib/store'
 
-const props = defineProps<{ doctype: 'CrecheConnect Thread' | 'CrecheConnect Reply'; name: string }>()
+const props = defineProps<{ doctype: MessageDoctype; name: string }>()
 const open = defineModel<boolean>('open', { default: false })
 const versions = ref<any[] | null>(null)
 const error = ref('')
