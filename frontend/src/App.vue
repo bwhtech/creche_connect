@@ -7,14 +7,13 @@ import StatusPage from './components/StatusPage.vue'
 import AvatarPicker from './components/AvatarPicker.vue'
 import { __, lang } from './lib/translate'
 import { state, loadBoot, loadCounts, listenForActivity, useMe, canStart, RESOURCE_KINDS, logout, isMobile, online, togglePush, changeLanguage } from './lib/store'
-import { pushBusy, pushOffered, pushOn, checkPush } from './lib/push'
+import { pushBusy, pushOffered, pushOn } from './lib/push'
 
 const me = useMe()
 onMounted(() => {
   loadBoot()
   loadCounts().catch(() => {})
   listenForActivity()
-  checkPush()
 })
 const offline = { icon: 'lucide-wifi-off', title: __("You're offline"), text: __("Check your mobile data or Wi-Fi. CrecheConnect will carry on from here once you're back online.") }
 watch(online, (on) => on && !state.ready && loadBoot())

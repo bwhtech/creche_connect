@@ -63,6 +63,12 @@ class IntegrationTestCrecheConnectPush(IntegrationTestCase):
 		self.assertEqual(set(sent), {self.volunteer})
 		self.assertEqual(sent[self.volunteer]["url"], f"/c/threads/{thread}")
 
+	def test_disabled_user_gets_nothing(self):
+		thread = self.post(self.coordinator, [self.district])
+		frappe.db.set_value("User", self.volunteer, "enabled", 0)
+		self.addCleanup(frappe.db.set_value, "User", self.volunteer, "enabled", 1)
+		self.assertEqual(self.pushes(push.thread_created, thread), {})
+
 	def test_reply_reaches_the_author_and_mentioned_people_only(self):
 		thread = self.post(self.lead, [self.state])
 		mention = "".join(

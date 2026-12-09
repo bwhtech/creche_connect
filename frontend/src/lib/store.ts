@@ -1,7 +1,7 @@
 import { reactive, computed, ref, watch, type Ref } from 'vue'
 import { call, frappeRequest, dayjs, dayjsLocal, upload, toast } from 'frappe-ui'
 import { breakpointsTailwind, useBreakpoints, useDocumentVisibility, useOnline, useStorage } from '@vueuse/core'
-import { disablePush, enablePush, pushBusy, pushOn, pushSupported } from './push'
+import { checkPush, disablePush, enablePush, pushBusy, pushOn, pushSupported } from './push'
 import { __ } from './translate'
 
 const COLORS = {
@@ -177,6 +177,7 @@ export async function loadBoot() {
     state.me = shapeUser(b.me)
     window.csrf_token = b.csrf_token
     state.ready = true
+    checkPush()
   } catch (e) {
     state.error = errorText(e, e?.message ?? __('Could not load CrecheConnect'))
   }
