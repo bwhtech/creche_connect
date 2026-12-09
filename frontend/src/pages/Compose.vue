@@ -299,7 +299,7 @@ async function post() {
           <section v-if="isPoll" class="space-y-4">
             <h2 class="text-sm text-ink-gray-6">{{ __('Poll settings') }}</h2>
             <Switch v-model="poll.multiple" :label="__('Allow more than one answer')" />
-            <Switch v-model="poll.anonymous" :label="__('Hide voter names, even from you')" />
+            <Switch v-model="poll.anonymous" :label="__('Anonymous votes')" />
             <Switch :model-value="!!poll.closesAt" :label="__('Set a deadline')" @update:model-value="setDeadline" />
             <DateTimePicker v-if="poll.closesAt" v-model="poll.closesAt" :label="__('Voting closes')" format="ddd D MMM YYYY, h:mm A" />
           </section>

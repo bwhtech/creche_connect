@@ -180,9 +180,9 @@ msgstr "गुमनाम"
 msgid "Anonymous Votes"
 msgstr ""
 
-#: frontend/src/pages/Compose.vue
-msgid "Hide voter names, even from you"
-msgstr "वोट देने वालों के नाम छिपाएं, आपसे भी"
+#: frontend/src/pages/Compose.vue:250
+msgid "Anonymous votes"
+msgstr "गुमनाम वोट"
 
 #. Label of the ack_required (Check) field in DocType 'CrecheConnect Thread'
 #: creche_connect/crecheconnect/doctype/crecheconnect_thread/crecheconnect_thread.json:79
