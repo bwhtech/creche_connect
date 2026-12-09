@@ -18,7 +18,7 @@ const people = computed(() =>
 )
 watch(open, () => (tab.value = 'all'))
 const pillClass = (mine: boolean) => [
-  'inline-flex h-6 items-center gap-1 rounded-full border px-2 text-xs tabular-nums transition active:scale-[0.97]',
+  'inline-flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-xs tabular-nums transition active:scale-[0.97]',
   mine ? 'border-outline-blue-2 bg-surface-blue-2 text-ink-blue-7' : 'border-outline-gray-1 bg-surface-gray-1 text-ink-gray-7 hover:bg-surface-gray-2',
 ]
 
@@ -40,7 +40,7 @@ function pick(emoji: string) {
       :aria-label="`${total} reactions`"
       @click="open = true"
     >
-      <span class="text-sm leading-none">{{ entries.slice(0, 3).map(([emoji]) => emoji).join('') }}</span>
+      <span class="whitespace-nowrap text-sm leading-none">{{ entries.slice(0, 3).map(([emoji]) => emoji).join('') }}</span>
       <span>{{ total }}</span>
     </button>
     <Tooltip v-for="[emoji, uids] in isMobile ? [] : entries" :key="emoji" :text="names(uids)">
