@@ -24,6 +24,7 @@ watch(
     if (state.threadsLoaded && f === state.feed.filter && t === state.feed.tag) return
     const filterChanged = f !== state.feed.filter
     state.feed = { filter: f, tag: t }
+    state.threadsLoaded = false
     loadThreads().catch(() => {})
     if (filterChanged) loadCounts().catch(() => {})
   },
