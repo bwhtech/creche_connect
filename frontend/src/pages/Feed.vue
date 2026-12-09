@@ -121,15 +121,16 @@ const title = computed(
       <div ref="scroller" class="min-w-0 flex-1 overflow-y-auto" @touchstart.passive="pullStart" @touchmove.passive="pullMove" @touchend="pullEnd" @touchcancel="pullEnd">
         <div
           v-if="isMobile"
-          class="flex items-end justify-center overflow-hidden"
+          class="flex items-end justify-center gap-2 overflow-hidden text-sm text-ink-gray-6"
           :class="!pulling && 'transition-[height]'"
           :style="{ height: `${refreshing ? 48 : pull}px` }"
+          aria-hidden="true"
         >
           <span
-            class="mb-3 size-5 text-ink-gray-6 transition-transform"
+            class="mb-3 size-5 transition-transform"
             :class="refreshing ? 'lucide-loader-circle animate-spin' : ['lucide-arrow-down', pull >= 60 && 'rotate-180']"
-            aria-hidden="true"
           />
+          <span class="mb-3 leading-5">{{ refreshing ? __('Refreshing') : pull >= 60 ? __('Release to refresh') : __('Pull to refresh') }}</span>
         </div>
         <div class="mx-auto max-w-[860px] px-3 pt-4 pb-20 sm:px-6 md:pt-8 lg:max-w-[680px]">
           <div v-if="isMobile && filter === 'saved'" class="mb-3 flex items-center gap-1">

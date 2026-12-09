@@ -790,6 +790,18 @@ msgstr ""
 msgid "More filters"
 msgstr "और फ़िल्टर"
 
+#: frontend/src/pages/Feed.vue:131
+msgid "Pull to refresh"
+msgstr "रीफ़्रेश करने के लिए नीचे खींचें"
+
+#: frontend/src/pages/Feed.vue:131
+msgid "Refreshing"
+msgstr "रीफ़्रेश हो रहा है"
+
+#: frontend/src/pages/Feed.vue:131
+msgid "Release to refresh"
+msgstr "रीफ़्रेश करने के लिए छोड़ें"
+
 #: frontend/src/pages/Feed.vue
 msgid "Remove filter {0}"
 msgstr "{0} फ़िल्टर हटाएं"
