@@ -212,6 +212,13 @@ async function post() {
               </div>
               <p class="mt-1.5 text-xs text-ink-gray-6">{{ __('Press Enter for the next option, or paste a list to fill them all.') }}</p>
             </div>
+            <div v-if="isPoll" class="space-y-3 pt-3">
+              <h3 class="text-base-semibold text-ink-gray-8">{{ __('Poll settings') }}</h3>
+              <Switch v-model="poll.multiple" :label="__('Allow more than one answer')" />
+              <Switch v-model="poll.anonymous" :label="__('Anonymous votes')" />
+              <Switch :model-value="!!poll.closesAt" :label="__('Set a deadline')" @update:model-value="setDeadline" />
+              <DateTimePicker v-if="poll.closesAt" v-model="poll.closesAt" :label="__('Voting closes')" format="ddd D MMM YYYY, h:mm A" />
+            </div>
           </section>
 
           <section id="compose-audience" class="scroll-mt-4">
@@ -237,7 +244,7 @@ async function post() {
               </button>
               <div v-if="showRules" class="space-y-4 border-t border-outline-gray-1 p-3">
                 <FormControl v-model="policy" type="select" :label="__('Who can reply')" :options="POLICIES.filter((p) => p.value !== 'posters').map((p) => ({ label: p.label, value: p.value }))" />
-                <Switch v-model="ackRequired" :label="__('Ask for acknowledgment')" :description="__('Members confirm they have read it. You see who did.')" />
+                <Switch v-model="ackRequired" :label="__('Ask for acknowledgment')" />
               </div>
             </div>
           </section>
@@ -262,16 +269,24 @@ async function post() {
                   <span class="size-2 rounded-full" :class="colorOf(t.color).dot" aria-hidden="true" />
                   {{ t.name }}
                 </button>
-                <div class="w-36">
-                  <TextInput v-model="newTag" size="sm" :placeholder="__('New tag…')" :aria-label="__('New tag')" @keydown.enter.prevent="addTag" />
-                </div>
+                <label class="inline-flex h-7 cursor-text items-center gap-1 rounded-full border border-dashed border-outline-gray-3 px-2.5 text-ink-gray-6 focus-within:border-solid">
+                  <span class="lucide-plus size-3.5" aria-hidden="true" />
+                  <input
+                    v-model="newTag"
+                    class="w-16 border-0 bg-transparent p-0 text-sm text-ink-gray-8 placeholder:text-sm placeholder:text-ink-gray-6 focus:w-32 focus:ring-0 focus:outline-none"
+                    :placeholder="__('New tag')"
+                    :aria-label="__('New tag')"
+                    enterkeyhint="done"
+                    @keydown.enter.prevent="addTag"
+                  />
+                </label>
               </div>
             </div>
           </section>
         </div>
       </div>
 
-      <aside class="shrink-0 border-t border-outline-gray-1 lg:w-[22rem] lg:overflow-y-auto lg:border-t-0 lg:border-l">
+      <aside v-if="!isMobile" class="shrink-0 border-t border-outline-gray-1 lg:w-[22rem] lg:overflow-y-auto lg:border-t-0 lg:border-l">
         <div class="space-y-8 p-6">
           <section>
             <h2 class="text-sm text-ink-gray-6">{{ __('Reach') }}</h2>
@@ -288,17 +303,10 @@ async function post() {
               {{ draft.designations.length ? __('Only the ticked designations in these places.') : __('Everyone in these places, any designation.') }}
             </p>
           </section>
-          <section v-if="isPoll" class="space-y-4">
-            <h2 class="text-sm text-ink-gray-6">{{ __('Poll settings') }}</h2>
-            <Switch v-model="poll.multiple" :label="__('Allow more than one answer')" :description="__('People can tick every option that works for them.')" />
-            <Switch v-model="poll.anonymous" :label="__('Anonymous votes')" :description="__('Show counts only. Nobody, including you, sees who voted for what.')" />
-            <Switch :model-value="!!poll.closesAt" :label="__('Set a deadline')" :description="__('Voting closes on its own. You can also close it any time.')" @update:model-value="setDeadline" />
-            <DateTimePicker v-if="poll.closesAt" v-model="poll.closesAt" :label="__('Voting closes')" format="ddd D MMM YYYY, h:mm A" />
-          </section>
-          <section v-if="!isMobile" class="space-y-4">
+          <section class="space-y-4">
             <h2 class="text-sm text-ink-gray-6">{{ __('Thread rules') }}</h2>
             <FormControl v-model="policy" type="select" :label="__('Who can reply')" :options="POLICIES.filter((p) => p.value !== 'posters').map((p) => ({ label: p.label, value: p.value }))" />
-            <Switch v-model="ackRequired" :label="__('Ask for acknowledgment')" :description="__('Members confirm they have read it. You see who did.')" />
+            <Switch v-model="ackRequired" :label="__('Ask for acknowledgment')" />
           </section>
         </div>
       </aside>

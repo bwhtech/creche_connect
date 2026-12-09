@@ -59,9 +59,8 @@ const designationCounts = computed(() => {
 <template>
   <div class="space-y-8">
     <div>
-      <div class="flex items-baseline gap-2">
-        <span class="text-base-semibold text-ink-gray-8">{{ __('1. Where') }} <span class="text-ink-red-4" aria-hidden="true">*</span></span>
-      </div>
+      <p class="text-base-semibold text-ink-gray-8">{{ __('1. Where') }} <span class="text-ink-red-4" aria-hidden="true">*</span></p>
+      <p class="mt-1 text-p-sm text-ink-gray-6">{{ __('Tick a place to include everyone there. Tap its district or block count to pick smaller areas.') }}</p>
 
       <div v-if="draft.places.length" class="mt-3 flex flex-wrap gap-1.5">
         <Button
@@ -76,7 +75,6 @@ const designationCounts = computed(() => {
         />
       </div>
 
-      <p class="mt-1 text-p-sm text-ink-gray-6">{{ __('Tick a place to include everyone there. Tap its district or block count to pick smaller areas.') }}</p>
       <div class="mt-3 rounded-5 border border-outline-gray-1">
         <div class="border-b border-outline-gray-1 p-2">
           <TextInput v-model="query" :placeholder="__('Search places…')" :aria-label="__('Search places')">
@@ -90,7 +88,7 @@ const designationCounts = computed(() => {
           </span>
           <div class="min-w-0">
             <div class="truncate text-sm-semibold text-ink-gray-9">{{ isCountry ? root.name : __('All of {0}', root.name) }}</div>
-            <div class="truncate text-xs text-ink-gray-6">{{ isCountry ? __('Every state, district and block') : __('Every place below it') }}</div>
+            <div v-if="isCountry" class="truncate text-xs text-ink-gray-6">{{ __('Every state, district and block') }}</div>
           </div>
           <span class="ml-auto text-xs text-ink-gray-6 tabular-nums">{{ peopleLabel(root.id) }}</span>
         </label>
@@ -128,10 +126,8 @@ const designationCounts = computed(() => {
     </div>
 
     <div>
-      <div class="flex items-baseline gap-2">
-        <span class="text-base-semibold text-ink-gray-8">{{ __('2. Designations') }}</span>
-        <span class="text-sm text-ink-gray-6">{{ __('Optional. Everyone there is included unless you pick specific designations.') }}</span>
-      </div>
+      <p class="text-base-semibold text-ink-gray-8">{{ __('2. Designations') }}</p>
+      <p class="mt-1 text-p-sm text-ink-gray-6">{{ __('Optional. Everyone there is included unless you pick specific designations.') }}</p>
       <div class="mt-3 grid gap-x-6 gap-y-1 rounded-5 border border-outline-gray-1 p-3 sm:grid-cols-2" :class="!draft.places.length && 'opacity-50'">
         <label class="mb-1 flex cursor-pointer items-center gap-3 rounded-4 bg-surface-gray-1 px-2 py-2 hover:bg-surface-gray-2 sm:col-span-2">
           <Checkbox :model-value="!draft.designations.length" :disabled="!draft.places.length" @update:model-value="draft.designations = []" />

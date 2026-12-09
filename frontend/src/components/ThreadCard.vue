@@ -100,12 +100,9 @@ function toggle() {
         </div>
       </div>
 
-      <div class="relative mt-3">
-        <span v-if="thread.unread" class="absolute top-2.5 -left-3 size-2 rounded-full bg-surface-blue-7 md:-left-3.5" aria-hidden="true" />
-        <RouterLink :to="to" class="block text-lg max-md:line-clamp-2 md:truncate" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
-          <span v-if="thread.unread" class="sr-only">{{ __('Unread') }}: </span>{{ thread.title }}
-        </RouterLink>
-      </div>
+      <RouterLink :to="to" class="mt-3 block text-lg max-md:line-clamp-2 md:truncate" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
+        <span v-if="thread.unread" class="sr-only">{{ __('Unread') }}: </span>{{ thread.title }}
+      </RouterLink>
       <div v-if="parts.text" ref="body" class="rich mt-1 line-clamp-5 text-p-sm text-ink-gray-7" v-html="parts.text" />
       <div v-if="parts.media" class="rich card-media" v-html="parts.media" />
       <RouterLink v-if="clipped || parts.more" :to="to" class="text-sm text-ink-blue-link">{{ __('Show more') }}</RouterLink>

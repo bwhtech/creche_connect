@@ -627,10 +627,6 @@ msgid "Every designation"
 msgstr "हर पद"
 
 #: frontend/src/components/GeoPicker.vue:96
-msgid "Every place below it"
-msgstr "इसके नीचे की हर जगह"
-
-#: frontend/src/components/GeoPicker.vue:96
 msgid "Every state, district and block"
 msgstr "हर राज्य, ज़िला और ब्लॉक"
 
@@ -790,10 +786,6 @@ msgstr "लॉग आउट"
 msgid "Lower comes first"
 msgstr ""
 
-#: frontend/src/pages/Compose.vue:257
-msgid "Members confirm they have read it. You see who did."
-msgstr "सदस्य पुष्टि करेंगे कि उन्होंने पढ़ लिया है। आप देख पाएँगे किसने किया।"
-
 #: frontend/src/pages/Feed.vue
 msgid "More filters"
 msgstr "और फ़िल्टर"
@@ -861,10 +853,6 @@ msgstr "नया पोल"
 #: frontend/src/pages/Compose.vue:214
 msgid "New tag"
 msgstr "नया टैग"
-
-#: frontend/src/pages/Compose.vue:214
-msgid "New tag…"
-msgstr "नया टैग…"
 
 #: frontend/src/pages/Compose.vue:112 frontend/src/pages/Compose.vue:119
 #: frontend/src/pages/Feed.vue:57
@@ -1053,10 +1041,6 @@ msgstr "पिछला साल"
 #: frontend/src/lib/editor.ts:8
 msgid "People"
 msgstr "लोग"
-
-#: frontend/src/pages/Compose.vue:249
-msgid "People can tick every option that works for them."
-msgstr "लोग अपने लिए सही हर विकल्प चुन सकते हैं।"
 
 #: creche_connect/crecheconnect/doctype/crecheconnect_thread/crecheconnect_thread.py:74
 msgid "Pick a deadline in the future"
@@ -1361,10 +1345,6 @@ msgstr "शेयर करें"
 msgid "Share with my team"
 msgstr "मेरी टीम के साथ शेयर करें"
 
-#: frontend/src/pages/Compose.vue:250
-msgid "Show counts only. Nobody, including you, sees who voted for what."
-msgstr "सिर्फ़ गिनती दिखेगी। आप समेत कोई नहीं देख पाएगा कि किसने किसे वोट दिया।"
-
 #: frontend/src/components/ThreadCard.vue:75
 msgid "Show more"
 msgstr "और देखें"
@@ -1638,10 +1618,6 @@ msgstr ""
 #: frontend/src/pages/Compose.vue:252
 msgid "Voting closes"
 msgstr "वोटिंग बंद होगी"
-
-#: frontend/src/pages/Compose.vue:251
-msgid "Voting closes on its own. You can also close it any time."
-msgstr "वोटिंग अपने आप बंद हो जाएगी। आप इसे कभी भी बंद कर सकते हैं।"
 
 #: frontend/src/pages/Compose.vue:135
 msgid "What's it about?"
