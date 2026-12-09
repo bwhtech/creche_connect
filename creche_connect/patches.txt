@@ -2,5 +2,6 @@
 
 [post_model_sync]
 creche_connect.patches.move_resource_url_to_files
+creche_connect.patches.attach_resource_files
 
 [post_fixture_sync]

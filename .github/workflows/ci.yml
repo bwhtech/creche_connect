@@ -59,7 +59,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y mariadb-client
           echo "127.0.0.1 crecheconnect.test" | sudo tee -a /etc/hosts
           pip install frappe-bench
-          bench init --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
+          bench init --frappe-branch version-16 --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
 
       - name: Install app and demo data
         working-directory: /home/runner/frappe-bench
