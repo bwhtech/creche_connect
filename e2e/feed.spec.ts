@@ -12,6 +12,16 @@ test('the mobile feed opens with filters and no fixed title bar', async ({ page 
   await expect(page.getByRole('banner')).toHaveCount(0, { timeout: 1000 })
 })
 
+test('the phone feed applies and removes a filter from the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 })
+  await page.goto('/c/')
+  await page.getByRole('button', { name: 'More filters' }).click()
+  await page.getByRole('menuitem', { name: 'Mentions' }).click()
+  await expect(page).toHaveURL(/filter=mentions/)
+  await page.getByRole('button', { name: 'Remove filter Mentions' }).click()
+  await expect(page).not.toHaveURL(/filter=/)
+})
+
 test('a crowded phone card keeps its actions on one line and replies open in the feed', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   const users = Array.from({ length: 12 }, (_, i) => `user${i}`)
@@ -31,7 +41,18 @@ test('a crowded phone card keeps its actions on one line and replies open in the
     expect(overflow).toBe(0)
   }
 
+  const editor = page.locator('.reply-preview [contenteditable=true]')
+  const placeholder = () => editor.locator('p').first().evaluate((p) => getComputedStyle(p, '::before').content)
+  await page.locator('fieldset').nth(1).getByRole('button', { name: 'Show 128 replies', exact: true }).click()
+  await expect.poll(placeholder).toBe('"Write a reply…"')
+  await page.getByRole('button', { name: 'Hide replies', exact: true }).click()
+
   await card.getByRole('button', { name: 'Reply', exact: true }).click()
-  await expect(page.locator('.reply-preview [contenteditable=true]')).toBeVisible()
+  await expect(editor).toBeFocused()
+  await expect.poll(placeholder).toBe('"Write a reply…"')
+
+  await editor.pressSequentially('My reply')
+  await expect(editor).toHaveText('My reply')
+  await expect.poll(placeholder).toBe('none')
   await expect(page).toHaveURL(/\/c\/$/)
 })

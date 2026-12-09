@@ -16,7 +16,7 @@ const setTag = (id?: string) => router.push({ path: '/', query: { ...route.query
 </script>
 
 <template>
-  <div class="-mx-3 flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] max-md:pr-12 max-md:[mask-image:linear-gradient(to_right,black_85%,transparent)] md:mx-0 md:flex-wrap md:px-0">
+  <div class="flex flex-wrap items-center gap-2">
     <button
       v-if="active"
       type="button"

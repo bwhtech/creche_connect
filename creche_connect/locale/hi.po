@@ -224,10 +224,6 @@ msgstr "अवतार {0}"
 msgid "Back to feed"
 msgstr "फ़ीड पर वापस जाएँ"
 
-#: frontend/src/components/ReplyPreview.vue:57
-msgid "Be the first to reply…"
-msgstr "सबसे पहले जवाब दें…"
-
 #. Option for the 'Kind' (Select) field in DocType 'CrecheConnect Place'
 #: creche_connect/crecheconnect/doctype/crecheconnect_place/crecheconnect_place.json:29
 #: frontend/src/pages/Users.vue:117
@@ -799,8 +795,16 @@ msgid "Members confirm they have read it. You see who did."
 msgstr "सदस्य पुष्टि करेंगे कि उन्होंने पढ़ लिया है। आप देख पाएँगे किसने किया।"
 
 #: frontend/src/pages/Feed.vue
-msgid "More"
-msgstr "और"
+msgid "More filters"
+msgstr "और फ़िल्टर"
+
+#: frontend/src/pages/Feed.vue
+msgid "Remove filter {0}"
+msgstr "{0} फ़िल्टर हटाएं"
+
+#: frontend/src/pages/Feed.vue
+msgid "Show"
+msgstr "दिखाएं"
 
 #: frontend/src/App.vue:42 frontend/src/pages/Feed.vue:43
 #: frontend/src/pages/Feed.vue:49
