@@ -129,10 +129,10 @@ function toggle() {
       <Reactions :target="thread" doctype="CrecheConnect Thread" />
       <Button
         v-if="thread.replyCount || thread.canReply"
-        class="!justify-start"
         variant="ghost"
         size="sm"
-        icon-left="lucide-message-square"
+        :icon="isMobile && !thread.replyCount ? 'lucide-message-square' : undefined"
+        :icon-left="isMobile && !thread.replyCount ? undefined : 'lucide-message-square'"
         :icon-right="thread.replyCount && !isMobile ? (expanded ? 'lucide-chevron-up' : 'lucide-chevron-down') : undefined"
         :class="expanded && '!bg-surface-gray-3'"
         :aria-label="replyLabel"
