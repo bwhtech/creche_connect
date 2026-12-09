@@ -15,6 +15,7 @@ const dark = computed(() => resolvedColorScheme.value === 'dark')
 
 const groups = computed(() => [
   [
+    { label: __('Saved'), icon: 'lucide-bookmark', onClick: () => router.push('/?filter=saved') },
     { label: __('Users'), icon: 'lucide-users', onClick: () => router.push('/users') },
     ...(me.value.admin ? [{ label: __('Insights'), icon: 'lucide-chart-column', onClick: () => router.push('/insights') }] : []),
   ],

@@ -41,6 +41,7 @@ const mainNav = computed(() => [
   { label: __('To acknowledge'), icon: 'lucide-badge-check', to: '/?filter=ack', count: ackCount.value, class: 'lg:hidden' },
   { label: __('Mentions'), icon: 'lucide-at-sign', to: '/?filter=mentions' },
   ...(canStart(me.value) ? [{ label: __('My posts'), icon: 'lucide-send', to: '/?filter=mine' }] : []),
+  { label: __('Saved'), icon: 'lucide-bookmark', to: '/?filter=saved' },
 ])
 const { resolvedColorScheme, toggleColorScheme } = useColorScheme()
 watchEffect(() => {
@@ -59,6 +60,7 @@ const userMenu = computed(() => [
     : []),
   { label: __('Log out'), icon: 'lucide-log-out', onClick: logout },
 ])
+const savedView = computed(() => route.path === '/' && route.query.filter === 'saved')
 const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
 </script>
 
@@ -103,7 +105,7 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
       </RouterView>
       <template v-if="showTabs" #nav>
         <MobileNav>
-          <MobileNavItem :label="__('Feed')" route="/" :active="route.path === '/'">
+          <MobileNavItem :label="__('Feed')" route="/" :active="route.path === '/' && !savedView">
             <template #default="{ active }">
               <span class="relative">
                 <span class="lucide-rss block size-6" :class="active ? 'text-ink-gray-8' : 'text-ink-gray-6'" aria-hidden="true" />
@@ -114,7 +116,7 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
           <MobileNavItem :label="__('Search')" icon="lucide-search" route="/search" :active="route.path === '/search'" />
           <MobileNavItem v-if="canStart(me)" :label="__('New')" icon="lucide-square-pen" route="/new" />
           <MobileNavItem :label="__('Resources')" icon="lucide-library" route="/resources" :active="route.path === '/resources'" />
-          <MobileNavItem :label="__('You')" route="/you" :active="['/you', '/users', '/insights'].includes(route.path)">
+          <MobileNavItem :label="__('You')" route="/you" :active="['/you', '/users', '/insights'].includes(route.path) || savedView">
             <Avatar :label="me.name" :image="me.image" size="md" />
           </MobileNavItem>
         </MobileNav>

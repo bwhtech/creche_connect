@@ -19,7 +19,7 @@ Acknowledgement = DocType("CrecheConnect Acknowledgement")
 Reply = DocType("CrecheConnect Reply")
 Reshare = DocType("CrecheConnect Reshare")
 
-FeedFilter = Literal["unread", "ack", "mine", "mentions"]
+FeedFilter = Literal["unread", "ack", "mine", "mentions", "saved"]
 PAGE_SIZE = 30
 GROUP_MENTION = "designation:"
 MAX_PAGE_SIZE = 300
@@ -266,10 +266,11 @@ def serialize(threads, me, with_acks: bool = True) -> list:
 	visits = frappe.get_all(
 		"CrecheConnect Thread Visit",
 		filters={"thread": ["in", names], "user": me.user},
-		fields=["thread", "last_visit", "notify"],
+		fields=["thread", "last_visit", "notify", "saved"],
 	)
 	my_visits = {v.thread: v.last_visit for v in visits}
 	my_notify = {v.thread: v.notify for v in visits}
+	my_saved = {v.thread for v in visits if v.saved}
 	seen = dict(
 		frappe.qb.from_(Visit)
 		.join(Thread)
@@ -315,6 +316,7 @@ def serialize(threads, me, with_acks: bool = True) -> list:
 			"unread": unread(t),
 			"lastVisit": my_visits.get(t.name),
 			"notify": my_notify.get(t.name) or "",
+			"saved": t.name in my_saved,
 			"canReply": can_reply(me, t),
 			"needsAck": needs_ack(t),
 			"poll": serialize_poll(t, polls[t.name], me) if t.name in polls else None,
@@ -561,6 +563,9 @@ def feed_query(me, filter: str | None = None, tag: str | None = None):
 
 		replies = thread_ids(Reply, "thread").where(mentioned(Reply.content))
 		query = query.where(mentioned(Thread.content) | Thread.name.isin(replies))
+	elif filter == "saved":
+		saved = thread_ids(Visit, "thread").where((Visit.user == me.user) & (Visit.saved == 1))
+		query = query.where(Thread.name.isin(saved))
 	if tag:
 		tagged = thread_ids(ThreadTag).where(ThreadTag.tag == tag)
 		query = query.where(Thread.name.isin(tagged))
@@ -676,6 +681,21 @@ def mark_read(name: str):
 def set_notify(name: str, notify: Literal["", "Follow", "Mute"]):
 	mark_read(name)
 	frappe.db.set_value("CrecheConnect Thread Visit", f"{name}-{frappe.session.user}", "notify", notify)
+
+
+@frappe.whitelist(methods=["POST"])
+def set_saved(name: str, saved: bool):
+	me = get_me()
+	get_visible_thread(name, me)
+	now = now_datetime()
+	(
+		frappe.qb.into(Visit)
+		.columns("name", "thread", "user", "saved", "owner", "modified_by", "creation", "modified")
+		.insert(f"{name}-{me.user}", name, me.user, cint(saved), me.user, me.user, now, now)
+		.on_duplicate_key_update(Visit.saved, cint(saved))
+		.on_duplicate_key_update(Visit.modified, now)
+		.run()
+	)
 
 
 @frappe.whitelist(methods=["POST"])

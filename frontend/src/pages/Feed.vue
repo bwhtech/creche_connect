@@ -85,7 +85,7 @@ const filters = computed(() => [
 const setFilter = (f: string) => router.push({ path: '/', query: { ...route.query, filter: f || undefined } })
 
 const title = computed(
-  () => ({ unread: __('Unread'), ack: __('To acknowledge'), mentions: __('Mentions'), mine: __('My posts') })[filter.value ?? ''] ?? __('Feed'),
+  () => ({ unread: __('Unread'), ack: __('To acknowledge'), mentions: __('Mentions'), mine: __('My posts'), saved: __('Saved') })[filter.value ?? ''] ?? __('Feed'),
 )
 </script>
 
@@ -112,8 +112,12 @@ const title = computed(
           />
         </div>
         <div class="mx-auto max-w-[860px] px-3 pt-4 pb-20 sm:px-6 md:pt-8 lg:max-w-[680px]">
-          <TabButtons v-if="isMobile" class="mb-3 w-full overflow-x-auto [scrollbar-width:none] [&>*]:flex-1" :model-value="filter ?? ''" :options="filters" @update:model-value="setFilter" />
-          <TagFilter v-if="!isMobile || !filter || tag" class="lg:hidden" />
+          <div v-if="isMobile && filter === 'saved'" class="mb-3 flex items-center gap-1">
+            <Button variant="ghost" icon="lucide-chevron-left" :aria-label="__('Back')" route="/you" />
+            <span class="text-lg font-semibold text-ink-gray-9">{{ __('Saved') }}</span>
+          </div>
+          <TabButtons v-else-if="isMobile" class="mb-3 w-full overflow-x-auto [scrollbar-width:none] [&>*]:flex-1" :model-value="filter ?? ''" :options="filters" @update:model-value="setFilter" />
+          <TagFilter v-if="(!isMobile || !filter || tag) && filter !== 'saved'" class="lg:hidden" />
           <div class="mt-4 md:mt-8 lg:mt-0">
             <FeedList :rows="state.threads" :loading="loading" />
             <Button v-if="state.cursor" class="mt-4 w-full" :label="__('Load more')" :loading="loadingMore" @click="more" />
