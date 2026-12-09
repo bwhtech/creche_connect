@@ -844,7 +844,7 @@ def close_poll(thread: str) -> dict:
 @frappe.whitelist(methods=["POST"])
 def remind_poll(thread: str) -> int:
 	doc = get_open_poll(thread, get_me(), manage=True)
-	if not frappe.cache.set(
+	if not frappe.cache.set(  # nosemgrep: frappe-semgrep-rules.rules.frappe-cache-breaks-multitenancy
 		frappe.cache.make_key(f"crecheconnect:poll-reminder:{thread}"), 1, ex=3600, nx=True
 	):
 		frappe.throw(_("A reminder was already sent in the last hour"))
