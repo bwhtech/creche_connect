@@ -935,14 +935,6 @@ msgstr "इस पोस्ट की सूचनाएँ फिर से प
 msgid "Notify"
 msgstr ""
 
-#: frontend/src/pages/You.vue:22
-msgid "Off"
-msgstr "बंद"
-
-#: frontend/src/pages/You.vue:22
-msgid "On"
-msgstr "चालू"
-
 #: frontend/src/lib/store.ts:461
 msgid "On iPhone, add CrecheConnect to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and turn notifications on."
 msgstr "iPhone पर पहले CrecheConnect को होम स्क्रीन पर जोड़ें: Share दबाएँ, फिर Add to Home Screen। फिर वहीं से खोलें और सूचनाएँ चालू करें।"
