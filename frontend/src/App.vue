@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, h, onMounted, ref, watch, watchEffect } from 'vue'
 import { useOnline } from '@vueuse/core'
-import { RouterView, useRoute } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useTitle } from '@vueuse/core'
 import { DesktopShell, MobileShell, MobileNav, MobileNavItem, Badge, Sidebar, SidebarHeader, SidebarItem, ScrollArea, Button, Avatar, Dropdown, Skeleton, useColorScheme } from 'frappe-ui'
 import StatusPage from './components/StatusPage.vue'
@@ -22,6 +22,7 @@ const offline = { icon: 'lucide-wifi-off', title: __("You're offline"), text: __
 watch(online, (on) => on && !state.ready && loadBoot())
 const reload = () => window.location.reload()
 const route = useRoute()
+const router = useRouter()
 
 const isActive = (to: string) => {
   const [path, qs] = to.split('?')
@@ -105,7 +106,7 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
       </RouterView>
       <template v-if="showTabs" #nav>
         <MobileNav>
-          <MobileNavItem :label="__('Feed')" route="/" :active="route.path === '/' && !savedView">
+          <MobileNavItem :label="__('Feed')" route="/" :active="route.path === '/' && !savedView" @click="savedView && router.push('/')">
             <template #default="{ active }">
               <span class="relative">
                 <span class="lucide-rss block size-6" :class="active ? 'text-ink-gray-8' : 'text-ink-gray-6'" aria-hidden="true" />
