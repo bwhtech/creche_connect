@@ -12,7 +12,9 @@ const subscription = async () => (await registration())?.pushManager.getSubscrip
 const toBytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 
 export async function checkPush() {
-  if (pushSupported) pushOn.value = Notification.permission === 'granted' && !!(await subscription())
+  const sub = pushSupported && Notification.permission === 'granted' && (await subscription())
+  pushOn.value = !!sub
+  if (sub) await call('creche_connect.push.subscribe', { subscription: sub.toJSON() }).catch(() => {})
 }
 
 export async function enablePush() {

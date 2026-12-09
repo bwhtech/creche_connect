@@ -43,6 +43,8 @@ def subscribe(subscription: dict):
 	odd = url.port or url.username or "\\" in endpoint
 	if odd or url.scheme != "https" or not any(host == h or host.endswith(f".{h}") for h in PUSH_HOSTS):
 		frappe.throw(_("This device can't receive notifications"))
+	if frappe.db.exists(SUBSCRIPTION, {"user": frappe.session.user, "endpoint": endpoint}):
+		return
 	frappe.db.delete(SUBSCRIPTION, {"endpoint": endpoint})
 	frappe.get_doc(
 		{
@@ -60,8 +62,9 @@ def unsubscribe(endpoint: str):
 
 
 def push(bodies: dict, title: str, url: str):
+	users = frappe.get_all("User", {"name": ["in", list(bodies)], "enabled": 1}, pluck="name")
 	subscriptions = frappe.get_all(
-		SUBSCRIPTION, filters={"user": ["in", list(bodies)]}, fields=["name", "user", "subscription"]
+		SUBSCRIPTION, filters={"user": ["in", users]}, fields=["name", "user", "subscription"]
 	)
 	if not subscriptions:
 		return
