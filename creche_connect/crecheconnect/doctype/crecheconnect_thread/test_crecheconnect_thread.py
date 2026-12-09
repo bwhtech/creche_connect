@@ -312,6 +312,16 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 			frappe.db.exists("CrecheConnect Reaction", {"reference_name": ["in", [name, reply["id"]]]})
 		)
 
+	def test_deleting_a_thread_removes_its_reshare_audience(self):
+		name = self.post(self.lead, [self.state], designations=["Test coordinator"])
+		frappe.set_user(self.coordinator)
+		api.toggle_reshare(name, places=[self.block], designations=["Test volunteer"])
+		reshare = frappe.db.get_value("CrecheConnect Reshare", {"thread": name})
+		frappe.set_user("Administrator")
+		frappe.delete_doc("CrecheConnect Thread", name)
+		for doctype in ("CrecheConnect Thread Place", "CrecheConnect Thread Designation"):
+			self.assertFalse(frappe.db.exists(doctype, {"parent": reshare}))
+
 	def test_author_cannot_acknowledge_own_thread(self):
 		name = self.post(self.lead, [self.state], ack_required=True)
 		self.assertRaises(frappe.ValidationError, api.acknowledge, name)

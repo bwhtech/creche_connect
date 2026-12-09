@@ -3,6 +3,7 @@ from typing import Literal
 
 import frappe
 from frappe.utils import add_days, get_first_day_of_week, getdate, now_datetime
+from frappe.utils.caching import redis_cache
 
 from creche_connect.api import ADMIN_ROLES, MEMBER_FIELDS, load_threads, matches
 
@@ -99,6 +100,11 @@ def region_stats(stats, members, depth: int) -> dict:
 @frappe.whitelist(methods=["GET"])
 def get_insights(period: Literal["7d", "30d", "90d"] = "30d") -> dict:
 	frappe.only_for(list(ADMIN_ROLES))
+	return compute_insights(period)
+
+
+@redis_cache(ttl=600)
+def compute_insights(period: str) -> dict:
 	days, step = PERIODS[period]
 	end = now_datetime()
 	start = add_days(end, -days)

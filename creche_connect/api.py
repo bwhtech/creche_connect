@@ -615,7 +615,8 @@ def get_counts(filter: FeedFilter | None = None) -> dict:
 		.run()
 	)
 	counts = {"unread": count(feed_query(me, "unread")), "ack": count(feed_query(me, "ack"))}
-	return {**counts, "total": counts.get(filter) or count(feed_query(me, filter)), "tags": dict(tags)}
+	total = counts[filter] if filter in counts else count(feed_query(me, filter))
+	return {**counts, "total": total, "tags": dict(tags)}
 
 
 def load_replies(thread: str, before: int | None = None, limit: int = REPLY_PAGE_SIZE) -> dict:
@@ -763,6 +764,7 @@ def acknowledge(thread: str):
 
 
 @frappe.whitelist(methods=["POST"])
+@limit_posts
 def toggle_reshare(
 	thread: str,
 	note: str | None = None,
@@ -813,6 +815,7 @@ def get_open_poll(thread: str, me, option: str | None = None, manage: bool = Fal
 
 
 @frappe.whitelist(methods=["POST"])
+@limit_posts
 def vote(thread: str, option: str):
 	me = get_me()
 	doc = get_open_poll(thread, me, option)
@@ -841,8 +844,9 @@ def close_poll(thread: str) -> dict:
 @frappe.whitelist(methods=["POST"])
 def remind_poll(thread: str) -> int:
 	doc = get_open_poll(thread, get_me(), manage=True)
-	key = f"crecheconnect:poll-reminder:{thread}"
-	if frappe.cache.get_value(key):
+	if not frappe.cache.set(
+		frappe.cache.make_key(f"crecheconnect:poll-reminder:{thread}"), 1, ex=3600, nx=True
+	):
 		frappe.throw(_("A reminder was already sent in the last hour"))
 	voted = set(frappe.get_all("CrecheConnect Poll Vote", filters={"thread": thread}, pluck="user"))
 	pending = sorted(set(audience_users(doc.places, doc.designations)) - voted - {doc.owner})
@@ -860,7 +864,6 @@ def remind_poll(thread: str) -> int:
 			reference_doctype="CrecheConnect Thread",
 			reference_name=thread,
 		)
-		frappe.cache.set_value(key, 1, expires_in_sec=3600)
 	return len(pending)
 
 

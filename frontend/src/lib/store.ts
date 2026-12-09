@@ -232,20 +232,28 @@ export async function listenForActivity() {
   const { hostname, protocol, origin } = window.location
   const host = window.socketio_port ? `${protocol}//${hostname}:${window.socketio_port}` : origin
   const site = window.site_name && !window.site_name.includes('{{') ? window.site_name : hostname
-  let timer: ReturnType<typeof setTimeout>
+  let threadTimer: ReturnType<typeof setTimeout>
+  let feedTimer: ReturnType<typeof setTimeout> | undefined
+  let stale = false
+  const refreshFeed = () => {
+    feedTimer = undefined
+    stale = false
+    loadThreads('refresh')
+    loadCounts()
+  }
   const socket = io(`${host}/${site}`, { withCredentials: true })
   socket.on('crecheconnect_poll', (payload) => (state.activity = payload))
   socket.on('crecheconnect_activity', (payload) => {
-    clearTimeout(timer)
-    timer = setTimeout(() => {
-      state.activity = payload
-      loadThreads('refresh')
-      loadCounts()
-    }, 300)
+    clearTimeout(threadTimer)
+    threadTimer = setTimeout(() => (state.activity = payload), 300)
+    if (document.hidden) stale = true
+    else feedTimer ??= setTimeout(refreshFeed, 1000 + Math.random() * 4000)
   })
   watch(useDocumentVisibility(), (v) => {
+    if (v !== 'visible') return
     const away = Date.now() - state.resyncAt
-    if (v === 'visible' && away > 30_000) resync(away > 600_000)
+    if (away > 30_000) resync(away > 600_000)
+    else if (stale) refreshFeed()
   })
 }
 
