@@ -54,16 +54,13 @@ const designationCounts = computed(() => {
   for (const u of inSelected.value) counts[u.designation] = (counts[u.designation] ?? 0) + 1
   return counts
 })
-const allDesignations = computed(() => designations.value.every((d) => draft.value.designations.includes(d)))
-const toggleAllDesignations = () => (draft.value.designations = allDesignations.value ? [] : [...designations.value])
 </script>
 
 <template>
   <div class="space-y-8">
     <div>
       <div class="flex items-baseline gap-2">
-        <span class="text-base-semibold text-ink-gray-8">{{ __('1. Where') }}</span>
-        <span class="text-sm text-ink-gray-6">{{ __('State, district or block') }}</span>
+        <span class="text-base-semibold text-ink-gray-8">{{ __('1. Where') }} <span class="text-ink-red-4" aria-hidden="true">*</span></span>
       </div>
 
       <div v-if="draft.places.length" class="mt-3 flex flex-wrap gap-1.5">
@@ -79,6 +76,7 @@ const toggleAllDesignations = () => (draft.value.designations = allDesignations.
         />
       </div>
 
+      <p class="mt-1 text-p-sm text-ink-gray-6">{{ __('Tick a place to include everyone there. Tap its district or block count to pick smaller areas.') }}</p>
       <div class="mt-3 rounded-5 border border-outline-gray-1">
         <div class="border-b border-outline-gray-1 p-2">
           <TextInput v-model="query" :placeholder="__('Search places…')" :aria-label="__('Search places')">
@@ -97,29 +95,32 @@ const toggleAllDesignations = () => (draft.value.designations = allDesignations.
           <span class="ml-auto text-xs text-ink-gray-6 tabular-nums">{{ peopleLabel(root.id) }}</span>
         </label>
         <div class="divide-y divide-outline-gray-1 md:max-h-72 md:overflow-y-auto" :class="allPlaces && 'pointer-events-none opacity-50'">
-          <div v-for="p in results" :key="p.id" class="flex items-center gap-3 py-2 pr-4 hover:bg-surface-gray-1" :class="indent(p.kind)">
-            <Checkbox :model-value="covered(p.id) || draft.places.includes(p.id)" :disabled="covered(p.id)" :aria-label="__('Send to {0}', p.name)" @update:model-value="togglePlace(p.id)" />
-            <button
-              type="button"
-              class="flex min-w-0 flex-1 items-center gap-3 py-0.5 text-left"
-              :aria-expanded="childCounts[p.id] && !query ? expanded.includes(p.id) : undefined"
-              @click="childCounts[p.id] && !query ? toggleExpand(p.id) : covered(p.id) || togglePlace(p.id)"
-            >
+          <div v-for="p in results" :key="p.id" class="flex items-center gap-1 pr-2 hover:bg-surface-gray-1" :class="indent(p.kind)">
+            <label class="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 py-1.5">
+              <Checkbox :model-value="covered(p.id) || draft.places.includes(p.id)" :disabled="covered(p.id)" :aria-label="__('Send to {0}', p.name)" @update:model-value="togglePlace(p.id)" />
               <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-4" :class="[colorOf(p.color).soft, colorOf(p.color).ink]">
                 <span :class="placeIcon(p.kind)" class="size-3.5" aria-hidden="true" />
               </span>
               <span class="min-w-0">
                 <span class="block truncate text-sm text-ink-gray-8">{{ p.name }}</span>
-                <span class="block truncate text-xs text-ink-gray-6">{{ __(p.kind) }}{{ p.parent ? ` · ${p.parent}` : '' }}</span>
+                <span class="block truncate text-xs text-ink-gray-6">{{ __(p.kind) }}{{ p.parent ? ` · ${p.parent}` : '' }}<span class="md:hidden"> · {{ peopleLabel(p.id) }}</span></span>
               </span>
-              <span class="ml-auto shrink-0 text-xs text-ink-gray-6 tabular-nums">{{ peopleLabel(p.id) }}</span>
-              <span class="flex w-28 shrink-0 items-center justify-end gap-1 text-xs text-ink-gray-6">
-                <template v-if="childCounts[p.id] && !query">
-                  {{ childLabel(p) }}
-                  <span class="size-4" :class="expanded.includes(p.id) ? 'lucide-chevron-up' : 'lucide-chevron-down'" aria-hidden="true" />
-                </template>
+              <span class="ml-auto shrink-0 pr-2 text-xs text-ink-gray-6 tabular-nums max-md:hidden">{{ peopleLabel(p.id) }}</span>
+            </label>
+            <button
+              v-if="childCounts[p.id] && !query"
+              type="button"
+              class="group flex min-h-11 shrink-0 items-center justify-end md:w-28"
+              :aria-expanded="expanded.includes(p.id)"
+              :aria-label="`${childLabel(p)} · ${p.name}`"
+              @click="toggleExpand(p.id)"
+            >
+              <span class="flex h-7 items-center gap-1 rounded-full border border-outline-gray-2 pr-1.5 pl-2.5 text-xs text-ink-gray-7 group-hover:bg-surface-gray-2">
+                {{ childLabel(p) }}
+                <span class="size-4" :class="expanded.includes(p.id) ? 'lucide-chevron-up' : 'lucide-chevron-down'" aria-hidden="true" />
               </span>
             </button>
+            <span v-else-if="!query" class="shrink-0 md:w-28" aria-hidden="true" />
           </div>
           <p v-if="!results.length" class="px-4 py-6 text-center text-sm text-ink-gray-6">{{ __('No place matches “{0}”', query) }}</p>
         </div>
@@ -129,11 +130,11 @@ const toggleAllDesignations = () => (draft.value.designations = allDesignations.
     <div>
       <div class="flex items-baseline gap-2">
         <span class="text-base-semibold text-ink-gray-8">{{ __('2. Designations') }}</span>
-        <span class="text-sm text-ink-gray-6">{{ __('Optional. Leave empty to reach everyone there.') }}</span>
+        <span class="text-sm text-ink-gray-6">{{ __('Optional. Everyone there is included unless you pick specific designations.') }}</span>
       </div>
       <div class="mt-3 grid gap-x-6 gap-y-1 rounded-5 border border-outline-gray-1 p-3 sm:grid-cols-2" :class="!draft.places.length && 'opacity-50'">
         <label class="mb-1 flex cursor-pointer items-center gap-3 rounded-4 bg-surface-gray-1 px-2 py-2 hover:bg-surface-gray-2 sm:col-span-2">
-          <Checkbox :model-value="allDesignations" :disabled="!draft.places.length" @update:model-value="toggleAllDesignations" />
+          <Checkbox :model-value="!draft.designations.length" :disabled="!draft.places.length" @update:model-value="draft.designations = []" />
           <span class="truncate text-sm-semibold text-ink-gray-9">{{ __('All designations') }}</span>
           <span class="ml-auto text-xs text-ink-gray-6 tabular-nums">{{ draft.places.length ? inSelected.length : '—' }}</span>
         </label>

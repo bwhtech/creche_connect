@@ -34,6 +34,7 @@ import {
   audienceOf,
   closePoll,
   isMobile,
+  online,
   shareThread,
   confirm,
   confirmDelete,
@@ -64,8 +65,11 @@ const firstNew = computed(() => {
 })
 
 const removed = ref(false)
+const failed = ref(false)
 const unavailable = computed(() =>
-  removed.value
+  failed.value
+    ? { icon: 'lucide-wifi-off', title: __('Could not load this thread'), text: __('Check your connection and try again.') }
+    : removed.value
     ? { icon: 'lucide-trash-2', title: __('This thread was removed'), text: __("It was deleted, so it can't be opened.") }
     : { icon: 'lucide-lock', title: __("You can't see this thread"), text: __("It was sent to a place or designation that doesn't include you.") },
 )
@@ -84,18 +88,22 @@ async function load() {
     if (seenBefore.value === undefined) seenBefore.value = t.lastVisit
     markRead(t)
   } catch (e) {
+    if (thread.value && !e?.exc_type) return void (loading.value = false)
     thread.value = null
+    failed.value = !e?.exc_type
     removed.value = e?.exc_type === 'DoesNotExistError'
   }
   loading.value = false
 }
-watch(() => props.id, () => {
+function reload() {
   thread.value = null
   loading.value = true
+  failed.value = false
   previewed.value = false
   seenBefore.value = undefined
   load()
-}, { immediate: true })
+}
+watch(() => props.id, reload, { immediate: true })
 watch(
   () => state.activity,
   (a) => a?.thread === props.id && load(),
@@ -106,7 +114,7 @@ const reply = replyDraft(() => props.id)
 const replyEmpty = computed(() => isBlank(reply.value))
 const replyHint = computed(() => (isMobile.value ? __('Write a reply…') : __('Write a reply…  (Ctrl + Enter to send)')))
 const writing = ref(false)
-const tapped = ref(false)
+const tapped = ref(!!route.query.compose)
 async function startWriting() {
   try {
     await import('../components/RichEditor.vue')
@@ -131,6 +139,11 @@ async function send() {
   } finally {
     sending.value = false
   }
+}
+function focusReply() {
+  tapped.value = true
+  if (writing.value) document.querySelector<HTMLElement>('[contenteditable=true]')?.focus()
+  else startWriting()
 }
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send()
@@ -187,7 +200,6 @@ watch([() => !partial.value && thread.value.id, () => route.query.reply], reveal
 const editing = ref<{ title: string; body: string } | null>(null)
 const saving = ref(false)
 const showHistory = ref(false)
-const showAuthor = ref(false)
 const threadMenu = computed(() => [
   { label: __('Share'), icon: 'lucide-share-2', onClick: () => shareThread(thread.value) },
   !isAuthor(thread.value.authorId) && thread.value.notify !== 'Mute' && notifyItem('Follow', __('Follow replies'), __('Unfollow'), 'lucide-bell-plus'),
@@ -230,14 +242,12 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
 
 <template>
   <div class="flex h-full flex-col">
-    <PageHeaderMobile v-if="isMobile" :title="thread ? thread.title : __('Thread')">
+    <PageHeaderMobile v-if="isMobile" :title="__('Thread')">
       <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
-      <template v-if="visible" #suffix>
-        <Button variant="ghost" icon="lucide-info" :aria-label="__('Thread details')" :disabled="partial" @click="showInfo = true" />
-      </template>
     </PageHeaderMobile>
     <PageHeader v-else>
-      <Breadcrumbs class="max-w-lg" :items="[{ label: __('Feed'), route: { path: '/' } }, { label: thread ? thread.title : __('Thread') }]" />
+      <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: __('Thread') }]" />
+      <Button v-if="visible" class="ml-auto lg:hidden" variant="ghost" icon-left="lucide-users" :label="__('Thread details')" :disabled="partial" @click="showInfo = true" />
     </PageHeader>
 
     <div v-if="loading" data-testid="thread-loading-skeleton" class="min-h-0 flex-1 overflow-y-auto">
@@ -270,7 +280,8 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
     </div>
 
     <StatusPage v-else-if="!visible" v-bind="unavailable">
-      <Button :label="__('Back to feed')" route="/" class="mt-2" />
+      <Button v-if="failed" :label="__('Try again')" class="mt-2" @click="reload" />
+      <Button v-else :label="__('Back to feed')" route="/" class="mt-2" />
     </StatusPage>
 
     <div v-else class="flex min-h-0 flex-1">
@@ -280,32 +291,18 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             <TextInput v-if="editing" v-model="editing.title" size="lg" :aria-label="__('Topic')" />
             <h1 v-else class="text-2xl font-semibold text-ink-gray-9 md:text-3xl">{{ thread.title }}</h1>
             <div class="mt-4 flex min-h-7 items-center gap-2.5">
-              <Avatar :label="author.name" :image="author.image" size="md" />
-              <Tooltip v-if="!isMobile">
-                <template #content>{{ author.name }}<br v-if="author.title" />{{ author.title }}</template>
-                <span class="flex min-w-0 items-center gap-2.5 text-sm">
-                  <span class="truncate text-ink-gray-8">{{ author.name }}</span>
-                  <span class="min-w-0 flex-1 truncate text-ink-gray-6">{{ author.title }}</span>
-                </span>
-              </Tooltip>
-              <button v-else type="button" class="flex min-w-0 items-center gap-2.5 text-sm" @click="showAuthor = true">
-                <span class="truncate text-ink-gray-8">{{ author.name }}</span>
-                <span class="min-w-0 flex-1 truncate text-ink-gray-6">{{ author.title }}</span>
-              </button>
-              <BottomSheet v-if="showAuthor" v-model:open="showAuthor" :title="__('Posted by')">
-                <div class="flex items-center gap-3 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-                  <Avatar :label="author.name" :image="author.image" size="2xl" />
-                  <div class="min-w-0">
-                    <p class="text-base text-ink-gray-9">{{ author.name }}</p>
-                    <p v-if="author.title" class="text-sm text-ink-gray-6">{{ author.title }}</p>
-                  </div>
+              <Avatar :label="author.name" :image="author.image" size="xl" />
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-medium text-ink-gray-8">{{ author.name }}</p>
+                <div class="flex flex-wrap items-center gap-x-1 text-xs text-ink-gray-6">
+                  <span v-if="author.title">{{ author.title }} ·</span>
+                  <span>{{ when(thread.createdAt).fromNow() }}</span>
+                  <span v-if="thread.geo?.places?.length" class="flex items-center gap-1">· <AudienceChips :geo="thread.geo" /></span>
+                  <Tooltip v-if="thread.editedAt" :text="__('Edited {0}', when(thread.editedAt).format('DD MMM YYYY, h:mm A'))">
+                    <span>{{ __('(edited)') }}</span>
+                  </Tooltip>
                 </div>
-              </BottomSheet>
-              <span class="shrink-0 text-sm text-ink-gray-6">· {{ when(thread.createdAt).fromNow() }}</span>
-              <span v-if="thread.geo?.places?.length" class="flex shrink-0 items-center gap-1 text-sm text-ink-gray-6">· <AudienceChips :geo="thread.geo" /></span>
-              <Tooltip v-if="thread.editedAt" :text="__('Edited {0}', when(thread.editedAt).format('DD MMM YYYY, h:mm A'))">
-                <span class="text-sm text-ink-gray-6">{{ __('(edited)') }}</span>
-              </Tooltip>
+              </div>
               <Dropdown
                 v-if="!partial && threadMenu.length && !editing"
                 class="ml-auto shrink-0"
@@ -316,17 +313,10 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               <span v-else-if="partial && !editing" class="size-7 shrink-0" aria-hidden="true" />
             </div>
 
-            <div v-if="thread.needsAck" class="mt-6 flex md:mt-8 items-center gap-3 rounded-5 bg-surface-blue-2 px-4 py-3.5">
-              <span class="lucide-badge-check size-5 shrink-0 text-ink-blue-6" aria-hidden="true" />
-              <p class="flex-1 text-p-sm text-ink-gray-8">
-                {{ __('{0} asked everyone in the audience to acknowledge this thread.', author.name.split(' ')[0]) }}
-              </p>
-              <Button variant="solid" theme="gray" :label="__('Acknowledge')" :loading="acking" :disabled="partial" @click="ack" />
-            </div>
-            <p v-else-if="thread.ackRequired && thread.acks.includes(me.id)" class="mt-6 flex items-center gap-2 text-sm text-ink-gray-6 md:mt-8">
-              <span class="lucide-badge-check size-4 shrink-0 text-ink-green-6" aria-hidden="true" />You acknowledged this thread
-            </p>
-
+            <button v-if="isMobile && !partial" type="button" class="mt-1 -mb-3 flex min-h-11 items-center gap-1.5 text-sm text-ink-gray-7" @click="showInfo = true">
+              <span class="lucide-eye size-4" aria-hidden="true" />{{ __('Seen by {0} of {1}', thread.seenBy.length, reach) }}
+              <span class="lucide-chevron-right size-4" aria-hidden="true" />
+            </button>
             <div v-if="editing" class="mt-6 md:mt-8">
               <div class="rounded-4 border border-outline-gray-2 bg-surface-base">
                 <RichEditor v-model="editing.body" :people="people" content-class="rich min-h-[10rem] px-3 py-2 text-p-md text-ink-gray-8" />
@@ -338,9 +328,20 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             </div>
             <div v-else class="rich mt-6 text-p-md md:mt-8 text-ink-gray-8" v-html="withPreviews(thread.body)" />
             <Poll v-if="thread.poll" :thread="thread" class="mt-6 md:mt-8" />
-            <div class="mt-6 space-y-4 border-t border-outline-gray-1 pt-4 md:mt-10 md:space-y-6 md:pt-6">
+            <div v-if="thread.needsAck" class="mt-6 flex md:mt-8 items-center gap-3 rounded-5 bg-surface-blue-2 px-4 py-3.5">
+              <span class="lucide-badge-check size-5 shrink-0 text-ink-blue-6" aria-hidden="true" />
+              <p class="flex-1 text-p-sm text-ink-gray-8">
+                {{ __('{0} asked everyone in the audience to acknowledge this thread.', author.name.split(' ')[0]) }}
+              </p>
+              <Button variant="solid" theme="gray" :label="__('Acknowledge')" :loading="acking" :disabled="partial || !online" @click="ack" />
+            </div>
+            <p v-else-if="thread.ackRequired && thread.acks.includes(me.id)" class="mt-6 flex items-center gap-2 text-sm text-ink-gray-6 md:mt-8">
+              <span class="lucide-badge-check size-4 shrink-0 text-ink-green-6" aria-hidden="true" />{{ __('You acknowledged this') }}
+            </p>
+
+            <div class="mt-5 space-y-4 md:mt-8 md:space-y-6">
               <TagChips v-if="thread.tags.length" :tags="thread.tags" />
-              <div class="flex items-center gap-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><ReshareButton :thread="thread" /><SaveButton :thread="thread" class="ml-auto" /></div>
+              <fieldset :disabled="!online" class="-ml-2 flex flex-wrap items-center gap-x-2 gap-y-1 disabled:opacity-50"><Reactions :target="thread" doctype="CrecheConnect Thread" /><ReshareButton :thread="thread" /><Button v-if="thread.canReply && online" variant="ghost" size="sm" icon-left="lucide-message-square" :label="__('Reply')" @click="focusReply" /><Button variant="ghost" size="sm" icon-left="lucide-share-2" :label="__('Share')" @click="shareThread(thread)" /><SaveButton :thread="thread" class="ml-auto" /></fieldset>
               <div v-for="r in thread.reshareNotes" :key="r.user" class="flex gap-2.5">
                 <span class="lucide-repeat-2 mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
                 <p class="text-p-sm text-ink-gray-8">
@@ -350,7 +351,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               </div>
             </div>
 
-            <div class="mt-8 flex items-center gap-2 border-b md:mt-12 border-outline-gray-1 pb-3">
+            <div v-if="thread.replyCount" class="mt-8 flex items-center gap-2 border-b border-outline-gray-1 pb-3">
               <span class="text-lg-semibold text-ink-gray-8">
                 {{ thread.replyCount === 1 ? __('1 reply') : __('{0} replies', thread.replyCount) }}
               </span>
@@ -372,8 +373,8 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             >
               <Button v-if="thread.hasOlder" key="older" class="mx-2 mb-2" variant="ghost" :label="__('Load older replies')" :loading="loadingOlder" @click="loadOlder" />
               <div v-for="(m, i) in thread.replies" :key="m.id" class="space-y-1">
-                <div v-if="i === firstNew" id="new-replies" class="flex items-center gap-2 px-2 py-1 text-xs font-medium text-ink-red-4">
-                  <span class="h-px flex-1 bg-surface-red-4" aria-hidden="true" />{{ __('New') }}
+                <div v-if="i === firstNew" id="new-replies" class="flex items-center gap-2 px-2 py-1 text-xs font-medium text-ink-blue-6">
+                  <span class="h-px flex-1 bg-surface-blue-4" aria-hidden="true" />{{ __('New') }}
                 </div>
                 <MessageItem
                   :id="`reply-${m.id}`"
@@ -385,14 +386,17 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                   @delete="confirmDelete(thread, m)"
                 />
               </div>
-              <p v-if="!thread.replies.length" key="empty" class="px-2 py-8 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
+              <p v-if="!thread.replies.length" key="empty" class="mt-4 px-2 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
             </TransitionGroup>
           </div>
         </div>
 
         <div class="border-t border-outline-gray-1 bg-surface-base">
           <div class="mx-auto max-w-[770px] px-3 py-2 sm:px-6 sm:py-4">
-            <template v-if="thread.canReply">
+            <div v-if="!online && thread.canReply" class="flex items-center gap-2 rounded-4 bg-surface-gray-2 px-3 py-3 text-sm text-ink-gray-6">
+              <span class="lucide-wifi-off size-4 shrink-0" aria-hidden="true" />{{ __('You can reply once you are back online.') }}
+            </div>
+            <template v-else-if="thread.canReply">
               <div class="rounded-4 border border-outline-gray-2 bg-surface-base" @keydown="onKey">
                 <RichEditor
                   v-if="writing && !partial"

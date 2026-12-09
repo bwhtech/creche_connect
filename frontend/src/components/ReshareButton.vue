@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { Button, Dialog, Dropdown, Switch, Textarea, Tooltip, toast } from 'frappe-ui'
 import { __ } from '../lib/translate'
-import { errorText, namesOf, state, toggleReshare } from '../lib/store'
+import { errorText, isMobile, namesOf, reachOf, state, toggleReshare } from '../lib/store'
 import GeoPicker from './GeoPicker.vue'
 
 const props = defineProps<{ thread: any }>()
@@ -13,13 +13,14 @@ const note = ref('')
 const toTeam = ref(false)
 const geo = ref({ places: [], designations: [] })
 const count = computed(() => props.thread.reshares.length)
+const reach = computed(() => (geo.value.places.length ? reachOf({ geo: geo.value }) : 0))
 const mine = computed(() => props.thread.reshares.includes(state.me.id))
 const menu = computed(() =>
   mine.value
     ? [{ label: __('Undo reshare'), icon: 'lucide-undo-2', onClick: () => toggle() }]
     : [
-        { label: __('Reshare'), icon: 'lucide-repeat-2', onClick: () => toggle() },
-        { label: __('Reshare with your thoughts'), icon: 'lucide-pencil-line', onClick: () => (open.value = true) },
+        { label: __('Reshare now'), icon: 'lucide-repeat-2', onClick: () => toggle() },
+        { label: __('Add a note or more people…'), icon: 'lucide-pencil-line', onClick: () => (open.value = true) },
       ],
 )
 
@@ -61,24 +62,32 @@ async function toggle() {
   <Tooltip v-else-if="count" :text="__('Reshared by {0}', namesOf(thread.reshares))">
     <Button variant="ghost" size="sm" icon-left="lucide-repeat-2" disabled :aria-label="__('Reshared by {0}', namesOf(thread.reshares))">{{ count }}</Button>
   </Tooltip>
-  <Dialog v-if="open" v-model:open="open" :title="__('Reshare with your thoughts')">
+  <Dialog v-if="open" v-model:open="open" :title="__('Reshare')">
     <div class="-mx-4 max-h-[70dvh] space-y-4 overflow-y-auto overscroll-contain px-4 sm:-mx-6 sm:px-6">
+      <div class="rounded-4 bg-surface-gray-1 px-3 py-2.5">
+        <p class="truncate text-sm font-medium text-ink-gray-9">{{ thread.title }}</p>
+        <p class="mt-0.5 text-p-sm text-ink-gray-6">{{ __('Moves this thread back to the top of the feed. People in your area who can already see it will see your note.') }}</p>
+      </div>
       <Textarea
         v-model="note"
         class="[&_textarea]:resize-none"
         :rows="4"
         :maxlength="MAX_NOTE"
-        :placeholder="toTeam ? __('Add your thoughts (optional)…') : __('Add your thoughts…')"
+        :placeholder="__('Add your thoughts (optional)…')"
         :aria-label="__('Your thoughts')"
-        autofocus
+        :autofocus="!isMobile"
       />
       <div>
-        <Switch v-model="toTeam" :label="__('Share with my team')" :description="__('Pick places and cadres in your area')" />
+        <Switch v-model="toTeam" :label="__('Also send to a selected audience')" :description="__('Pick places and designations in your area')" />
         <GeoPicker v-if="toTeam" v-model="geo" class="mt-3" />
+        <p v-if="toTeam && geo.places.length" class="mt-2 text-p-sm" :class="reach ? 'text-ink-gray-7' : 'text-ink-red-4'" aria-live="polite">
+          {{ reach ? __('{0} people match this selection', reach) : __('No one matches this audience. Change the place or designation.') }}
+        </p>
       </div>
-      <div class="sticky bottom-0 flex justify-end gap-2 bg-surface-elevation-1 pt-2">
-        <Button :label="__('Cancel')" @click="open = false" />
-        <Button variant="solid" theme="gray" :label="__('Reshare')" :disabled="toTeam ? !geo.places.length : !note.trim()" :loading="busy" @click="toggle" />
+      <div class="sticky bottom-0 flex flex-wrap justify-end gap-2 bg-surface-elevation-1 pt-2">
+        <p v-if="toTeam && !geo.places.length" class="mr-auto self-center text-p-sm text-ink-gray-6 max-sm:basis-full">{{ __('Pick at least one place') }}</p>
+        <Button variant="ghost" :label="__('Cancel')" @click="open = false" />
+        <Button variant="solid" theme="gray" :label="__('Reshare')" :disabled="toTeam && !reach" :loading="busy" @click="toggle" />
       </div>
     </div>
   </Dialog>

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import { Button, PageHeader, TabButtons } from 'frappe-ui'
+import { Button, Dropdown, PageHeader, TabButtons } from 'frappe-ui'
 import FeedList from '../components/FeedList.vue'
 import TagFilter from '../components/TagFilter.vue'
 import { __ } from '../lib/translate'
 import FeedSidebar from '../components/FeedSidebar.vue'
+import StatusPage from '../components/StatusPage.vue'
 import { state, useMe, canStart, tagById, resync, loadThreads, loadCounts, isMobile } from '../lib/store'
 
 const me = useMe()
@@ -16,6 +17,12 @@ const loading = computed(() => !state.threadsLoaded)
 const filter = computed(() => route.query.filter as string | undefined)
 const tag = computed(() => tagById(route.query.tag as string))
 
+const failed = ref(false)
+function reload() {
+  failed.value = false
+  loadThreads().catch(() => (failed.value = !state.threadsLoaded))
+}
+
 watch(
   () => route.path === '/' && [filter.value, route.query.tag as string | undefined],
   (key) => {
@@ -25,7 +32,7 @@ watch(
     const filterChanged = f !== state.feed.filter
     state.feed = { filter: f, tag: t }
     state.threadsLoaded = false
-    loadThreads().catch(() => {})
+    reload()
     if (filterChanged) loadCounts().catch(() => {})
   },
   { immediate: true },
@@ -83,6 +90,8 @@ const filters = computed(() => [
   { label: __('Mentions'), value: 'mentions' },
   ...(canStart(me.value) ? [{ label: __('My posts'), value: 'mine' }] : []),
 ])
+const inMore = computed(() => ['mentions', 'mine'].includes(filter.value ?? ''))
+const moreFilters = computed(() => filters.value.slice(3).map((f) => ({ label: f.label, onClick: () => setFilter(f.value) })))
 const setFilter = (f: string) => router.push({ path: '/', query: { ...route.query, filter: f || undefined } })
 
 const title = computed(
@@ -94,7 +103,7 @@ const title = computed(
   <div class="flex h-full flex-col">
     <h1 v-if="isMobile" class="sr-only">{{ title }}</h1>
     <PageHeader v-else-if="active">
-      <h1 class="truncate text-2xl text-ink-gray-9">{{ title }}</h1>
+      <h1 class="truncate text-2xl font-semibold text-ink-gray-9">{{ title }}</h1>
       <Button v-if="canStart(me)" class="ml-auto max-md:hidden" variant="solid" theme="gray" icon-left="lucide-plus" :label="__('New thread')" route="/new" />
     </PageHeader>
 
@@ -117,10 +126,18 @@ const title = computed(
             <Button variant="ghost" icon="lucide-chevron-left" :aria-label="__('Back')" route="/you" />
             <span class="text-lg font-semibold text-ink-gray-9">{{ __('Saved') }}</span>
           </div>
-          <TabButtons v-else-if="isMobile" class="mb-3 w-full overflow-x-auto [scrollbar-width:none] [&>*]:flex-1" :model-value="filter ?? ''" :options="filters" @update:model-value="setFilter" />
+          <div v-else-if="isMobile" class="mb-3 flex items-center gap-2">
+            <TabButtons class="min-w-0 [&_[data-state=inactive]_*]:!text-ink-gray-7" :model-value="filter ?? ''" :options="filters.slice(0, 3)" @update:model-value="setFilter" />
+            <Dropdown :options="moreFilters" align="end">
+              <Button :variant="inMore ? 'subtle' : 'ghost'" :class="!inMore && '!text-ink-gray-6'" icon-right="lucide-chevron-down" :label="inMore ? title : __('More')" />
+            </Dropdown>
+          </div>
           <TagFilter v-if="(!isMobile || !filter || tag) && filter !== 'saved'" class="lg:hidden" />
           <div class="mt-4 md:mt-8 lg:mt-0">
-            <FeedList :rows="state.threads" :loading="loading" />
+            <StatusPage v-if="failed" class="py-10" icon="lucide-wifi-off" :title="__('Could not load threads')" :text="__('Check your connection and try again.')">
+              <Button :label="__('Try again')" class="mt-2" @click="reload" />
+            </StatusPage>
+            <FeedList v-else :rows="state.threads" :loading="loading" />
             <Button v-if="state.cursor" class="mt-4 w-full" :label="__('Load more')" :loading="loadingMore" @click="more" />
           </div>
         </div>

@@ -21,7 +21,7 @@ import Reactions from './Reactions.vue'
 import ReshareButton from './ReshareButton.vue'
 import SaveButton from './SaveButton.vue'
 import FileViewer from './FileViewer.vue'
-import { acknowledge, shareThread, userById, policyOf, when, withPreviews, fetchLatestReplies } from '../lib/store'
+import { acknowledge, online, shareThread, userById, policyOf, when, withPreviews, fetchLatestReplies } from '../lib/store'
 
 const props = defineProps<{ thread: any; first?: boolean }>()
 const router = useRouter()
@@ -74,34 +74,35 @@ function toggle() {
 
 <template>
   <div
-    class="cursor-pointer overflow-hidden rounded-5 border border-outline-gray-1 bg-surface-base transition-[box-shadow,border-color] hover:border-outline-gray-2 hover:shadow-sm"
+    class="cursor-pointer overflow-hidden rounded-5 border transition-[box-shadow,border-color] hover:shadow-sm"
+    :class="thread.unread ? 'border-outline-blue-1 bg-surface-blue-1 hover:border-outline-blue-2' : 'border-outline-gray-1 bg-surface-base hover:border-outline-gray-2'"
     @click="open"
   >
-    <div class="p-4 md:p-5">
+    <div class="px-4 pt-3.5 pb-2 md:px-5 md:pt-5 md:pb-3">
       <p v-if="thread.resharedBy" class="mb-1.5 flex items-center gap-1.5 text-xs text-ink-gray-6">
         <span class="lucide-repeat-2 size-3.5" aria-hidden="true" />{{ __('{0} reshared', userById(thread.resharedBy).name) }}
       </p>
       <div class="flex items-center gap-2.5">
-        <Avatar :label="userById(thread.authorId).name" :image="userById(thread.authorId).image" size="2xl" />
+        <Avatar :label="userById(thread.authorId).name" :image="userById(thread.authorId).image" size="xl" />
         <div class="min-w-0 flex-1">
-          <p class="truncate text-base font-medium text-ink-gray-9">{{ userById(thread.authorId).name }}</p>
-          <div class="flex items-center gap-1 text-xs text-ink-gray-5">
+          <p class="truncate text-sm font-medium text-ink-gray-8">{{ userById(thread.authorId).name }}</p>
+          <div class="flex items-center gap-1 text-xs text-ink-gray-6">
             <span v-if="userById(thread.authorId).designation" class="truncate">{{ __(userById(thread.authorId).designation) }} ·</span>
-            <span class="shrink-0">{{ when(thread.lastActivity).fromNow() }}</span>
+            <span class="shrink-0">{{ when(thread.createdAt).fromNow() }}</span>
             <template v-if="thread.geo?.places?.length">· <AudienceChips :geo="thread.geo" /></template>
           </div>
         </div>
       </div>
 
-      <div class="mt-3 flex items-center gap-2">
-        <RouterLink :to="to" class="text-lg max-md:line-clamp-2 md:truncate" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'text-ink-gray-8'">
-          {{ thread.title }}
+      <div class="relative mt-3">
+        <span v-if="thread.unread" class="absolute top-2.5 -left-3 size-2 rounded-full bg-surface-blue-7 md:-left-3.5" aria-hidden="true" />
+        <RouterLink :to="to" class="block text-lg max-md:line-clamp-2 md:truncate" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
+          <span v-if="thread.unread" class="sr-only">{{ __('Unread') }}: </span>{{ thread.title }}
         </RouterLink>
-        <span v-if="thread.unread" class="size-2 shrink-0 rounded-full bg-surface-blue-7" :aria-label="__('Unread')" />
       </div>
-      <div v-if="parts.text" ref="body" class="rich mt-1.5 line-clamp-5 text-p-sm text-ink-gray-7" v-html="parts.text" />
+      <div v-if="parts.text" ref="body" class="rich mt-1 line-clamp-5 text-p-sm text-ink-gray-7" v-html="parts.text" />
       <div v-if="parts.media" class="rich card-media" v-html="parts.media" />
-      <span v-if="clipped || parts.more" class="text-sm text-ink-blue-link">{{ __('Show more') }}</span>
+      <RouterLink v-if="clipped || parts.more" :to="to" class="text-sm text-ink-blue-link">{{ __('Show more') }}</RouterLink>
       <Poll v-if="thread.poll" :thread="thread" class="mt-3 cursor-auto" @click.stop />
 
       <div v-if="thread.policy !== 'everyone' || thread.tags.length" class="mt-4 flex flex-wrap items-center gap-2">
@@ -113,7 +114,7 @@ function toggle() {
       <div v-if="thread.needsAck" class="mt-3 flex items-center gap-3 rounded-4 bg-surface-blue-2 px-3 py-2.5">
         <span class="lucide-badge-check size-4 shrink-0 text-ink-blue-6" aria-hidden="true" />
         <p class="flex-1 text-p-sm text-ink-gray-8">{{ __('{0} asked you to acknowledge this.', userById(thread.authorId).name.split(' ')[0]) }}</p>
-        <Button variant="solid" theme="gray" size="sm" :label="__('Acknowledge')" :loading="acking" @click="ack" />
+        <Button variant="solid" theme="gray" size="sm" :label="__('Acknowledge')" :loading="acking" :disabled="!online" @click="ack" />
       </div>
       <Transition leave-active-class="transition-opacity duration-300" leave-to-class="opacity-0">
         <p v-if="justAcked" class="mt-3 flex items-center gap-1.5 text-sm text-ink-gray-6">
@@ -121,23 +122,25 @@ function toggle() {
         </p>
       </Transition>
     </div>
-    <div class="flex items-center gap-3 border-t border-outline-gray-1 bg-surface-gray-1 px-2.5 py-2 md:px-3.5">
+    <fieldset :disabled="!online" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 pb-2 disabled:opacity-50 md:px-3.5 md:pb-3">
       <Reactions :target="thread" doctype="CrecheConnect Thread" />
       <Button
+        v-if="thread.replyCount || thread.canReply"
+        class="!justify-start"
         variant="ghost"
         size="sm"
         icon-left="lucide-message-square"
+        :icon-right="thread.replyCount ? (expanded ? 'lucide-chevron-up' : 'lucide-chevron-down') : undefined"
         :class="expanded && '!bg-surface-gray-3'"
-        :aria-label="__('{0} replies', thread.replyCount)"
-        :aria-expanded="expanded"
-        @click="toggle"
+        :aria-expanded="thread.replyCount ? expanded : undefined"
+        @click="thread.replyCount ? toggle() : router.push({ path: to, query: { compose: '1' } })"
       >
-        {{ thread.replyCount }}
+        {{ !thread.replyCount ? __('Reply') : expanded ? __('Hide replies') : thread.replyCount === 1 ? __('Show 1 reply') : __('Show {0} replies', thread.replyCount) }}
       </Button>
       <ReshareButton :thread="thread" />
-      <Button variant="ghost" size="sm" icon="lucide-share-2" :aria-label="__('Share')" @click="shareThread(thread)" />
+      <Button variant="ghost" size="sm" icon-left="lucide-share-2" :label="__('Share')" @click="shareThread(thread)" />
       <SaveButton :thread="thread" class="ml-auto" />
-    </div>
+    </fieldset>
     <ReplyPreview v-if="expanded" :thread="thread" :replies="replies" @failed="(expanded = false), (repliesAt = -1)" />
     <FileViewer v-if="viewing" :file="viewing" @close="viewing = null" />
   </div>

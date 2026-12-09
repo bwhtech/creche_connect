@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Button, PageHeader, Skeleton, TabButtons, Tooltip, toast, useCall } from 'frappe-ui'
-import { useMe, tagById, colorOf, errorText, placeById } from '../lib/store'
+import { Button, FormControl, PageHeader, PageHeaderBackButton, Skeleton, TabButtons, Tooltip, toast, useCall } from 'frappe-ui'
+import { useMe, tagById, colorOf, errorText, placeById, isMobile } from '../lib/store'
 import StatusPage from '../components/StatusPage.vue'
 
 const AreaChart = defineAsyncComponent(() => import('frappe-ui/charts').then((charts) => charts.AreaChart))
@@ -48,13 +48,26 @@ const states = computed(() =>
 const kpis = computed(() => {
   const k = data.value.kpis
   const p = data.value.previous
-  const delta = (key: string) => (p[key] ? (k[key] - p[key]) / p[key] : null)
+  const delta = (key: string, count = false) => {
+    if (p[key] == null || (count && !p[key])) return null
+    const d = k[key] - p[key]
+    const text = !d
+      ? 'No change'
+      : !count
+        ? `${d > 0 ? '+' : ''}${Math.round(d * 100)} pts`
+        : p[key] < 20
+          ? `${Math.abs(d)} ${d > 0 ? 'more' : 'fewer'}`
+          : `${d > 0 ? '+' : ''}${Math.round((d / p[key]) * 100)}%`
+    return { sign: Math.sign(d), text }
+  }
   return [
-    { label: 'Threads started', value: nf.format(k.threads), delta: delta('threads') },
-    { label: 'People reached', value: nf.format(k.reached), delta: delta('reached') },
+    { label: 'Threads started', value: nf.format(k.threads), delta: delta('threads', true) },
+    { label: 'People reached', value: nf.format(k.reached), delta: delta('reached', true) },
     { label: 'Seen rate', value: pct(k.seenRate), delta: delta('seenRate') },
-    { label: 'Acknowledged', value: pct(k.ackRate), delta: delta('ackRate') },
-    { label: 'Reactions', value: nf.format(k.reactions), delta: delta('reactions') },
+    k.ackDue
+      ? { label: 'Acknowledged', value: pct(k.ackRate), delta: p.ackDue ? delta('ackRate') : null }
+      : { label: 'Acknowledged', value: '—', delta: null, note: 'No one was asked' },
+    { label: 'Reactions', value: nf.format(k.reactions), delta: delta('reactions', true) },
   ]
 })
 
@@ -68,10 +81,12 @@ const metricDef = computed(() => METRICS.find((m) => m.value === metric.value))
 // One hue, light to dark. Literal classes so Tailwind keeps them.
 const STEPS = ['bg-surface-blue-2', 'bg-surface-blue-3', 'bg-surface-blue-4', 'bg-surface-blue-5', 'bg-surface-blue-6']
 const extent = computed(() => {
-  const vals = states.value.map((s) => s[metric.value])
+  if (metric.value === 'seenRate') return [0, 1]
+  const vals = states.value.map((s) => s[metric.value]).filter(Boolean)
   return vals.length ? [Math.min(...vals), Math.max(...vals)] : [0, 0]
 })
 const stepFor = (v: number) => {
+  if (!v) return 'border border-outline-gray-3 bg-surface-gray-2'
   const [lo, hi] = extent.value
   const i = hi === lo ? 4 : Math.min(4, Math.floor(((v - lo) / (hi - lo)) * 5))
   return STEPS[i]
@@ -94,7 +109,8 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
 <template>
   <div class="flex h-full flex-col">
     <PageHeader>
-      <h1 class="text-2xl text-ink-gray-9">Insights</h1>
+      <PageHeaderBackButton v-if="isMobile" class="-ml-2" :fallback-route="{ path: '/you' }" />
+      <h1 class="text-2xl font-semibold text-ink-gray-9">Insights</h1>
       <div v-if="me.admin" class="ml-auto">
         <TabButtons v-model="range" :options="RANGES" />
       </div>
@@ -104,10 +120,14 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
       <Button label="Back to feed" route="/" class="mt-2" />
     </StatusPage>
 
+    <StatusPage v-else-if="!data && insights.error" icon="lucide-wifi-off" title="Could not load insights" text="Check your connection and try again.">
+      <Button label="Try again" class="mt-2" :loading="insights.loading" @click="insights.reload()" />
+    </StatusPage>
+
     <div v-else-if="!data" data-testid="insights-loading-skeleton" class="min-h-0 flex-1 overflow-y-auto">
       <div class="mx-auto max-w-6xl space-y-6 px-3 pt-6 pb-20 sm:px-6">
         <div class="grid grid-cols-2 divide-outline-gray-1 rounded-5 border border-outline-gray-1 sm:grid-cols-5 sm:divide-x">
-          <div v-for="i in 5" :key="i" class="space-y-2 px-5 py-4">
+          <div v-for="i in 5" :key="i" class="space-y-2 px-5 py-4 max-sm:last:col-span-2">
             <Skeleton class="h-3 w-24" />
             <Skeleton class="h-8 w-16" />
             <Skeleton class="h-3 w-20" />
@@ -137,15 +157,16 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
     <div v-else class="min-h-0 flex-1 overflow-y-auto">
       <div class="mx-auto max-w-6xl space-y-6 px-3 pt-6 pb-20 sm:px-6">
         <div class="grid grid-cols-2 divide-outline-gray-1 rounded-5 border border-outline-gray-1 sm:grid-cols-5 sm:divide-x">
-          <div v-for="k in kpis" :key="k.label" class="px-5 py-4">
+          <div v-for="k in kpis" :key="k.label" class="px-4 py-2.5 sm:px-5 sm:py-4 max-sm:last-of-type:col-span-2 max-sm:last-of-type:flex max-sm:last-of-type:flex-wrap max-sm:last-of-type:items-baseline max-sm:last-of-type:gap-x-3 max-sm:last-of-type:[&>*]:mt-0">
             <div class="text-sm text-ink-gray-6">{{ k.label }}</div>
             <div class="mt-1.5 text-3xl font-semibold text-ink-gray-9 tabular-nums">{{ k.value }}</div>
-            <div v-if="k.delta !== null" class="mt-1 flex items-center gap-1 text-xs tabular-nums" :class="k.delta >= 0 ? 'text-ink-green-5' : 'text-ink-red-5'">
-              <span :class="k.delta >= 0 ? 'lucide-trending-up' : 'lucide-trending-down'" class="size-3.5" aria-hidden="true" />
-              {{ k.delta >= 0 ? '+' : '' }}{{ Math.round(k.delta * 100) }}%
-              <span class="text-ink-gray-6">vs previous</span>
+            <div v-if="k.delta" class="mt-1 flex items-center gap-1 text-xs text-ink-gray-6 tabular-nums">
+              <span :class="!k.delta.sign ? 'lucide-minus' : k.delta.sign > 0 ? 'lucide-trending-up' : 'lucide-trending-down'" class="size-3.5" aria-hidden="true" />
+              {{ k.delta.text }}
             </div>
+            <div v-else-if="k.note" class="mt-1 text-xs text-ink-gray-6">{{ k.note }}</div>
           </div>
+          <p class="col-span-2 border-t border-outline-gray-1 px-4 py-3 text-xs sm:px-5 text-ink-gray-6 sm:col-span-5 sm:!border-l-0">Changes compare with the previous {{ range.replace('d', ' days') }}. Seen rate: people reached who opened the thread. Acknowledged: people asked to acknowledge who did.</p>
         </div>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -178,8 +199,17 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
                   </button>
                 </Tooltip>
                 <div
+                  v-else-if="placeById(code)"
+                  class="flex aspect-square flex-col items-center justify-center rounded-4 border border-outline-gray-3 bg-surface-gray-2 text-ink-gray-7"
+                  :style="{ gridColumnStart: col + 1, gridRowStart: row + 1 }"
+                  :title="`${name}: no reach in this period`"
+                >
+                  <span class="text-sm-semibold">{{ code }}</span>
+                  <span class="text-2xs">No reach</span>
+                </div>
+                <div
                   v-else
-                  class="flex aspect-square items-center justify-center rounded-4 bg-surface-gray-1 text-2xs text-ink-gray-5"
+                  class="flex aspect-square items-center justify-center rounded-4 border border-dashed border-outline-gray-2 text-2xs text-ink-gray-4"
                   :style="{ gridColumnStart: col + 1, gridRowStart: row + 1 }"
                   :title="`${name}: not in the programme`"
                 >
@@ -188,18 +218,20 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
               </template>
             </div>
 
-            <div class="mt-5 flex items-center gap-2 text-xs text-ink-gray-6">
-              <span class="tabular-nums">{{ legendStops[0] }}</span>
-              <div class="flex overflow-hidden rounded-full">
-                <span v-for="s in STEPS" :key="s" class="h-2 w-8" :class="s" />
-              </div>
-              <span class="tabular-nums">{{ legendStops[1] }}</span>
-              <span class="ml-4 flex items-center gap-1.5"><span class="size-3 rounded-1 bg-surface-gray-1" />Not in the programme</span>
+            <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-gray-6">
+              <span v-if="extent[1]" class="flex items-center gap-2">
+                <span class="tabular-nums">{{ metric === 'seenRate' ? 'Above 0%' : legendStops[0] }}</span>
+                <span class="flex overflow-hidden rounded-full"><span v-for="s in STEPS" :key="s" class="h-2 w-8" :class="s" /></span>
+                <span class="tabular-nums">{{ legendStops[1] }}</span>
+              </span>
+              <span class="flex items-center gap-1.5"><span class="size-3 rounded-1 border border-outline-gray-3 bg-surface-gray-2" />{{ metricDef.fmt(0) }} or no reach</span>
+              <span class="flex items-center gap-1.5"><span class="size-3 rounded-1 border border-dashed border-outline-gray-2" />Not in the programme</span>
             </div>
           </section>
 
-          <section v-if="sel" class="rounded-5 border border-outline-gray-1 p-5">
-            <h2 class="text-lg-semibold text-ink-gray-9">{{ stateName(selected) }}</h2>
+          <section v-if="sel" class="self-start rounded-5 border border-outline-gray-1 p-4 sm:p-5 max-lg:order-first">
+            <FormControl v-if="isMobile" label="State" type="select" :model-value="selected" :options="states.map((s) => ({ label: stateName(s.code), value: s.code }))" aria-label="State" @update:model-value="picked = $event" />
+            <h2 v-else class="text-lg-semibold text-ink-gray-9">{{ stateName(selected) }}</h2>
             <div class="mt-4 grid grid-cols-3 divide-x divide-outline-gray-1">
               <div class="pr-4">
                 <div class="text-xs text-ink-gray-6">Reached</div>
@@ -211,15 +243,17 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
               </div>
               <div class="pl-4">
                 <div class="text-xs text-ink-gray-6">Acknowledged</div>
-                <div class="mt-1 text-xl text-ink-gray-9 tabular-nums">{{ pct(sel.ackRate) }}</div>
+                <div class="mt-1 text-xl text-ink-gray-9 tabular-nums">{{ sel.ackDue ? pct(sel.ackRate) : '—' }}</div>
+                <div v-if="!sel.ackDue" class="text-xs leading-tight text-ink-gray-6">No one was asked</div>
               </div>
             </div>
 
             <div class="mt-6 text-sm text-ink-gray-6">People reached by district</div>
+            <div class="text-xs text-ink-gray-5">Bars compare with the largest district.</div>
             <div class="mt-3 space-y-3">
-              <div v-for="d in districts" :key="d.id" class="grid grid-cols-[6rem_minmax(0,1fr)_7.5rem] items-center gap-3">
+              <div v-for="d in districts" :key="d.id" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto]">
                 <span class="truncate text-sm text-ink-gray-8">{{ placeById(d.id)?.name ?? d.id }}</span>
-                <div class="h-2 rounded-full bg-surface-gray-2">
+                <div class="h-2 rounded-full bg-surface-gray-2 max-sm:order-last max-sm:col-span-2">
                   <div class="h-2 rounded-full bg-surface-blue-5" :style="{ width: `${(d.reach / maxDistrict) * 100}%` }" />
                 </div>
                 <span class="text-right text-xs text-ink-gray-6 tabular-nums">{{ nf.format(d.reach) }} · {{ pct(d.seenRate) }} seen</span>

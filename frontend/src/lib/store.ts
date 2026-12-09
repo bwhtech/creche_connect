@@ -1,6 +1,6 @@
 import { reactive, computed, ref, watch, type Ref } from 'vue'
 import { call, frappeRequest, dayjs, dayjsLocal, upload, toast } from 'frappe-ui'
-import { breakpointsTailwind, useBreakpoints, useDocumentVisibility, useStorage } from '@vueuse/core'
+import { breakpointsTailwind, useBreakpoints, useDocumentVisibility, useOnline, useStorage } from '@vueuse/core'
 import { disablePush, enablePush, pushBusy, pushOn, pushSupported } from './push'
 import { __ } from './translate'
 
@@ -53,6 +53,7 @@ export const get = (method: string, params = {}) =>
   frappeRequest({ url: method, method: 'GET', headers: state.ready ? { 'Cache-Control': 'no-cache' } : {}, signal: AbortSignal.timeout(30_000), params: Object.fromEntries(Object.entries(params).filter(([, v]) => v != null)) })
 
 export const isMobile = useBreakpoints(breakpointsTailwind).smaller('md')
+export const online = useOnline()
 
 export const state = reactive({
   ready: false,
@@ -206,18 +207,15 @@ const fetchFeed = latest(async (params) => {
 })
 export async function loadThreads(mode: 'reset' | 'more' | 'refresh' = 'reset') {
   if (mode === 'reset') state.cursor = null
-  try {
-    const page: any = await fetchFeed({
-      ...state.feed,
-      cursor: mode === 'more' ? state.cursor : null,
-      limit: mode === 'refresh' ? state.threads.length : null,
-    })
-    if (!page) return
-    state.threads = mode === 'more' ? [...state.threads, ...page.threads] : page.threads
-    state.cursor = page.cursor
-  } finally {
-    state.threadsLoaded = true
-  }
+  const page: any = await fetchFeed({
+    ...state.feed,
+    cursor: mode === 'more' ? state.cursor : null,
+    limit: mode === 'refresh' ? state.threads.length : null,
+  })
+  if (!page) return
+  state.threads = mode === 'more' ? [...state.threads, ...page.threads] : page.threads
+  state.cursor = page.cursor
+  state.threadsLoaded = true
 }
 
 const fetchCounts = latest((filter?: string) => get('creche_connect.api.get_counts', { filter }))
