@@ -284,13 +284,13 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               <Tooltip v-if="!isMobile">
                 <template #content>{{ author.name }}<br v-if="author.title" />{{ author.title }}</template>
                 <span class="flex min-w-0 items-center gap-2.5 text-sm">
-                  <span class="max-w-40 shrink-0 truncate text-ink-gray-8">{{ author.name }}</span>
-                  <span class="min-w-0 truncate text-ink-gray-6">{{ author.title }}</span>
+                  <span class="truncate text-ink-gray-8">{{ author.name }}</span>
+                  <span class="min-w-0 flex-1 truncate text-ink-gray-6">{{ author.title }}</span>
                 </span>
               </Tooltip>
               <button v-else type="button" class="flex min-w-0 items-center gap-2.5 text-sm" @click="showAuthor = true">
-                <span class="max-w-40 shrink-0 truncate text-ink-gray-8">{{ author.name }}</span>
-                <span class="min-w-0 truncate text-ink-gray-6">{{ author.title }}</span>
+                <span class="truncate text-ink-gray-8">{{ author.name }}</span>
+                <span class="min-w-0 flex-1 truncate text-ink-gray-6">{{ author.title }}</span>
               </button>
               <BottomSheet v-if="showAuthor" v-model:open="showAuthor" :title="__('Posted by')">
                 <div class="flex items-center gap-3 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
