@@ -45,10 +45,10 @@ const { resolvedColorScheme, toggleColorScheme } = useColorScheme()
 watchEffect(() => {
   const color = resolvedColorScheme.value === 'dark' ? '#0f0f0f' : '#ffffff'
   document.querySelectorAll('meta[name=theme-color]').forEach((m) => m.setAttribute('content', color))
+})
 // iOS only re-reads the status bar colour when a layer at the top appears or disappears
 const statusBarTint = refAutoReset(false, 500)
 watch(resolvedColorScheme, () => (statusBarTint.value = true))
-})
 const pickingAvatar = ref(false)
 const userMenu = computed(() => [
   { label: me.value.image ? __('Change photo') : __('Add photo'), icon: 'lucide-circle-user-round', onClick: () => (pickingAvatar.value = true) },
@@ -66,8 +66,8 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
 </script>
 
 <template>
-    <div v-if="isMobile && statusBarTint" class="pointer-events-none fixed inset-x-0 top-0 z-50 h-3 bg-surface-base bg-clip-text" />
   <div class="h-dvh w-full bg-surface-base text-ink-gray-9">
+    <div v-if="isMobile && statusBarTint" data-testid="status-bar-tint" class="pointer-events-none fixed inset-x-0 top-0 z-50 h-3 bg-surface-base bg-clip-text" />
     <StatusPage v-if="!state.ready && (!online || state.unreachable)" v-bind="offline">
       <Button :label="__('Try again')" class="mt-2" @click="reload" />
     </StatusPage>

@@ -56,3 +56,15 @@ test('a crowded phone card keeps its actions on one line and replies open in the
   await expect.poll(placeholder).toBe('none')
   await expect(page).toHaveURL(/\/c\/$/)
 })
+
+test('switching the theme briefly adds a strip that iOS reads the status bar colour from', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/c/you')
+  const strip = page.getByTestId('status-bar-tint')
+  const dark = page.getByText('Dark mode', { exact: true })
+  await expect(dark).toBeVisible()
+  await expect(strip).toHaveCount(0)
+  await dark.click()
+  await expect(strip).toHaveCount(1)
+  await expect(strip).toHaveCount(0)
+})
