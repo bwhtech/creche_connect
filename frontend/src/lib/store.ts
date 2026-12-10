@@ -74,6 +74,7 @@ export const state = reactive({
   feed: { filter: undefined as string | undefined, tag: undefined as string | undefined },
   counts: { total: 0, tags: {} as Record<string, number>, unread: 0, ack: 0 },
   activity: null as { thread: string } | null,
+  update: null as any,
   resyncAt: 0,
 })
 
@@ -243,7 +244,10 @@ export async function listenForActivity() {
     loadCounts()
   }
   const socket = io(`${host}/${site}`, { withCredentials: true })
-  socket.on('crecheconnect_poll', (payload) => (state.activity = payload))
+  socket.on('crecheconnect_update', (payload) => {
+    state.update = payload
+    applyUpdate(feedRow(payload.thread), payload)
+  })
   socket.io.on('reconnect', () => setTimeout(() => resync(false).catch(() => {}), Math.random() * 3000))
   socket.on('crecheconnect_activity', (payload) => {
     clearTimeout(threadTimer)
@@ -415,6 +419,16 @@ export async function toggleReaction(target, emoji: string, doctype: MessageDoct
     target.reactions = before
     throw e
   }
+}
+
+export function applyUpdate(t, { thread, reply, reactions, poll }) {
+  if (t?.id !== thread) return
+  const target = reply ? t.replies?.find((r) => r.id === reply) : t
+  if (target) target.reactions = reactions
+  if (!poll || !t.poll) return
+  const { options, ...totals } = poll
+  Object.assign(t.poll, totals)
+  t.poll.options.forEach((o, i) => Object.assign(o, options[i]))
 }
 
 function applyVote(poll, optionId: string) {

@@ -43,6 +43,7 @@ import {
   clearDraft,
   setNotify,
   withPreviews,
+  applyUpdate,
 } from '../lib/store'
 
 const RichEditor = defineAsyncComponent(() => import('../components/RichEditor.vue'))
@@ -108,6 +109,7 @@ watch(
   () => state.activity,
   (a) => a?.thread === props.id && load(),
 )
+watch(() => state.update, (u) => applyUpdate(thread.value, u))
 watch(() => state.resyncAt, () => load())
 
 const reply = replyDraft(() => props.id)

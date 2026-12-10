@@ -8,6 +8,7 @@ Audience-targeted threads for field programmes. The app opens at `/c` and can be
 - **Acknowledgments** to see who has confirmed a thread, with an Insights page for admins
 - **Feed** filters for unread, to acknowledge, mentions, own posts, saved threads and tags
 - **Resources**: files and links, optionally limited to some places and designations
+- **Live updates**: new replies, reactions and poll votes show without reloading
 - **Push notifications** for new threads, replies and mentions
 - **English and Hindi**, dark mode, and a saved copy of the app for slow or offline use
 

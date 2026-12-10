@@ -443,21 +443,54 @@ def thread_audience(name: str) -> set[str]:
 	return set().union(*(doc_audience(d) for d in (thread, *thread.reshares.values())))
 
 
-def notify_audience(thread: str, event: str = "crecheconnect_activity"):
+def notify_audience(thread: str):
 	frappe.enqueue(
 		"creche_connect.api.send_activity",
 		queue="short",
 		enqueue_after_commit=True,
 		thread=str(thread),
 		sender=frappe.session.user,
-		event=event,
 	)
 
 
-def send_activity(thread: str, sender: str, event: str = "crecheconnect_activity"):
+def send_activity(thread: str, sender: str):
 	owner = frappe.db.get_value("CrecheConnect Thread", thread, "owner")
 	for user in (thread_audience(thread) | {owner}) - {sender}:
-		frappe.publish_realtime(event, {"thread": thread}, user=user)
+		frappe.publish_realtime("crecheconnect_activity", {"thread": thread}, user=user)
+
+
+def live_key(thread: str, reply: str | None) -> bytes:
+	return frappe.cache.make_key(f"crecheconnect:live:{thread}:{reply or ''}")
+
+
+def notify_live(thread: str, reply: str | None = None):
+	def enqueue_once():
+		if frappe.cache.set(  # nosemgrep: frappe-semgrep-rules.rules.frappe-cache-breaks-multitenancy
+			live_key(thread, reply), 1, ex=60, nx=True
+		):
+			frappe.enqueue("creche_connect.api.send_live", queue="short", thread=thread, reply=reply)
+
+	frappe.db.after_commit.add(enqueue_once)
+
+
+def send_live(thread: str, reply: str | None = None):
+	frappe.cache.delete(live_key(thread, reply))
+	# Start a fresh snapshot, so changes that skipped the queue before the key was cleared are counted.
+	frappe.db.rollback()
+	owner = frappe.db.get_value("CrecheConnect Thread", thread, "owner")
+	totals = live_totals(thread, reply)
+	for user in thread_audience(thread) | {owner}:
+		frappe.publish_realtime("crecheconnect_update", totals, user=user)
+
+
+def live_totals(thread: str, reply: str | None = None) -> dict:
+	doctype, name = ("CrecheConnect Reply", reply) if reply else ("CrecheConnect Thread", thread)
+	totals = {"thread": thread, "reply": reply, "reactions": reactions_for(doctype, [name]).get(name, {})}
+	if not reply and (options := load_polls([thread]).get(thread)):
+		poll = serialize_poll(frappe.get_doc("CrecheConnect Thread", thread), options, frappe._dict())
+		totals["poll"] = {key: poll[key] for key in ("closed", "closesAt", "voterCount")}
+		totals["poll"]["options"] = [{"count": o["count"], "voters": o["voters"]} for o in poll["options"]]
+	return totals
 
 
 @frappe.whitelist(methods=["GET"])
@@ -857,7 +890,7 @@ def vote(thread: str, option: str):
 		frappe.get_doc({"doctype": "CrecheConnect Poll Vote", **key}).insert(
 			ignore_permissions=True, ignore_if_duplicate=True
 		)
-	notify_audience(thread, "crecheconnect_poll")
+	notify_live(thread)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -865,7 +898,7 @@ def close_poll(thread: str) -> dict:
 	get_open_poll(thread, get_me(), manage=True)
 	closes_at = now_datetime()
 	frappe.db.set_value("CrecheConnect Thread", thread, "poll_closes_at", closes_at)
-	notify_audience(thread, "crecheconnect_poll")
+	notify_live(thread)
 	return {"closesAt": closes_at}
 
 
@@ -896,6 +929,7 @@ def remind_poll(thread: str) -> int:
 
 
 @frappe.whitelist(methods=["POST"])
+@limit_posts
 def toggle_reaction(doctype: MessageDoctype, name: str, emoji: str):
 	if emoji not in EMOJIS:
 		frappe.throw(_("Unsupported reaction"))
@@ -913,6 +947,7 @@ def toggle_reaction(doctype: MessageDoctype, name: str, emoji: str):
 		frappe.get_doc({"doctype": "CrecheConnect Reaction", **mine, "emoji": emoji}).insert(
 			ignore_permissions=True
 		)
+	notify_live(str(thread), name if doctype == "CrecheConnect Reply" else None)
 
 
 @frappe.whitelist(methods=["POST"])

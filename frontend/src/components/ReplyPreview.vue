@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Avatar, Button, LoadingIndicator, toast } from 'frappe-ui'
 import MessageItem from './MessageItem.vue'
 import { __ } from '../lib/translate'
-import { audienceOf, confirmDelete, connectionError, errorText, addReply, isBlank, state, replyDraft, clearDraft } from '../lib/store'
+import { audienceOf, confirmDelete, connectionError, errorText, addReply, applyUpdate, isBlank, state, replyDraft, clearDraft } from '../lib/store'
 
 const RichEditor = defineAsyncComponent(() => import('./RichEditor.vue'))
 const props = defineProps<{ thread: any; replies: Promise<any> }>()
@@ -32,6 +32,7 @@ onMounted(async () => {
     toast.error(errorText(e, __('Could not load replies')))
   }
 })
+watch(() => state.update, (u) => applyUpdate(latest.value, u))
 const shown = computed(() => latest.value.replies.slice(-3))
 const hint = __('Write a reply…')
 const draft = replyDraft(() => props.thread.id)
