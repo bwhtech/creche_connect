@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { Button, Checkbox, TextInput } from 'frappe-ui'
 import { __ } from '../lib/translate'
-import { state, useMe, allowedPlaces, inPlace, rootPlace, peopleByPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS, toggleIn, colorOf, placeById, placeIcon } from '../lib/store'
+import { activeUsers, useMe, allowedPlaces, inPlace, rootPlace, peopleByPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS, toggleIn, colorOf, placeById, placeIcon } from '../lib/store'
 
 const draft = defineModel<{ places: string[]; designations: string[] }>({ required: true })
 
@@ -43,7 +43,7 @@ const togglePlace = (id: string) =>
     ? draft.value.places.filter((x) => x !== id)
     : [...draft.value.places.filter((x) => !inPlace(x, id)), id])
 
-const inSelected = computed(() => state.users.filter((u) => draft.value.places.some((p) => inPlace(u.place, p))))
+const inSelected = computed(() => activeUsers.value.filter((u) => draft.value.places.some((p) => inPlace(u.place, p))))
 const designations = computed(() =>
   draft.value.places.includes(rootPlace.value?.id)
     ? DESIGNATIONS.value

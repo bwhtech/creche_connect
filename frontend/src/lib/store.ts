@@ -93,10 +93,11 @@ export function chain(id: string) {
 }
 export const placePath = (id: string) => (id ? chain(id).map((p) => p.name).join(', ') : __('National'))
 
+export const activeUsers = computed(() => state.users.filter((u) => u.enabled))
 export const peopleByPlace = computed(() => {
   const counts = {}
-  for (const u of state.users) for (const p of chain(u.place)) counts[p.id] = (counts[p.id] ?? 0) + 1
-  if (rootPlace.value) counts[rootPlace.value.id] = state.users.length
+  for (const u of activeUsers.value) for (const p of chain(u.place)) counts[p.id] = (counts[p.id] ?? 0) + 1
+  if (rootPlace.value) counts[rootPlace.value.id] = activeUsers.value.length
   return counts
 })
 
@@ -112,6 +113,7 @@ const shapeUser = (m) => ({
   admin: !!m.is_admin,
   canPost: !!m.can_post,
   image: m.image ?? '',
+  enabled: m.enabled !== 0,
 })
 const userMap = computed(() => Object.fromEntries(state.users.map((u) => [u.id, u])))
 export const userById = (id: string) => userMap.value[id] ?? { id, name: id, designation: '', place: '', title: '' }
@@ -122,7 +124,7 @@ export const matchesGeo = (u, geo) =>
   !!geo?.places.length &&
   geo.places.some((p) => inPlace(u.place, p)) &&
   (!geo.designations.length || geo.designations.includes(u.designation))
-export const audienceOf = (geo, authorId?: string) => state.users.filter((u) => u.id === authorId || matchesGeo(u, geo))
+export const audienceOf = (geo, authorId?: string) => activeUsers.value.filter((u) => u.id === authorId || matchesGeo(u, geo))
 export const reachOf = (a) => audienceOf(a.geo).length
 const reachById = computed(() => Object.fromEntries(state.threads.map((t) => [t.id, reachOf(t)])))
 export const threadReach = (t) => reachById.value[t.id] ?? reachOf(t)
@@ -499,6 +501,7 @@ export async function saveUser(form) {
       place: placeFrom(form.state, form.district, form.block),
       can_post: form.canPost,
       is_new: !form.id,
+      enabled: form.enabled,
     }),
   )
   const i = state.users.findIndex((u) => u.id === user.id)

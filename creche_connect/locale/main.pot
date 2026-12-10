@@ -547,6 +547,10 @@ msgstr ""
 msgid "Directory"
 msgstr ""
 
+#: frontend/src/pages/Users.vue
+msgid "Disabled"
+msgstr ""
+
 #: frontend/src/components/MediaButtons.vue:77
 msgid "Discard"
 msgstr ""
@@ -1682,6 +1686,10 @@ msgstr ""
 #: creche_connect/api.py:354
 #, python-brace-format
 msgid "You can only post to {0} and places below it"
+msgstr ""
+
+#: creche_connect/api.py
+msgid "You can't disable yourself"
 msgstr ""
 
 #: creche_connect/api.py:725

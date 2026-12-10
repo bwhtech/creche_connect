@@ -545,6 +545,10 @@ msgstr ""
 msgid "Directory"
 msgstr "डायरेक्टरी"
 
+#: frontend/src/pages/Users.vue
+msgid "Disabled"
+msgstr "निष्क्रिय"
+
 #: frontend/src/components/MediaButtons.vue:77
 msgid "Discard"
 msgstr "हटाएँ"
@@ -1669,6 +1673,10 @@ msgstr "आप अभी CrecheConnect के सदस्य नहीं ह�
 #, python-brace-format
 msgid "You can only post to {0} and places below it"
 msgstr "आप सिर्फ़ {0} और उसके नीचे की जगहों पर पोस्ट कर सकते हैं"
+
+#: creche_connect/api.py
+msgid "You can't disable yourself"
+msgstr "आप खुद को निष्क्रिय नहीं कर सकते"
 
 #: creche_connect/api.py:725
 msgid "You can't reply to this thread"
