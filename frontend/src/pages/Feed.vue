@@ -149,10 +149,11 @@ const title = computed(
             <span class="text-lg font-semibold text-ink-gray-9">{{ __('Saved') }}</span>
           </div>
           <template v-else>
-            <div class="flex h-12 items-center justify-between">
+            <div class="relative flex h-12 items-center justify-center gap-2">
+              <img :src="'/assets/creche_connect/logo-small.png'" alt="" class="size-7 rounded-4" />
               <span class="text-2xl font-semibold text-ink-gray-9">Creche</span>
               <Dropdown :options="moreFilters" align="end">
-                <Button :variant="applied.length ? 'subtle' : 'ghost'" size="lg" class="-mr-2" icon="lucide-list-filter" :aria-label="__('More filters')" />
+                <Button :variant="applied.length ? 'subtle' : 'ghost'" size="lg" class="!absolute -right-2" icon="lucide-list-filter" :aria-label="__('More filters')" />
               </Dropdown>
             </div>
             <TabButtons fluid size="md" class="[&_[data-slot=tab-button]>span]:!h-9 [&_[data-slot=tab-button]]:!flex-auto [&_[data-state=inactive]_*]:!text-ink-gray-7" :model-value="filter ?? ''" :options="filters.slice(0, 3)" @update:model-value="setFilter" />
