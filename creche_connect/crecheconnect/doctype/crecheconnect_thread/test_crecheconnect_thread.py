@@ -221,6 +221,38 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		api.toggle_reaction("CrecheConnect Thread", name, "❤️")
 		self.assertEqual(api.get_thread(name)["reactions"], {})
 
+	def live_updates(self, thread: str, **kw) -> dict:
+		with patch("frappe.publish_realtime") as publish, patch.object(frappe.db, "rollback"):
+			api.send_live(thread, **kw)
+		return {call.kwargs["user"]: call.args[1] for call in publish.call_args_list}
+
+	def test_reactions_are_sent_live_to_the_audience(self):
+		name = self.post(self.lead, [self.district])
+		reply = api.add_reply(name, "<p>Hi</p>")["id"]
+		frappe.set_user(self.volunteer)
+		api.toggle_reaction("CrecheConnect Thread", name, "👍")
+		api.toggle_reaction("CrecheConnect Reply", reply, "🎉")
+		sent = self.live_updates(name)
+		self.assertLessEqual({self.lead, self.coordinator, self.volunteer}, set(sent))
+		self.assertNotIn(self.outsider, sent)
+		self.assertEqual(sent[self.lead]["reactions"], {"👍": [self.volunteer]})
+		sent = self.live_updates(name, reply=reply)
+		self.assertEqual(sent[self.lead]["reactions"], {"🎉": [self.volunteer]})
+
+	def test_a_burst_of_reactions_queues_one_live_update(self):
+		name = self.post(self.lead, [self.district])
+		frappe.db.after_commit.reset()
+		with patch("frappe.enqueue") as enqueue:
+			for emoji in ("👍", "🎉", "👏"):
+				api.toggle_reaction("CrecheConnect Thread", name, emoji)
+			frappe.db.after_commit.run()
+			self.assertEqual(enqueue.call_count, 1)
+			self.live_updates(name)
+			api.toggle_reaction("CrecheConnect Thread", name, "👍")
+			frappe.db.after_commit.run()
+			self.assertEqual(enqueue.call_count, 2)
+		frappe.cache.delete(api.live_key(name, None))
+
 	def test_acknowledgement_is_recorded_once(self):
 		name = self.post(self.lead, [self.state], ack_required=True)
 		frappe.set_user(self.volunteer)
@@ -563,6 +595,14 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertEqual(self.counts(poll)["Monday"], 1)
 		self.assertTrue(all(o["voters"] == [] for o in poll["options"]))
 		self.assertTrue(self.poll_of(self.volunteer, thread)["options"][0]["mine"])
+
+	def test_live_votes_never_name_voters_of_an_anonymous_poll(self):
+		for anonymous, voters in ((True, []), (False, [self.volunteer])):
+			thread = self.poll(poll_anonymous=anonymous)
+			self.vote(self.volunteer, thread, "Monday")
+			poll = self.live_updates(thread)[self.lead]["poll"]
+			self.assertEqual(poll["options"][0], {"count": 1, "voters": voters})
+			self.assertNotIn("voted", poll)
 
 	def test_only_the_audience_can_vote_on_real_options(self):
 		thread, other = self.poll(), self.poll()
