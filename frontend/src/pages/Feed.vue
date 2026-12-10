@@ -7,7 +7,7 @@ import TagFilter from '../components/TagFilter.vue'
 import { __ } from '../lib/translate'
 import FeedSidebar from '../components/FeedSidebar.vue'
 import StatusPage from '../components/StatusPage.vue'
-import { state, useMe, canStart, tagById, connectionError, reloadIfUpdated, resync, loadThreads, loadCounts, isMobile } from '../lib/store'
+import { state, useMe, canStart, tagById, connectionError, reloadIfUpdated, resync, loadThreads, loadCounts, isMobile, barsHidden } from '../lib/store'
 
 const me = useMe()
 const route = useRoute()
@@ -48,7 +48,18 @@ onActivated(() => {
   active.value = true
   if (scroller.value) scroller.value.scrollTop = scrollTop
 })
-onDeactivated(() => (active.value = false))
+onDeactivated(() => {
+  active.value = false
+  barsHidden.value = false
+})
+
+let lastTop = 0
+function toggleBars(e: Event) {
+  const top = Math.max((e.currentTarget as HTMLElement).scrollTop, 0)
+  if (top && Math.abs(top - lastTop) < 10) return
+  barsHidden.value = top > lastTop && top > 100
+  lastTop = top
+}
 
 const loadingMore = ref(false)
 async function more() {
@@ -118,7 +129,7 @@ const title = computed(
     </PageHeader>
 
     <div class="flex min-h-0 flex-1">
-      <div ref="scroller" class="min-w-0 flex-1 overflow-y-auto" @touchstart.passive="pullStart" @touchmove.passive="pullMove" @touchend="pullEnd" @touchcancel="pullEnd">
+      <div ref="scroller" class="min-w-0 flex-1 overflow-y-auto" @touchstart.passive="pullStart" @touchmove.passive="pullMove" @touchend="pullEnd" @touchcancel="pullEnd" @scroll.passive="toggleBars">
         <div
           v-if="isMobile"
           class="flex items-end justify-center gap-2 overflow-hidden text-sm text-ink-gray-6"
@@ -132,24 +143,27 @@ const title = computed(
           />
           <span class="mb-3 leading-5">{{ refreshing ? __('Refreshing') : pull >= 60 ? __('Release to refresh') : __('Pull to refresh') }}</span>
         </div>
-        <div class="mx-auto max-w-[860px] px-3 pt-4 pb-20 sm:px-6 md:pt-8 lg:max-w-[680px]">
-          <div v-if="isMobile && filter === 'saved'" class="mb-3 flex items-center gap-1">
+        <div v-if="isMobile" data-testid="feed-top-bar" class="sticky top-0 z-10 bg-surface-base px-3 pb-2 transition-transform duration-200 motion-reduce:transition-none sm:px-6" :class="barsHidden && '-translate-y-full'">
+          <div v-if="filter === 'saved'" class="flex h-12 items-center gap-1">
             <Button variant="ghost" icon="lucide-chevron-left" :aria-label="__('Back')" route="/you" />
             <span class="text-lg font-semibold text-ink-gray-9">{{ __('Saved') }}</span>
           </div>
-          <template v-else-if="isMobile">
-            <div class="flex items-center gap-2">
-              <TabButtons fluid class="min-w-0 flex-1 [&_[data-slot=tab-button]]:!flex-auto [&_[data-state=inactive]_*]:!text-ink-gray-7" :model-value="filter ?? ''" :options="filters.slice(0, 3)" @update:model-value="setFilter" />
+          <template v-else>
+            <div class="flex h-12 items-center justify-between">
+              <span class="text-2xl font-semibold text-ink-gray-9">Creche</span>
               <Dropdown :options="moreFilters" align="end">
-                <Button :variant="applied.length ? 'subtle' : 'ghost'" icon="lucide-list-filter" :aria-label="__('More filters')" />
+                <Button :variant="applied.length ? 'subtle' : 'ghost'" size="lg" class="-mr-2" icon="lucide-list-filter" :aria-label="__('More filters')" />
               </Dropdown>
             </div>
+            <TabButtons fluid size="md" class="[&_[data-slot=tab-button]>span]:!h-9 [&_[data-slot=tab-button]]:!flex-auto [&_[data-state=inactive]_*]:!text-ink-gray-7" :model-value="filter ?? ''" :options="filters.slice(0, 3)" @update:model-value="setFilter" />
             <div v-if="applied.length" class="mt-3 flex flex-wrap gap-2">
               <Button v-for="f in applied" :key="f.label" size="sm" icon-right="lucide-x" :aria-label="__('Remove filter {0}', f.label)" @click="f.clear">{{ f.label }}</Button>
             </div>
           </template>
+        </div>
+        <div class="mx-auto max-w-[860px] px-3 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 md:pt-8 lg:max-w-[680px]">
           <TagFilter v-if="!isMobile && filter !== 'saved'" class="lg:hidden" />
-          <div class="mt-4 md:mt-8 lg:mt-0">
+          <div class="mt-2 md:mt-8 lg:mt-0">
             <StatusPage v-if="failed" class="py-10" icon="lucide-wifi-off" :title="__('Could not load threads')" :text="__('Check your connection and try again.')">
               <Button :label="__('Try again')" class="mt-2" @click="reload" />
             </StatusPage>
