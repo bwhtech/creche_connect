@@ -7,6 +7,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from creche_connect import api
+from creche_connect.insights import compute_insights, get_insights
 from creche_connect.search import CrecheConnectSearch, search
 
 EXTRA_TEST_RECORD_DEPENDENCIES = []
@@ -493,6 +494,62 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		api.save_member(self.outsider, "Out Sider", "Test volunteer", self.other_state)
 		self.assertEqual(frappe.db.get_value("User", self.outsider, "full_name"), "Out Sider")
 		api.save_member(self.outsider, "outsider", "Test volunteer", self.other_state)
+
+	def set_enabled(self, user: str, enabled: bool):
+		m = api.get_member(user)
+		api.save_member(user, m.full_name, m.designation, m.place, m.can_post, enabled=enabled)
+
+	def disable(self, user: str):
+		self.addCleanup(self.set_enabled, user, True)
+		self.set_enabled(user, False)
+
+	def test_disabled_member_stops_counting_until_enabled_again(self):
+		name = self.post(self.lead, [self.district], ack_required=True, poll_options=["a", "b"])
+		option = api.get_thread(name)["poll"]["options"][0]["id"]
+		frappe.set_user(self.coordinator)
+		api.mark_read(name)
+		api.acknowledge(name)
+		api.vote(name, option)
+
+		def counted():
+			frappe.set_user(self.lead)
+			thread = api.get_thread(name)
+			members = {m.user: m.enabled for m in api.get_boot()["members"]}
+			frappe.set_user("Administrator")
+			compute_insights.clear_cache()
+			reached = get_insights("7d")["kpis"]["reached"]
+			in_audience = self.coordinator in api.thread_audience(name)
+			people = thread["acks"], thread["seenBy"], thread["poll"]["options"][0]["voters"]
+			return in_audience, people, members[self.coordinator], reached
+
+		before = counted()
+		self.assertEqual(before[:3], (True, ([self.coordinator],) * 3, 1))
+		frappe.set_user("Administrator")
+		self.disable(self.coordinator)
+		self.assertEqual(counted(), (False, ([], [], []), 0, before[3] - 1))
+		self.set_enabled(self.coordinator, True)
+		self.assertEqual(counted(), before)
+
+	def test_saving_without_enabled_keeps_a_member_disabled(self):
+		self.disable(self.outsider)
+		api.save_member(self.outsider, "outsider", "Test volunteer", self.other_state)
+		self.assertFalse(api.get_member(self.outsider).enabled)
+
+	def test_who_can_disable_a_member(self):
+		frappe.set_user(self.lead)
+		self.assertRaises(frappe.PermissionError, self.set_enabled, self.outsider, False)
+		frappe.set_user("Administrator")
+		for user, role in ((self.lead, "CrecheConnect Admin"), (self.coordinator, "System Manager")):
+			frappe.get_doc("User", user).add_roles(role)
+			self.addCleanup(lambda u=user, r=role: frappe.get_doc("User", u).remove_roles(r))
+		frappe.set_user(self.lead)
+		self.assertRaises(frappe.PermissionError, self.set_enabled, self.lead, False)
+		self.assertRaises(frappe.PermissionError, self.set_enabled, self.coordinator, False)
+		self.set_enabled(self.outsider, False)
+		self.assertFalse(api.get_member(self.outsider).enabled)
+		frappe.set_user(self.coordinator)
+		self.set_enabled(self.outsider, True)
+		self.assertTrue(api.get_member(self.outsider).enabled)
 
 	def test_edits_are_marked(self):
 		name = self.post(self.lead, [self.state])

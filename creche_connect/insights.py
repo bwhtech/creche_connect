@@ -5,7 +5,7 @@ import frappe
 from frappe.utils import add_days, get_first_day_of_week, getdate, now_datetime
 from frappe.utils.caching import redis_cache
 
-from creche_connect.api import ADMIN_ROLES, MEMBER_FIELDS, load_threads, matches
+from creche_connect.api import ACTIVE_USER, ADMIN_ROLES, MEMBER_FIELDS, load_threads, matches
 
 PERIODS = {"7d": (7, "day"), "30d": (30, "day"), "90d": (91, "week")}
 
@@ -110,7 +110,7 @@ def compute_insights(period: str) -> dict:
 	days, step = PERIODS[period]
 	end = now_datetime()
 	start = add_days(end, -days)
-	members = frappe.get_all("CrecheConnect Member", fields=MEMBER_FIELDS)
+	members = frappe.get_all("CrecheConnect Member", filters=ACTIVE_USER, fields=MEMBER_FIELDS)
 	current = window_stats(start, end, members)
 
 	districts = defaultdict(list)

@@ -31,7 +31,16 @@ ADMIN_ROLES = {"System Manager", "CrecheConnect Admin"}
 EMOJIS = ["👍", "❤️", "🙏", "🎉", "👏", "😮"]
 TAG_COLORS = ["blue", "green", "violet", "red"]
 limit_posts = rate_limit(limit=30, seconds=60, ip_based=False, user_based=True)
-MEMBER_FIELDS = ["user", "full_name", "designation", "place", "can_post", "user.user_image as image"]
+MEMBER_FIELDS = [
+	"user",
+	"full_name",
+	"designation",
+	"place",
+	"can_post",
+	"user.user_image as image",
+	"user.enabled as enabled",
+]
+ACTIVE_USER = {"user.enabled": 1}
 THREAD_FIELDS = [
 	"name",
 	"title",
@@ -163,7 +172,7 @@ def load_polls(names: list) -> dict:
 	votes = group_by(
 		frappe.get_all(
 			"CrecheConnect Poll Vote",
-			filters={"thread": ["in", names]},
+			filters={"thread": ["in", names], **ACTIVE_USER},
 			fields=["option", "user"],
 			order_by="creation asc",
 		),
@@ -277,7 +286,7 @@ def serialize(threads, me, with_acks: bool = True) -> list:
 	acks = group_by(
 		frappe.get_all(
 			"CrecheConnect Acknowledgement",
-			filters={"thread": ["in", names], **({} if with_acks else {"user": me.user})},
+			filters={"thread": ["in", names], **(ACTIVE_USER if with_acks else {"user": me.user})},
 			fields=["thread", "user"],
 		),
 		"thread",
@@ -427,7 +436,7 @@ def touch_visit(thread: str, user: str):
 
 
 def audience_users(places: list, designations: list) -> list[str]:
-	filters = {"designation": ["in", designations]} if designations else {}
+	filters = {**ACTIVE_USER, **({"designation": ["in", designations]} if designations else {})}
 	if set(places) & root_places():
 		return frappe.get_all("CrecheConnect Member", filters=filters, pluck="user")
 	or_filters = [f for p in places for f in (["place", "=", p], ["place", "like", f"{p}-%"])]
@@ -690,7 +699,9 @@ def get_thread(name: str) -> dict:
 	doc = get_visible_thread(name, me)
 	thread = serialize([doc], me)[0]
 	thread["seenBy"] = frappe.get_all(
-		"CrecheConnect Thread Visit", filters={"thread": name, "user": ["!=", doc.owner]}, pluck="user"
+		"CrecheConnect Thread Visit",
+		filters={"thread": name, "user": ["!=", doc.owner], **ACTIVE_USER},
+		pluck="user",
 	)
 	thread.update(load_replies(name))
 	return thread
@@ -1022,6 +1033,13 @@ def set_language(language: str):
 	frappe.db.set_value("User", frappe.session.user, "language", language)
 
 
+def check_can_set_enabled(user: str):
+	if user == frappe.session.user:
+		frappe.throw(_("You can't disable yourself"), frappe.PermissionError)
+	if "System Manager" in frappe.get_roles(user):
+		frappe.only_for("System Manager")
+
+
 @frappe.whitelist(methods=["POST"])
 def save_member(
 	email: str,
@@ -1030,28 +1048,31 @@ def save_member(
 	place: str | None = None,
 	can_post: bool = False,
 	is_new: bool = False,
+	enabled: bool | None = None,
 ) -> dict:
 	frappe.only_for(list(ADMIN_ROLES))
 	exists = frappe.db.exists("CrecheConnect Member", email)
 	if is_new and exists:
 		frappe.throw(_("{0} is already a member").format(frappe.bold(email)), frappe.DuplicateEntryError)
 	first_name, _sep, last_name = full_name.strip().partition(" ")
-	current_name = frappe.db.get_value("User", email, ["first_name", "last_name"])
-	if not current_name:
+	values = {"first_name": first_name, "last_name": last_name}
+	if enabled is not None:
+		values["enabled"] = cint(enabled)
+	current = frappe.db.get_value("User", email, list(values), as_dict=True)
+	if not current:
 		frappe.get_doc(
 			{
 				"doctype": "User",
 				"email": email,
-				"first_name": first_name,
-				"last_name": last_name,
+				**values,
 				"user_type": "Website User",
 				"send_welcome_email": 0,
 			}
 		).insert(ignore_permissions=True)
-	elif tuple(v or "" for v in current_name) != (first_name, last_name):
-		user = frappe.get_doc("User", email)
-		user.update({"first_name": first_name, "last_name": last_name})
-		user.save(ignore_permissions=True)
+	elif changed := {f: v for f, v in values.items() if (current[f] or "") != (v or "")}:
+		if "enabled" in changed:
+			check_can_set_enabled(email)
+		frappe.get_doc("User", email).update(changed).save(ignore_permissions=True)
 	member = (
 		frappe.get_doc("CrecheConnect Member", email)
 		if exists

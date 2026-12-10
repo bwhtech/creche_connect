@@ -44,6 +44,7 @@ function edit(u) {
     district: d ?? '',
     block: b ?? '',
     canPost: u.canPost,
+    enabled: u.enabled,
   }
   open.value = true
 }
@@ -128,6 +129,7 @@ async function save() {
                     <div class="flex min-w-0 items-center gap-1.5">
                       <span class="truncate text-base font-medium text-ink-gray-9">{{ item.name }}</span>
                       <Badge v-if="item.admin" :label="__('Admin')" theme="blue" variant="subtle" size="sm" />
+                      <Badge v-if="!item.enabled" :label="__('Disabled')" theme="red" variant="subtle" size="sm" />
                     </div>
                     <div class="truncate text-xs text-ink-gray-6">{{ __(item.designation) }}</div>
                     <div class="flex min-w-0 gap-1 text-xs text-ink-gray-6 md:hidden"><span class="truncate">{{ item.where }}</span><span v-if="item.canPost && !item.admin" class="shrink-0 font-medium text-ink-green-7">· {{ __('Can start threads') }}</span></div>
@@ -183,6 +185,13 @@ async function save() {
           v-model="form.canPost"
           label="Can start threads"
           :description="`They can post to people in ${formPlace ? placePath(formPlace) : 'all of India'} and below.`"
+        />
+        <Switch
+          v-if="form.id"
+          v-model="form.enabled"
+          label="Active"
+          :disabled="form.id === me.id"
+          description="Turn off to log them out and block login. Their posts stay."
         />
 
         <div class="sticky bottom-0 flex justify-end gap-2 bg-surface-elevation-1 pt-1">
