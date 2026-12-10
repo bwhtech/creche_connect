@@ -12,6 +12,23 @@ test('the mobile feed opens with filters and no fixed title bar', async ({ page 
   await expect(page.getByRole('banner')).toHaveCount(0, { timeout: 1000 })
 })
 
+test('the phone bars hide when scrolling down and return when scrolling up', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 })
+  await page.goto('/c/')
+  const top = page.getByTestId('feed-top-bar')
+  const nav = page.locator('[data-slot=mobile-nav]')
+  await expect(page.locator('fieldset').first()).toBeVisible()
+
+  await page.mouse.move(200, 300)
+  await page.mouse.wheel(0, 400)
+  await expect(top).not.toBeInViewport()
+  await expect(nav).not.toBeInViewport()
+
+  await page.mouse.wheel(0, -100)
+  await expect(top).toBeInViewport({ ratio: 1 })
+  await expect(nav).toBeInViewport({ ratio: 1 })
+})
+
 test('the phone feed applies and removes a filter from the menu', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await page.goto('/c/')

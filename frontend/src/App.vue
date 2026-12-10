@@ -6,7 +6,7 @@ import { DesktopShell, MobileShell, MobileNav, MobileNavItem, Badge, Sidebar, Si
 import StatusPage from './components/StatusPage.vue'
 import AvatarPicker from './components/AvatarPicker.vue'
 import { __, lang } from './lib/translate'
-import { state, loadBoot, loadCounts, listenForActivity, useMe, canStart, RESOURCE_KINDS, logout, isMobile, online, togglePush, changeLanguage } from './lib/store'
+import { state, loadBoot, loadCounts, listenForActivity, useMe, canStart, RESOURCE_KINDS, logout, isMobile, online, togglePush, changeLanguage, barsHidden } from './lib/store'
 import { pushBusy, pushOffered, pushOn } from './lib/push'
 
 const me = useMe()
@@ -110,7 +110,7 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
         </RouterView>
       </div>
       <template v-if="showTabs" #nav>
-        <MobileNav>
+        <MobileNav :class="route.path === '/' && ['absolute inset-x-0 bottom-0 z-10 transition-transform duration-200 motion-reduce:transition-none', barsHidden && 'translate-y-full']">
           <MobileNavItem :label="__('Feed')" route="/" :active="route.path === '/' && !savedView" @click="savedView && router.push('/')">
             <template #default="{ active }">
               <span class="relative">

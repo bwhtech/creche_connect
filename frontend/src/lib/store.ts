@@ -53,6 +53,7 @@ export const get = (method: string, params = {}) =>
   frappeRequest({ url: method, method: 'GET', headers: state.ready ? { 'Cache-Control': 'no-cache' } : {}, signal: AbortSignal.timeout(30_000), params: Object.fromEntries(Object.entries(params).filter(([, v]) => v != null)) })
 
 export const isMobile = useBreakpoints(breakpointsTailwind).smaller('md')
+export const barsHidden = ref(false)
 export const online = useOnline()
 
 export const state = reactive({
