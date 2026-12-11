@@ -62,19 +62,6 @@ const designationCounts = computed(() => {
       <p class="text-base-semibold text-ink-gray-8">{{ __('1. Where') }} <span class="text-ink-red-4" aria-hidden="true">*</span></p>
       <p class="mt-1 text-p-sm text-ink-gray-6">{{ __('Tick a place to include everyone there. Tap its district or block count to pick smaller areas.') }}</p>
 
-      <div v-if="draft.places.length" class="mt-3 flex flex-wrap gap-1.5">
-        <Button
-          v-for="id in draft.places"
-          :key="id"
-          size="sm"
-          variant="subtle"
-          icon-left="lucide-map-pin"
-          icon-right="lucide-x"
-          :label="`${placeById(id).name} · ${__(placeById(id).kind)}`"
-          @click="togglePlace(id)"
-        />
-      </div>
-
       <div class="mt-3 rounded-5 border border-outline-gray-1">
         <div class="border-b border-outline-gray-1 p-2">
           <TextInput v-model="query" :placeholder="__('Search places…')" :aria-label="__('Search places')">
@@ -122,6 +109,19 @@ const designationCounts = computed(() => {
           </div>
           <p v-if="!results.length" class="px-4 py-6 text-center text-sm text-ink-gray-6">{{ __('No place matches “{0}”', query) }}</p>
         </div>
+      </div>
+
+      <div v-if="draft.places.length" class="mt-3 flex flex-wrap gap-1.5">
+        <Button
+          v-for="id in draft.places"
+          :key="id"
+          size="sm"
+          variant="subtle"
+          icon-left="lucide-map-pin"
+          icon-right="lucide-x"
+          :label="`${placeById(id).name} · ${__(placeById(id).kind)}`"
+          @click="togglePlace(id)"
+        />
       </div>
     </div>
 

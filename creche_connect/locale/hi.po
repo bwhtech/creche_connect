@@ -2074,3 +2074,15 @@ msgstr "चुने हुए लोगों को भी भेजें"
 #: frontend/src/components/GeoPicker.vue
 msgid "Optional. Everyone there is included unless you pick specific designations."
 msgstr "वैकल्पिक। जब तक आप कोई पद नहीं चुनते, वहाँ के सभी लोग शामिल हैं।"
+
+#: frontend/src/pages/Compose.vue
+msgid "Done"
+msgstr "हो गया"
+
+#: frontend/src/pages/Compose.vue
+msgid "Everyone can reply"
+msgstr "सभी जवाब दे सकते हैं"
+
+#: frontend/src/pages/Compose.vue
+msgid "Replies off"
+msgstr "जवाब बंद"

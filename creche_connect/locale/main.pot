@@ -1928,3 +1928,15 @@ msgstr ""
 #: frontend/src/lib/store.ts
 msgid "Could not load. Check your connection and try again."
 msgstr ""
+
+#: frontend/src/pages/Compose.vue
+msgid "Done"
+msgstr ""
+
+#: frontend/src/pages/Compose.vue
+msgid "Everyone can reply"
+msgstr ""
+
+#: frontend/src/pages/Compose.vue
+msgid "Replies off"
+msgstr ""
