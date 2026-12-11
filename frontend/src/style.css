@@ -64,6 +64,10 @@
 }
 
 @layer components {
+	.truncate.leading-tighter:not([class*='mt-']) {
+		padding-block: 0.25em;
+		margin-block: -0.25em;
+	}
 	.rich {
 		contain: paint;
 	}
