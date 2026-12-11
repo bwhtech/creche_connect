@@ -131,3 +131,17 @@
 		@apply text-ink-blue-6;
 	}
 }
+
+@media (max-width: 767px) {
+	.thread-card:active:not(:has(:is(button, input, audio, video, img, .cursor-auto):active)) {
+		background-color: var(--surface-gray-2);
+		transition: background-color 100ms 60ms;
+	}
+	.card-actions .text-ink-gray-8 {
+		color: var(--ink-gray-6);
+	}
+	.card-actions .text-ink-gray-8:not([class*='green']) [class*='lucide-'],
+	.card-actions svg.text-ink-gray-7 {
+		color: var(--ink-gray-5);
+	}
+}

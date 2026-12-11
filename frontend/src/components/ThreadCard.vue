@@ -80,7 +80,7 @@ function toggle() {
 
 <template>
   <div
-    class="cursor-pointer overflow-hidden rounded-5 border transition-[box-shadow,border-color] hover:shadow-sm"
+    class="thread-card cursor-pointer overflow-hidden border-b transition-[box-shadow,border-color] md:rounded-5 md:border md:hover:shadow-sm"
     :class="thread.unread ? 'border-outline-blue-1 bg-surface-blue-1 hover:border-outline-blue-2' : 'border-outline-gray-1 bg-surface-base hover:border-outline-gray-2'"
     @click="open"
   >
@@ -125,7 +125,7 @@ function toggle() {
         </p>
       </Transition>
     </div>
-    <fieldset :disabled="!online" class="flex items-center gap-1 px-2.5 pb-2 disabled:opacity-50 md:gap-3 md:px-3.5 md:pb-3">
+    <fieldset :disabled="!online" class="card-actions flex items-center gap-1 px-2.5 pb-2 disabled:opacity-50 md:gap-3 md:px-3.5 md:pb-3">
       <Reactions :target="thread" doctype="CrecheConnect Thread" />
       <Button
         v-if="thread.replyCount || thread.canReply"
