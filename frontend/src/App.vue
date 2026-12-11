@@ -86,8 +86,8 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
         <main class="flex-1 p-4 sm:p-6">
           <Skeleton class="h-8 w-32" />
           <div class="mx-auto mt-8 max-w-[860px] border-outline-gray-1 max-md:-mx-4 max-md:border-t sm:max-md:-mx-6 md:space-y-4">
-            <div v-for="i in 4" :key="i" class="flex gap-4 border-b border-outline-gray-1 p-4 md:rounded-5 md:border md:p-5">
-              <Skeleton class="size-8 rounded-full" />
+            <div v-for="i in 4" :key="i" class="flex gap-2.5 border-b border-outline-gray-1 p-4 md:gap-4 md:rounded-5 md:border md:p-5">
+              <Skeleton class="size-10 rounded-full md:size-8" />
               <div class="flex-1 space-y-2.5">
                 <Skeleton class="h-3 w-1/3" />
                 <Skeleton class="h-4 w-2/3" />
