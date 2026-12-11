@@ -301,13 +301,13 @@ async function post() {
     </div>
 
     <template v-if="isMobile && canStart(me)">
-      <div class="flex shrink-0 items-center justify-between gap-2 border-t border-outline-gray-1 px-1 py-1.5">
-        <Button variant="ghost" size="md" :theme="geo ? 'gray' : 'blue'" class="min-w-0" icon-left="lucide-map-pin" :label="audienceLabel" @click="choosingAudience = true" />
-        <Button variant="ghost" size="md" class="shrink-0" :icon-left="policy === 'none' ? 'lucide-megaphone' : 'lucide-globe'" :label="policy === 'none' ? __('Replies off') : __('Everyone can reply')" @click="choosingReplies = true" />
+      <div class="flex shrink-0 items-center justify-between gap-2 border-t border-outline-gray-1 px-1">
+        <Button variant="ghost" size="md" :theme="geo ? 'gray' : 'blue'" class="!h-12 min-w-0" icon-left="lucide-map-pin" :label="audienceLabel" @click="choosingAudience = true" />
+        <Button variant="ghost" size="md" class="!h-12 shrink-0" :icon-left="policy === 'none' ? 'lucide-megaphone' : 'lucide-globe'" :label="policy === 'none' ? __('Replies off') : __('Everyone can reply')" @click="choosingReplies = true" />
       </div>
 
       <BottomSheet v-model:open="choosingAudience" :title="__('Who is this for?')">
-        <GeoPicker v-model="draft" class="px-4 pb-4" />
+        <GeoPicker v-model="draft" class="min-h-[75dvh] px-4 pb-4" />
         <div class="sticky bottom-0 z-10 border-t border-outline-gray-1 bg-surface-base px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <p v-if="geo && !reach" class="mb-3 text-p-sm text-ink-red-6" role="status">{{ __('No one matches this audience. Change the place or designation.') }}</p>
           <Button variant="solid" size="lg" class="w-full" :label="geo ? `${__('Done')} · ${__('{0} people', reach)}` : __('Done')" @click="choosingAudience = false" />
@@ -316,7 +316,7 @@ async function post() {
 
       <BottomSheet v-model:open="choosingReplies" :title="__('Who can reply')">
         <div class="px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <label v-for="p in replyPolicies" :key="p.value" class="flex min-h-14 cursor-pointer items-center gap-3 text-base text-ink-gray-8">
+          <label v-for="p in replyPolicies" :key="p.value" class="-mx-4 flex min-h-14 cursor-pointer touch-manipulation select-none items-center gap-3 px-4 text-base text-ink-gray-8 active:bg-surface-gray-2">
             <span :class="p.icon" class="size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
             <span class="flex-1">{{ p.label }}</span>
             <input v-model="policy" type="radio" name="policy" :value="p.value" class="size-5 border-outline-gray-3 text-ink-gray-9 focus:ring-0" />
