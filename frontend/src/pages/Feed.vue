@@ -162,14 +162,14 @@ const title = computed(
             </div>
           </template>
         </div>
-        <div class="mx-auto max-w-[860px] px-3 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 md:pt-8 lg:max-w-[680px]">
+        <div class="mx-auto max-w-[860px] pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-6 md:pt-8 lg:max-w-[680px]">
           <TagFilter v-if="!isMobile && filter !== 'saved'" class="lg:hidden" />
-          <div class="mt-2 md:mt-8 lg:mt-0">
+          <div class="md:mt-8 lg:mt-0">
             <StatusPage v-if="failed" class="py-10" icon="lucide-wifi-off" :title="__('Could not load threads')" :text="__('Check your connection and try again.')">
               <Button :label="__('Try again')" class="mt-2" @click="reload" />
             </StatusPage>
             <FeedList v-else :rows="state.threads" :loading="loading" />
-            <Button v-if="state.cursor" class="mt-4 w-full" :label="__('Load more')" :loading="loadingMore" @click="more" />
+            <Button v-if="state.cursor" class="mt-4 w-full max-md:mx-4 max-md:w-[calc(100%-2rem)]" :label="__('Load more')" :loading="loadingMore" @click="more" />
           </div>
         </div>
       </div>
