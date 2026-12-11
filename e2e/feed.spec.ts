@@ -52,10 +52,14 @@ test('a crowded phone card keeps its actions on one line and replies open in the
   await page.goto('/c/')
 
   const card = page.locator('fieldset').first()
-  for (const row of [card, page.locator('fieldset').nth(1)]) {
-    const { height, overflow } = await row.evaluate((el) => ({ height: el.clientHeight, overflow: el.scrollWidth - el.clientWidth }))
-    expect(height).toBeLessThan(45)
-    expect(overflow).toBe(0)
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: 740 })
+    for (const row of [card, page.locator('fieldset').nth(1)]) {
+      const { height, overflow, right } = await row.evaluate((el) => ({ height: el.clientHeight, overflow: el.scrollWidth - el.clientWidth, right: el.getBoundingClientRect().right }))
+      expect(height).toBeLessThan(45)
+      expect(overflow).toBe(0)
+      expect(right).toBeLessThanOrEqual(width)
+    }
   }
 
   const editor = page.locator('.reply-preview [contenteditable=true]')
