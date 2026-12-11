@@ -13,7 +13,7 @@ test('the mobile feed opens with filters and no fixed title bar', async ({ page 
 })
 
 test('the phone bars hide when scrolling down and return when scrolling up', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 500 })
+  await page.setViewportSize({ width: 390, height: 400 })
   await page.goto('/c/')
   const top = page.getByTestId('feed-top-bar')
   const nav = page.locator('[data-slot=mobile-nav]')
