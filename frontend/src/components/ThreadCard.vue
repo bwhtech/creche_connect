@@ -80,16 +80,16 @@ function toggle() {
 
 <template>
   <div
-    class="thread-card cursor-pointer overflow-hidden border-b transition-[box-shadow,border-color] md:rounded-5 md:border md:hover:shadow-sm"
-    :class="thread.unread ? 'border-outline-blue-1 bg-surface-blue-1 hover:border-outline-blue-2' : 'border-outline-gray-1 bg-surface-base hover:border-outline-gray-2'"
+    class="thread-card cursor-pointer overflow-hidden border-b transition-colors"
+    :class="thread.unread ? 'border-outline-blue-1 bg-surface-blue-1 hover:border-outline-blue-2' : 'border-outline-gray-1 bg-surface-base hover:border-outline-gray-2 md:hover:bg-surface-gray-1'"
     @click="open"
   >
-    <div class="px-4 pt-3.5 pb-2 min-[360px]:max-md:pl-[4.125rem] md:px-5 md:pt-5 md:pb-3">
-      <p v-if="thread.resharedBy" class="mb-1.5 flex items-center gap-1.5 text-xs text-ink-gray-6 min-[360px]:max-md:-ml-5">
+    <div class="px-4 pt-3.5 pb-2 min-[360px]:pl-[4.125rem]">
+      <p v-if="thread.resharedBy" class="mb-1.5 flex items-center gap-1.5 text-xs text-ink-gray-6 min-[360px]:-ml-5">
         <span class="lucide-repeat-2 size-3.5" aria-hidden="true" />{{ __('{0} reshared', userById(thread.resharedBy).name) }}
       </p>
-      <div class="flex items-center gap-2.5 min-[360px]:max-md:-ml-[3.125rem]">
-        <Avatar :label="userById(thread.authorId).name" :image="userById(thread.authorId).image" :size="isMobile ? '2xl' : 'xl'" />
+      <div class="flex items-center gap-2.5 min-[360px]:-ml-[3.125rem]">
+        <Avatar :label="userById(thread.authorId).name" :image="userById(thread.authorId).image" size="2xl" />
         <div class="min-w-0 flex-1">
           <div class="flex items-baseline gap-1">
             <p class="truncate text-sm font-medium text-ink-gray-8 max-md:font-semibold">{{ userById(thread.authorId).name }}</p>
@@ -103,7 +103,7 @@ function toggle() {
         </div>
       </div>
 
-      <RouterLink :to="to" class="mt-1.5 block text-lg max-md:line-clamp-2 md:mt-3 md:truncate" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
+      <RouterLink :to="to" class="mt-1.5 block text-lg max-md:line-clamp-2 md:truncate" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
         <span v-if="thread.unread" class="sr-only">{{ __('Unread') }}: </span>{{ thread.title }}
       </RouterLink>
       <div v-if="parts.text" ref="body" class="rich mt-1 line-clamp-5 text-p-sm text-ink-gray-7" v-html="parts.text" />
@@ -128,24 +128,23 @@ function toggle() {
         </p>
       </Transition>
     </div>
-    <fieldset :disabled="!online" class="card-actions flex items-center px-2.5 pb-2 disabled:opacity-50 max-md:justify-between min-[360px]:max-md:pl-[3.75rem] md:gap-3 md:px-3.5 md:pb-3">
+    <fieldset :disabled="!online" class="card-actions flex items-center px-2.5 pb-2 disabled:opacity-50 justify-between min-[360px]:pl-[3.75rem] md:justify-start md:gap-4">
       <Reactions :target="thread" doctype="CrecheConnect Thread" />
       <Button
         v-if="thread.replyCount || thread.canReply"
         variant="ghost"
         size="sm"
-        :icon="isMobile && !thread.replyCount ? 'lucide-message-square' : undefined"
-        :icon-left="isMobile && !thread.replyCount ? undefined : 'lucide-message-square'"
-        :icon-right="thread.replyCount && !isMobile ? (expanded ? 'lucide-chevron-up' : 'lucide-chevron-down') : undefined"
+        :icon="thread.replyCount ? undefined : 'lucide-message-square'"
+        :icon-left="thread.replyCount ? 'lucide-message-square' : undefined"
         :class="expanded && '!bg-surface-gray-3'"
         :aria-label="replyLabel"
         :aria-expanded="expanded"
         @click="toggle"
       >
-        {{ (isMobile && thread.replyCount) || replyLabel }}
+        {{ thread.replyCount || replyLabel }}
       </Button>
       <ReshareButton :thread="thread" />
-      <Button variant="ghost" size="sm" :icon="isMobile ? 'lucide-share-2' : undefined" :icon-left="isMobile ? undefined : 'lucide-share-2'" :label="__('Share')" @click="shareThread(thread)" />
+      <Button variant="ghost" size="sm" icon="lucide-share-2" :label="__('Share')" @click="shareThread(thread)" />
       <SaveButton :thread="thread" class="md:ml-auto" />
     </fieldset>
     <ReplyPreview v-if="expanded" :thread="thread" :replies="replies" @failed="(expanded = false), (repliesAt = -1)" />
