@@ -78,7 +78,6 @@ const todo = computed(() => {
   if (!geo.value) return __('Pick at least one place')
   return ''
 })
-const ready = computed(() => !!geo.value && reach.value > 0 && !!text.value.title.trim() && (!isPoll.value || filledOptions.value.length >= 2))
 
 function addTag() {
   if (!newTag.value.trim()) return
@@ -141,14 +140,14 @@ async function post() {
     <PageHeaderMobile v-if="isMobile" :title="isPoll ? __('New poll') : __('New thread')">
       <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
       <template v-if="canStart(me)" #suffix>
-        <Button class="shrink-0 max-[359px]:!px-1.5" :class="!ready && '!text-ink-gray-6'" :variant="ready ? 'solid' : 'ghost'" theme="gray" :label="__('Post')" :loading="posting" @click="post" />
+        <Button class="shrink-0 max-[359px]:!px-1.5" variant="solid" theme="gray" :label="__('Post')" :loading="posting" @click="post" />
       </template>
     </PageHeaderMobile>
     <PageHeader v-else>
       <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: isPoll ? __('New poll') : __('New thread') }]" />
       <div v-if="canStart(me)" class="ml-auto flex items-center gap-2">
         <Button variant="ghost" :label="__('Cancel')" route="/" />
-        <Button :variant="ready ? 'solid' : 'subtle'" theme="gray" icon-left="lucide-send" :label="__('Post')" :loading="posting" @click="post" />
+        <Button variant="solid" theme="gray" icon-left="lucide-send" :label="__('Post')" :loading="posting" @click="post" />
       </div>
     </PageHeader>
 
