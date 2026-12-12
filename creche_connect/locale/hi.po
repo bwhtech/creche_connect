@@ -34,10 +34,6 @@ msgstr "1 वोट"
 msgid "1. Where"
 msgstr "1. कहाँ"
 
-#: frontend/src/components/GeoPicker.vue:132
-msgid "2. Designations"
-msgstr "2. पद"
-
 #: creche_connect/crecheconnect/doctype/crecheconnect_thread/crecheconnect_thread.py:70
 #, python-brace-format
 msgid "A poll needs between 2 and {0} options"
@@ -539,7 +535,7 @@ msgstr ""
 #: creche_connect/crecheconnect/doctype/crecheconnect_resource/crecheconnect_resource.json:65
 #: creche_connect/crecheconnect/doctype/crecheconnect_thread/crecheconnect_thread.json:59
 msgid "Designations"
-msgstr ""
+msgstr "पद"
 
 #: frontend/src/App.vue:154
 msgid "Directory"
@@ -675,10 +671,6 @@ msgstr "जवाबों की सूचना पाएँ"
 #: creche_connect/crecheconnect/doctype/crecheconnect_member/crecheconnect_member.json:31
 msgid "Full Name"
 msgstr ""
-
-#: frontend/src/pages/Compose.vue:74
-msgid "Give the thread a topic"
-msgstr "पोस्ट का विषय लिखें"
 
 #: frontend/src/lib/editor.ts:7
 msgid "Groups"
@@ -1656,10 +1648,6 @@ msgstr "जवाब लिखें…"
 msgid "Write a reply…  (Ctrl + Enter to send)"
 msgstr "जवाब लिखें…  (भेजने के लिए Ctrl + Enter)"
 
-#: frontend/src/pages/Compose.vue:74
-msgid "Write the poll question"
-msgstr "पोल का सवाल लिखें"
-
 #: frontend/src/App.vue:113 frontend/src/components/Reactions.vue:111
 #: frontend/src/lib/store.ts:99
 msgid "You"
@@ -1960,20 +1948,12 @@ msgid "No one matches this audience. Change the place or designation."
 msgstr "इस ऑडियंस में कोई नहीं है। जगह या पद बदलें।"
 
 #: frontend/src/pages/Compose.vue
-msgid "Pick a place under “Who is this for?” to see who this reaches."
-msgstr "यह किस तक पहुँचेगा, देखने के लिए “यह किसके लिए है?” में जगह चुनें।"
-
-#: frontend/src/pages/Compose.vue
 msgid "e.g. Attendance register due Friday"
 msgstr "जैसे: हाज़िरी रजिस्टर शुक्रवार तक"
 
 #: frontend/src/pages/You.vue
 msgid "Alerts for new threads and replies"
 msgstr "नई पोस्ट और जवाबों की सूचना"
-
-#: frontend/src/components/GeoPicker.vue
-msgid "Tick a place to include everyone there. Tap its district or block count to pick smaller areas."
-msgstr "किसी जगह पर टिक करें तो वहाँ सभी को मिलेगा। छोटे इलाके चुनने के लिए उसके ज़िले या ब्लॉक की गिनती पर टैप करें।"
 
 #: frontend/src/pages/Thread.vue
 msgid "You can reply once you are back online."
@@ -2071,18 +2051,63 @@ msgstr "इस चयन से {0} लोग मेल खाते हैं"
 msgid "Also send to a selected audience"
 msgstr "चुने हुए लोगों को भी भेजें"
 
-#: frontend/src/components/GeoPicker.vue
-msgid "Optional. Everyone there is included unless you pick specific designations."
-msgstr "वैकल्पिक। जब तक आप कोई पद नहीं चुनते, वहाँ के सभी लोग शामिल हैं।"
-
 #: frontend/src/pages/Compose.vue
 msgid "Done"
 msgstr "हो गया"
 
 #: frontend/src/pages/Compose.vue
-msgid "Everyone can reply"
-msgstr "सभी जवाब दे सकते हैं"
-
-#: frontend/src/pages/Compose.vue
 msgid "Replies off"
 msgstr "जवाब बंद"
+
+#: frontend/src/pages/Compose.vue
+msgid "Choose a place"
+msgstr "जगह चुनें"
+
+#: frontend/src/pages/Compose.vue
+msgid "Message (optional)"
+msgstr "संदेश (वैकल्पिक)"
+
+#: frontend/src/pages/Compose.vue
+msgid "Tags (optional)"
+msgstr "टैग (वैकल्पिक)"
+
+#: frontend/src/pages/Compose.vue
+msgid "e.g. Which day suits you for training?"
+msgstr "जैसे: ट्रेनिंग के लिए कौन-सा दिन ठीक है?"
+
+#: frontend/src/pages/Compose.vue
+msgid "Readers get a button to confirm they have read it."
+msgstr "पढ़ने वालों को पढ़ लेने की पुष्टि का बटन मिलेगा।"
+
+#: frontend/src/pages/Compose.vue
+msgid "At least 2, up to {0}"
+msgstr "कम से कम 2, ज़्यादा से ज़्यादा {0}"
+
+#: frontend/src/pages/Compose.vue
+#: frontend/src/pages/Compose.vue
+msgid "person"
+msgstr "व्यक्ति"
+
+#: frontend/src/pages/Compose.vue
+msgid "Replies on"
+msgstr "जवाब चालू"
+
+#: frontend/src/pages/Compose.vue
+msgid "Only {0} options fit in this poll."
+msgstr "इस पोल में सिर्फ़ {0} विकल्प आ सकते हैं।"
+
+#: frontend/src/pages/Compose.vue
+msgid "Ack"
+msgstr "पुष्टि"
+
+#: frontend/src/components/GeoPicker.vue
+msgid "Tap a count to pick smaller areas."
+msgstr "छोटे इलाके चुनने के लिए गिनती पर टैप करें।"
+
+#: frontend/src/components/GeoPicker.vue
+msgid "2. Designations (optional)"
+msgstr "2. पद (वैकल्पिक)"
+
+#: frontend/src/components/GeoPicker.vue
+msgid "Everyone is included unless you pick some."
+msgstr "जब तक आप कुछ पद नहीं चुनते, सभी शामिल हैं।"
