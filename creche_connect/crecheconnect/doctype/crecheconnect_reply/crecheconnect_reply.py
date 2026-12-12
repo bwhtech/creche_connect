@@ -7,7 +7,13 @@ from frappe.model.document import Document
 from frappe.utils import strip_html
 
 from creche_connect import push
-from creche_connect.api import attach_media, delete_media, notify_audience, validate_message
+from creche_connect.api import (
+	attach_media,
+	delete_media,
+	notify_audience,
+	refresh_last_activity,
+	validate_message,
+)
 
 
 class CrecheConnectReply(Document):
@@ -42,23 +48,18 @@ class CrecheConnectReply(Document):
 		notify_audience(self.thread)
 
 	def on_trash(self):
-		self.update_thread_stats(exclude=self.name)
 		delete_media(self.thread, self.content, self.owner)
 		frappe.db.delete(
 			"CrecheConnect Reaction", {"reference_doctype": self.doctype, "reference_name": str(self.name)}
 		)
 		notify_audience(self.thread)
 
-	def update_thread_stats(self, exclude=None):
-		frappe.db.sql(
-			"""
-			update `tabCrecheConnect Thread` t
-			join (
-				select count(*) as total, max(creation) as latest from `tabCrecheConnect Reply`
-				where thread = %(thread)s and name != %(exclude)s
-			) r
-			set t.reply_count = r.total, t.last_activity = coalesce(r.latest, t.creation)
-			where t.name = %(thread)s
-			""",
-			{"thread": self.thread, "exclude": exclude or 0},
+	def after_delete(self):
+		self.update_thread_stats()
+
+	def update_thread_stats(self):
+		reply_count = frappe.db.count("CrecheConnect Reply", {"thread": self.thread})
+		frappe.db.set_value(
+			"CrecheConnect Thread", self.thread, "reply_count", reply_count, update_modified=False
 		)
+		refresh_last_activity(self.thread)
