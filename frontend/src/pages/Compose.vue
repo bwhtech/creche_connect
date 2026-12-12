@@ -36,7 +36,7 @@ function insertOptions(at: number, labels: string[]) {
   const room = MAX_OPTIONS - poll.value.options.length + 1
   poll.value.options.splice(at, 1, ...labels.slice(0, room))
   const next = at + Math.min(labels.length, room)
-  nextTick(() => document.querySelector<HTMLInputElement>(`[aria-label="Option ${Math.min(next, poll.value.options.length)}"]`)?.focus())
+  nextTick(() => document.getElementById(`compose-option-${Math.min(next, poll.value.options.length)}`)?.focus())
 }
 function addOptionAfter(i: number) {
   if (poll.value.options[i + 1] === '') insertOptions(i + 1, [''])
@@ -46,6 +46,8 @@ function pasteOptions(i: number, e: ClipboardEvent) {
   const lines = (e.clipboardData?.getData('text') ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
   if (lines.length < 2) return
   e.preventDefault()
+  poll.value.options = [...poll.value.options.slice(0, i + 1), ...poll.value.options.slice(i + 1).filter((o) => o.trim())]
+  if (lines.length > MAX_OPTIONS - poll.value.options.length + 1) toast.error(__('Only {0} options fit in this poll.', MAX_OPTIONS))
   insertOptions(i, lines)
 }
 function setDeadline(on: boolean) {
@@ -54,17 +56,16 @@ function setDeadline(on: boolean) {
 const newTag = ref('')
 const tags = computed(() => [...state.tags, ...addedTags.value])
 const posting = ref(false)
+const triedPosting = ref(false)
 const choosingAudience = ref(false)
 const choosingReplies = ref(false)
 const replyPolicies = POLICIES.filter((p) => p.value !== 'posters')
-const audienceLabel = computed(() => {
-  const [first, ...rest] = draft.value.places
-  return first ? `${placeById(first).name}${rest.length ? ` +${rest.length}` : ''}` : __('Who is this for?')
-})
-function askAudience(message: string) {
+const audienceLabel = computed(() => (draft.value.places[0] ? placeById(draft.value.places[0]).name : __('Choose a place')))
+const people = computed(() => (reach.value === 1 ? __('{0} person', 1) : __('{0} people', reach.value)))
+function askAudience(message?: string) {
   if (isMobile.value) return (choosingAudience.value = true)
   document.getElementById('compose-audience')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  toast.error(message)
+  if (message) toast.error(message)
 }
 
 const geo = computed(() => (draft.value.places.length ? { ...draft.value } : null))
@@ -77,7 +78,6 @@ const todo = computed(() => {
   if (!geo.value) return __('Pick at least one place')
   return ''
 })
-const ready = computed(() => !!geo.value && reach.value > 0 && !!text.value.title.trim() && (!isPoll.value || filledOptions.value.length >= 2))
 
 function addTag() {
   if (!newTag.value.trim()) return
@@ -90,11 +90,15 @@ function addTag() {
 }
 
 async function post() {
+  triedPosting.value = true
   if (!text.value.title.trim()) {
     document.querySelector<HTMLInputElement>('#compose-topic input, input#compose-topic')?.focus()
-    return toast.error(isPoll.value ? __('Write the poll question') : __('Give the thread a topic'))
+    return
   }
-  if (isPoll.value && filledOptions.value.length < 2) return toast.error(__('Add at least two options'))
+  if (isPoll.value && filledOptions.value.length < 2) {
+    ;[...document.querySelectorAll<HTMLInputElement>('#compose-options input')].find((el) => !el.value.trim())?.focus()
+    return
+  }
   if (!geo.value) return askAudience(__('Pick at least one place'))
   if (!reach.value) return askAudience(__('No one matches this audience. Change the place or designation.'))
   const sentTo = reach.value
@@ -136,15 +140,14 @@ async function post() {
     <PageHeaderMobile v-if="isMobile" :title="isPoll ? __('New poll') : __('New thread')">
       <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
       <template v-if="canStart(me)" #suffix>
-        <span v-if="geo" class="mr-2 self-center truncate text-sm text-ink-gray-7 tabular-nums max-[359px]:mr-1 max-[359px]:text-xs" aria-live="polite">{{ __('{0} people', reach) }}</span>
-        <Button class="shrink-0 max-[359px]:!px-1.5" :variant="ready ? 'solid' : 'subtle'" theme="gray" :label="__('Post')" :loading="posting" @click="post" />
+        <Button class="shrink-0 max-[359px]:!px-1.5" variant="solid" theme="gray" :label="__('Post')" :loading="posting" @click="post" />
       </template>
     </PageHeaderMobile>
     <PageHeader v-else>
       <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: isPoll ? __('New poll') : __('New thread') }]" />
       <div v-if="canStart(me)" class="ml-auto flex items-center gap-2">
         <Button variant="ghost" :label="__('Cancel')" route="/" />
-        <Button :variant="ready ? 'solid' : 'subtle'" theme="gray" icon-left="lucide-send" :label="__('Post')" :loading="posting" @click="post" />
+        <Button variant="solid" theme="gray" icon-left="lucide-send" :label="__('Post')" :loading="posting" @click="post" />
       </div>
     </PageHeader>
 
@@ -154,37 +157,26 @@ async function post() {
 
     <div v-else class="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
       <div class="min-w-0 flex-1 lg:overflow-y-auto">
-        <div class="mx-auto max-w-[770px] space-y-8 px-3 md:space-y-12 pt-6 pb-20 sm:px-6 md:pt-10">
+        <div class="mx-auto max-w-[770px] space-y-6 px-3 md:space-y-12 pt-6 pb-20 sm:px-6 md:pt-10">
           <section class="space-y-5">
             <div class="flex items-center gap-3">
-              <h2 class="text-xl font-semibold text-ink-gray-9">{{ __("What's it about?") }}</h2>
+              <h2 v-if="!isMobile" class="text-xl font-semibold text-ink-gray-9">{{ __("What's it about?") }}</h2>
               <TabButtons
                 v-model="kind"
                 size="md"
-                class="ml-auto [&_[data-state=active]]:font-medium [&_[data-state=active]_*]:!text-ink-gray-9 [&_[data-state=inactive]_*]:!text-ink-gray-7"
+                :fluid="isMobile"
+                class="max-md:w-full md:ml-auto [&_[data-state=active]]:font-medium [&_[data-state=active]_*]:!text-ink-gray-9 [&_[data-state=inactive]_*]:!text-ink-gray-7"
                 :options="KINDS"
               />
             </div>
-            <p v-if="todo" class="-mt-2 text-p-sm text-ink-gray-6">{{ todo }}</p>
-            <FormControl id="compose-topic" v-model="text.title" variant="outline" :label="isPoll ? __('Question') : __('Topic')" :placeholder="isPoll ? '' : __('e.g. Attendance register due Friday')" required />
-            <div>
-              <div class="mb-1.5 text-xs text-ink-gray-6">{{ __('Message') }}</div>
-              <div class="rounded-4 border border-outline-gray-2 bg-surface-base">
-                <Editor v-slot="{ editor }" v-model="text.body" :extensions="kit">
-                  <div class="flex items-center gap-1 border-b border-outline-gray-1 px-1 py-1">
-                    <EditorFixedMenu :items="[...minimalToolbar, InsertImage]" />
-                    <MediaButtons :editor="editor" />
-                  </div>
-                  <EditorContent class="rich min-h-[6rem] px-3 py-2 md:min-h-[10rem] text-p-base text-ink-gray-8" />
-                </Editor>
-              </div>
-            </div>
+            <p class="-mt-2 text-p-sm text-ink-red-6 empty:sr-only" aria-live="polite">{{ triedPosting ? todo : '' }}</p>
+            <FormControl id="compose-topic" v-model="text.title" variant="outline" :label="isPoll ? __('Question') : __('Topic')" :placeholder="isPoll ? __('e.g. Which day suits you for training?') : __('e.g. Attendance register due Friday')" required />
             <div v-if="isPoll">
-              <div class="mb-1.5 flex items-baseline text-xs text-ink-gray-6">
+              <div class="mb-1.5 flex items-baseline text-sm text-ink-gray-6">
                 {{ __('Options') }}
-                <span class="ml-auto text-ink-gray-6 tabular-nums">{{ __('{0} of {1}', poll.options.length, MAX_OPTIONS) }}</span>
+                <span class="ml-auto text-ink-gray-6 tabular-nums">{{ __('At least 2, up to {0}', MAX_OPTIONS) }}</span>
               </div>
-              <div class="divide-y divide-outline-gray-2 rounded-4 border border-outline-gray-2 bg-surface-base">
+              <div id="compose-options" class="divide-y divide-outline-gray-2 rounded-4 border border-outline-gray-2 bg-surface-base">
                 <div v-for="(o, i) in poll.options" :key="i" class="group flex items-center gap-2 pr-1.5 pl-3 focus-within:bg-surface-gray-1">
                   <span class="size-4 shrink-0 text-ink-gray-6" :class="poll.multiple ? 'lucide-square' : 'lucide-circle'" aria-hidden="true" />
                   <TextInput
@@ -192,7 +184,8 @@ async function post() {
                     variant="ghost"
                     class="flex-1 py-1"
                     :placeholder="__('Option {0}', i + 1)"
-                    :aria-label="`Option ${i + 1}`"
+                    :id="`compose-option-${i + 1}`"
+                    :aria-label="__('Option {0}', i + 1)"
                     @keydown.enter.prevent="addOptionAfter(i)"
                     @paste="pasteOptions(i, $event)"
                   />
@@ -201,7 +194,7 @@ async function post() {
                     variant="ghost"
                     size="sm"
                     icon="lucide-x"
-                    class="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100"
+                    class="md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:group-focus-within:opacity-100"
                     :aria-label="__('Remove option {0}', i + 1)"
                     @click="poll.options.splice(i, 1)"
                   />
@@ -215,31 +208,29 @@ async function post() {
                   <span class="lucide-plus size-4" aria-hidden="true" />{{ __('Add option') }}
                 </button>
               </div>
-              <p class="mt-1.5 text-xs text-ink-gray-6">{{ __('Press Enter for the next option, or paste a list to fill them all.') }}</p>
+              <p v-if="!isMobile" class="mt-1.5 text-xs text-ink-gray-6">{{ __('Press Enter for the next option, or paste a list to fill them all.') }}</p>
             </div>
-            <div v-if="isPoll" class="space-y-3 pt-3">
-              <h3 class="text-base-semibold text-ink-gray-8">{{ __('Poll settings') }}</h3>
+            <div>
+              <div id="compose-message-label" class="mb-1.5 text-sm text-ink-gray-6">{{ __('Message (optional)') }}</div>
+              <div class="rounded-4 border border-outline-gray-2 bg-surface-base">
+                <Editor v-slot="{ editor }" v-model="text.body" :extensions="kit">
+                  <div class="flex items-center gap-1 border-b border-outline-gray-1 px-1 py-1">
+                    <EditorFixedMenu :items="[...minimalToolbar, InsertImage]" />
+                    <MediaButtons :editor="editor" />
+                  </div>
+                  <EditorContent aria-labelledby="compose-message-label" class="rich min-h-[6rem] px-3 py-2 md:min-h-[10rem] text-p-base text-ink-gray-8" />
+                </Editor>
+              </div>
+            </div>
+            <div v-if="isPoll" class="space-y-3">
+              <h3 class="text-sm text-ink-gray-6">{{ __('Poll settings') }}</h3>
               <Switch v-model="poll.multiple" :label="__('Allow more than one answer')" />
               <Switch v-model="poll.anonymous" :label="__('Anonymous votes')" />
               <Switch :model-value="!!poll.closesAt" :label="__('Set a deadline')" @update:model-value="setDeadline" />
               <DateTimePicker v-if="poll.closesAt" v-model="poll.closesAt" :label="__('Voting closes')" format="ddd D MMM YYYY, h:mm A" />
             </div>
-          </section>
-
-          <section v-if="!isMobile" id="compose-audience" class="scroll-mt-4">
-            <h2 class="text-xl font-semibold text-ink-gray-9">{{ __('Who is this for?') }}</h2>
-            <p class="mt-1.5 mb-6 text-p-sm text-ink-gray-6">
-              {{ __('Pick where, then optionally who. Everyone who matches sees the thread in their feed.') }}
-            </p>
-            <GeoPicker v-model="draft" />
-            <p v-if="geo && !reach" class="mt-3 flex items-center gap-2 text-p-sm text-ink-red-6" role="status">
-              <span class="lucide-circle-alert size-4 shrink-0" aria-hidden="true" />{{ __('No one matches this audience. Change the place or designation.') }}
-            </p>
-          </section>
-
-          <section>
             <div>
-              <div class="mb-2 text-xs text-ink-gray-6">{{ __('Tags') }}</div>
+              <div class="mb-2 text-sm text-ink-gray-6">{{ __('Tags (optional)') }}</div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <button
                   v-for="t in tags"
@@ -271,6 +262,17 @@ async function post() {
               </div>
             </div>
           </section>
+
+          <section v-if="!isMobile" id="compose-audience" class="scroll-mt-4">
+            <h2 class="text-xl font-semibold text-ink-gray-9">{{ __('Who is this for?') }}</h2>
+            <p class="mt-1.5 mb-6 text-p-sm text-ink-gray-6">
+              {{ __('Pick where, then optionally who. Everyone who matches sees the thread in their feed.') }}
+            </p>
+            <GeoPicker v-model="draft" />
+            <p v-if="geo && !reach" class="mt-3 flex items-center gap-2 text-p-sm text-ink-red-6" role="status">
+              <span class="lucide-circle-alert size-4 shrink-0" aria-hidden="true" />{{ __('No one matches this audience. Change the place or designation.') }}
+            </p>
+          </section>
         </div>
       </div>
 
@@ -280,13 +282,10 @@ async function post() {
             <h2 class="text-sm text-ink-gray-6">{{ __('Reach') }}</h2>
             <div class="mt-1.5 flex items-baseline gap-1.5">
               <template v-if="geo"><span class="text-3xl font-semibold text-ink-gray-9 tabular-nums">{{ reach }}</span>
-              <span class="text-sm text-ink-gray-6">{{ __('people') }}</span></template>
+              <span class="text-sm text-ink-gray-6">{{ reach === 1 ? __('person') : __('people') }}</span></template>
             </div>
             <AudienceChips v-if="geo" :geo="geo" class="mt-4 text-sm text-ink-gray-6" />
-            <div v-else class="mt-3 flex items-center gap-2 rounded-4 bg-surface-gray-2 px-3 py-2.5">
-              <span class="lucide-map-pin size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
-              <p class="text-p-sm text-ink-gray-7">{{ __('Pick a place under “Who is this for?” to see who this reaches.') }}</p>
-            </div>
+            <Button v-else variant="subtle" theme="blue" class="mt-3" icon-left="lucide-map-pin" :label="__('Choose a place')" @click="askAudience()" />
             <p v-if="draft.places.length" class="mt-4 text-p-xs text-ink-gray-6">
               {{ draft.designations.length ? __('Only the ticked designations in these places.') : __('Everyone in these places, any designation.') }}
             </p>
@@ -294,7 +293,7 @@ async function post() {
           <section class="space-y-4">
             <h2 class="text-sm text-ink-gray-6">{{ __('Thread rules') }}</h2>
             <FormControl v-model="policy" type="select" :label="__('Who can reply')" :options="replyPolicies.map((p) => ({ label: p.label, value: p.value }))" />
-            <Switch v-model="ackRequired" :label="__('Ask for acknowledgment')" />
+            <Switch v-model="ackRequired" :label="__('Ask for acknowledgment')" :description="__('Readers get a button to confirm they have read it.')" />
           </section>
         </div>
       </aside>
@@ -302,26 +301,33 @@ async function post() {
 
     <template v-if="isMobile && canStart(me)">
       <div class="flex shrink-0 items-center justify-between gap-2 border-t border-outline-gray-1 px-1">
-        <Button variant="ghost" size="md" :theme="geo ? 'gray' : 'blue'" class="!h-12 min-w-0" icon-left="lucide-map-pin" :label="audienceLabel" @click="choosingAudience = true" />
-        <Button variant="ghost" size="md" class="!h-12 shrink-0" :icon-left="policy === 'none' ? 'lucide-megaphone' : 'lucide-globe'" :label="policy === 'none' ? __('Replies off') : __('Everyone can reply')" @click="choosingReplies = true" />
+        <Button variant="ghost" size="md" :theme="!geo ? (triedPosting ? 'red' : 'blue') : reach ? 'gray' : 'red'" class="!h-12 min-w-0 !shrink" icon-left="lucide-map-pin" @click="choosingAudience = true">
+          {{ audienceLabel }}
+          <template v-if="geo" #suffix><span class="-ml-1 shrink-0 tabular-nums">{{ draft.places.length > 1 ? `+${draft.places.length - 1} ` : '' }}· {{ people }}</span></template>
+        </Button>
+        <Button variant="ghost" size="md" class="!h-12 shrink-0" :icon-left="policy === 'none' ? 'lucide-megaphone' : 'lucide-globe'" @click="choosingReplies = true">
+          <template v-if="ackRequired" #prefix><span class="lucide-badge-check size-4 shrink-0 text-ink-blue-6" aria-hidden="true" /></template>
+          {{ policy === 'none' ? __('Replies off') : __('Replies on') }}<template v-if="ackRequired"><span class="max-[379px]:hidden" aria-hidden="true"> · </span><span class="max-[379px]:hidden" aria-hidden="true">{{ __('Ack') }}</span><span class="sr-only">{{ __('Ask for acknowledgment') }}</span></template>
+        </Button>
       </div>
 
       <BottomSheet v-model:open="choosingAudience" :title="__('Who is this for?')">
         <GeoPicker v-model="draft" class="min-h-[75dvh] px-4 pb-4" />
         <div class="sticky bottom-0 z-10 border-t border-outline-gray-1 bg-surface-base px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <p v-if="geo && !reach" class="mb-3 text-p-sm text-ink-red-6" role="status">{{ __('No one matches this audience. Change the place or designation.') }}</p>
-          <Button variant="solid" size="lg" class="w-full" :label="geo ? `${__('Done')} · ${__('{0} people', reach)}` : __('Done')" @click="choosingAudience = false" />
+          <Button variant="solid" size="lg" class="w-full" :label="geo ? `${__('Done')} · ${people}` : __('Done')" @click="choosingAudience = false" />
         </div>
       </BottomSheet>
 
-      <BottomSheet v-model:open="choosingReplies" :title="__('Who can reply')">
+      <BottomSheet v-model:open="choosingReplies" :title="__('Thread rules')">
         <div class="px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <p class="text-sm text-ink-gray-6">{{ __('Who can reply') }}</p>
           <label v-for="p in replyPolicies" :key="p.value" class="-mx-4 flex min-h-14 cursor-pointer touch-manipulation select-none items-center gap-3 px-4 text-base text-ink-gray-8 active:bg-surface-gray-2">
             <span :class="p.icon" class="size-5 shrink-0 text-ink-gray-6" aria-hidden="true" />
             <span class="flex-1">{{ p.label }}</span>
             <input v-model="policy" type="radio" name="policy" :value="p.value" class="size-5 border-outline-gray-3 text-ink-gray-9 focus:ring-0" />
           </label>
-          <Switch v-model="ackRequired" class="mt-2 border-t border-outline-gray-1 pt-4" :label="__('Ask for acknowledgment')" />
+          <Switch v-model="ackRequired" class="mt-2 border-t border-outline-gray-1 pt-4" :label="__('Ask for acknowledgment')" :description="__('Readers get a button to confirm they have read it.')" />
           <Button variant="solid" size="lg" class="mt-5 w-full" :label="__('Done')" @click="choosingReplies = false" />
         </div>
       </BottomSheet>
