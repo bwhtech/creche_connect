@@ -222,12 +222,14 @@ async function post() {
                 </Editor>
               </div>
             </div>
-            <div v-if="isPoll" class="space-y-3">
-              <h3 class="text-sm text-ink-gray-6">{{ __('Poll settings') }}</h3>
-              <Switch v-model="poll.multiple" :label="__('Allow more than one answer')" />
-              <Switch v-model="poll.anonymous" :label="__('Anonymous votes')" />
-              <Switch :model-value="!!poll.closesAt" :label="__('Set a deadline')" @update:model-value="setDeadline" />
-              <DateTimePicker v-if="poll.closesAt" v-model="poll.closesAt" :label="__('Voting closes')" format="ddd D MMM YYYY, h:mm A" />
+            <div v-if="isPoll">
+              <h3 class="mb-1.5 text-sm text-ink-gray-6">{{ __('Poll settings') }}</h3>
+              <div class="divide-y divide-outline-gray-2 rounded-4 border border-outline-gray-2 bg-surface-base [&>*]:px-3 [&>*]:py-2.5">
+                <Switch v-model="poll.multiple" :label="__('Allow more than one answer')" />
+                <Switch v-model="poll.anonymous" :label="__('Anonymous votes')" />
+                <Switch :model-value="!!poll.closesAt" :label="__('Set a deadline')" @update:model-value="setDeadline" />
+                <DateTimePicker v-if="poll.closesAt" v-model="poll.closesAt" :label="__('Voting closes')" format="ddd D MMM YYYY, h:mm A" />
+              </div>
             </div>
             <div>
               <div class="mb-2 text-sm text-ink-gray-6">{{ __('Tags (optional)') }}</div>
