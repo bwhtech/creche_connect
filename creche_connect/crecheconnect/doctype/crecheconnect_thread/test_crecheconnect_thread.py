@@ -172,6 +172,60 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		frappe.set_user(self.volunteer)
 		self.assertIsNone(api.get_thread(name)["resharedBy"])
 
+	def test_undoing_a_reshare_puts_the_thread_back(self):
+		older = self.post(self.lead, [self.state])
+		newer = self.post(self.lead, [self.state])
+
+		def activity():
+			return frappe.db.get_value("CrecheConnect Thread", older, "last_activity")
+
+		def order():
+			frappe.set_user(self.volunteer)
+			ids = self.feed()
+			return [i for i in ids if i in (older, newer)]
+
+		created = activity()
+		self.assertEqual(order(), [newer, older])
+		frappe.set_user(self.volunteer)
+		api.mark_read(older)
+		frappe.set_user(self.coordinator)
+		api.toggle_reshare(older)
+		self.assertGreater(activity(), created)
+		self.assertEqual(order(), [older, newer])
+		self.assertTrue(api.get_thread(older)["unread"])
+		frappe.set_user(self.coordinator)
+		api.toggle_reshare(older)
+		self.assertEqual(activity(), created)
+		self.assertEqual(order(), [newer, older])
+		self.assertFalse(api.get_thread(older)["unread"])
+
+	def test_undoing_a_reshare_falls_back_to_latest_reply(self):
+		name = self.post(self.lead, [self.state])
+		frappe.set_user(self.volunteer)
+		api.add_reply(name, "<p>hi</p>")
+		replied = frappe.db.get_value("CrecheConnect Thread", name, "last_activity")
+		frappe.set_user(self.coordinator)
+		api.toggle_reshare(name)
+		self.assertGreater(frappe.db.get_value("CrecheConnect Thread", name, "last_activity"), replied)
+		api.toggle_reshare(name)
+		self.assertEqual(frappe.db.get_value("CrecheConnect Thread", name, "last_activity"), replied)
+
+	def test_deleting_a_reply_keeps_a_reshare(self):
+		name = self.post(self.lead, [self.state])
+		frappe.set_user(self.volunteer)
+		first = api.add_reply(name, "<p>before reshare</p>")
+		frappe.set_user(self.coordinator)
+		api.toggle_reshare(name)
+		reshared = frappe.db.get_value("CrecheConnect Thread", name, "last_activity")
+		frappe.set_user(self.volunteer)
+		second = api.add_reply(name, "<p>after reshare</p>")
+		self.assertGreater(frappe.db.get_value("CrecheConnect Thread", name, "last_activity"), reshared)
+		frappe.set_user("Administrator")
+		frappe.delete_doc("CrecheConnect Reply", second["id"])
+		self.assertEqual(frappe.db.get_value("CrecheConnect Thread", name, "last_activity"), reshared)
+		frappe.delete_doc("CrecheConnect Reply", first["id"])
+		self.assertEqual(frappe.db.get_value("CrecheConnect Thread", name, "last_activity"), reshared)
+
 	def test_reshare_keeps_the_thread_audience(self):
 		name = self.post(self.lead, [self.state], designations=["Test coordinator"])
 		frappe.set_user(self.coordinator)

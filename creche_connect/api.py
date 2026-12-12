@@ -452,6 +452,21 @@ def thread_audience(name: str) -> set[str]:
 	return set().union(*(doc_audience(d) for d in (thread, *thread.reshares.values())))
 
 
+def refresh_last_activity(thread: str):
+	frappe.db.sql(
+		"""
+		update `tabCrecheConnect Thread` t
+		set t.last_activity = greatest(
+			t.creation,
+			coalesce((select max(creation) from `tabCrecheConnect Reply` where thread = %(thread)s), t.creation),
+			coalesce((select max(creation) from `tabCrecheConnect Reshare` where thread = %(thread)s), t.creation)
+		)
+		where t.name = %(thread)s
+		""",
+		{"thread": thread},
+	)
+
+
 def notify_audience(thread: str):
 	frappe.enqueue(
 		"creche_connect.api.send_activity",
@@ -865,10 +880,7 @@ def toggle_reshare(
 				"designations": [{"designation": d} for d in designations or []],
 			}
 		).insert(ignore_permissions=True)
-		frappe.db.set_value(
-			"CrecheConnect Thread", thread, "last_activity", now_datetime(), update_modified=False
-		)
-		notify_audience(thread)
+	notify_audience(thread)
 	return serialize(load_threads({"name": thread}), me)[0]
 
 

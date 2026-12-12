@@ -73,6 +73,10 @@ class CrecheConnectThread(Document):
 		if self.is_new() and self.poll_closes_at and get_datetime(self.poll_closes_at) <= now_datetime():
 			frappe.throw(_("Pick a deadline in the future"))
 
+	def before_insert(self):
+		if self.creation:
+			self.last_activity = self.creation
+
 	def after_insert(self):
 		push.queue("thread_created", self.name)
 
