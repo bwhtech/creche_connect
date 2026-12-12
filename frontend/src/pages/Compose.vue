@@ -228,7 +228,10 @@ async function post() {
                 <Switch v-model="poll.multiple" :label="__('Allow more than one answer')" />
                 <Switch v-model="poll.anonymous" :label="__('Anonymous votes')" />
                 <Switch :model-value="!!poll.closesAt" :label="__('Set a deadline')" @update:model-value="setDeadline" />
-                <DateTimePicker v-if="poll.closesAt" v-model="poll.closesAt" :label="__('Voting closes')" format="ddd D MMM YYYY, h:mm A" />
+                <div v-if="poll.closesAt" class="flex items-center justify-between gap-3">
+                  <label for="compose-closes" class="shrink-0 text-base leading-tight text-ink-gray-8">{{ __('Voting closes') }}</label>
+                  <DateTimePicker id="compose-closes" v-model="poll.closesAt" variant="outline" format="ddd D MMM, h:mm A" />
+                </div>
               </div>
             </div>
             <div>
