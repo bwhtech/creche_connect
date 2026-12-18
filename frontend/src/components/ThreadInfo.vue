@@ -47,7 +47,7 @@ const seenPct = computed(() => (props.reach ? Math.min(100, Math.round((props.th
         <h2 class="text-sm text-ink-gray-6">{{ __('Acknowledged') }}</h2>
         <span class="text-xs text-ink-gray-6 tabular-nums">{{ __('{0} of {1}', thread.acks.length, reach) }}</span>
       </div>
-      <ul class="mt-2.5 max-h-80 space-y-1 overflow-y-auto">
+      <ul class="mt-2.5 max-h-52 space-y-1 overflow-y-auto lg:max-h-72">
         <li v-for="uid in thread.acks" :key="uid" class="flex items-center gap-2.5 py-1">
           <Avatar :label="userById(uid).name" :image="userById(uid).image" size="sm" />
           <div class="min-w-0">
