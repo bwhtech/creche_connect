@@ -80,8 +80,7 @@ function toggle() {
 
 <template>
   <div
-    class="thread-card cursor-pointer overflow-hidden border-b transition-colors"
-    :class="thread.unread ? 'border-outline-blue-1 bg-surface-blue-1 hover:border-outline-blue-2' : 'border-outline-gray-1 bg-surface-base hover:border-outline-gray-2 md:hover:bg-surface-gray-1'"
+    class="thread-card cursor-pointer overflow-hidden border-b border-outline-gray-1 bg-surface-base transition-colors hover:border-outline-gray-2 md:hover:bg-surface-gray-1"
     @click="open"
   >
     <div class="px-4 pt-3.5 pb-2 min-[360px]:pl-[4.125rem]">
