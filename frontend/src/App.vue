@@ -143,10 +143,7 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
             </div>
 
             <template v-if="pinned.length">
-              <div class="flex items-center px-2 pt-6 pb-1.5">
-                <span class="text-sm text-ink-gray-6">{{ __('Program resources') }}</span>
-                <Button class="ml-auto" size="sm" variant="ghost" icon="lucide-ellipsis" :aria-label="__('All resources')" route="/resources" />
-              </div>
+              <div class="px-2 pt-6 pb-1.5 text-sm text-ink-gray-6">{{ __('Program resources') }}</div>
               <div class="space-y-0.5">
                 <SidebarItem
                   v-for="r in pinned"
