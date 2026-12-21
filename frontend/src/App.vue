@@ -137,7 +137,7 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
               <SidebarItem :label="__('Search')" icon="lucide-search" route="/search" :active="route.path === '/search'" />
               <SidebarItem v-for="n in mainNav" :key="n.to" :label="n.label" :icon="n.icon" :route="n.to" :active="isActive(n.to)" :class="n.class">
                 <template v-if="n.count" #suffix>
-                  <span class="text-xs text-ink-gray-6 tabular-nums">{{ n.count }}</span>
+                  <span class="mr-2 text-xs text-ink-gray-6 tabular-nums">{{ n.count }}</span>
                 </template>
               </SidebarItem>
             </div>
@@ -154,7 +154,7 @@ const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
                   :active="route.path === '/resources' && route.query.r === r.id"
                 >
                   <template v-if="r.files.length > 1" #suffix>
-                    <span class="text-xs text-ink-gray-6 tabular-nums">{{ r.files.length }}</span>
+                    <span class="mr-2 text-xs text-ink-gray-6 tabular-nums">{{ r.files.length }}</span>
                   </template>
                 </SidebarItem>
               </div>

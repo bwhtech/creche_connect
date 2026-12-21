@@ -28,7 +28,9 @@ const NOTHING = { icon: 'lucide-inbox', title: __('Nothing here'), text: __('No 
   </div>
 
   <div v-else-if="rows.length" class="border-t border-outline-gray-1">
-    <ThreadCard v-for="(t, index) in rows" :key="t.id" :thread="t" :first="index === 0" />
+    <div v-for="(t, index) in rows" :key="t.id" class="border-b border-outline-gray-1 md:py-1">
+      <ThreadCard :thread="t" :first="index === 0" />
+    </div>
   </div>
 
   <div v-else class="py-10 md:rounded-5 md:border md:border-dashed md:border-outline-gray-2 md:py-20">
