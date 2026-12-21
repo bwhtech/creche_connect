@@ -37,6 +37,7 @@ MEMBER_FIELDS = [
 	"designation",
 	"place",
 	"can_post",
+	"user.email as email",
 	"user.user_image as image",
 	"user.enabled as enabled",
 ]
@@ -1063,33 +1064,38 @@ def save_member(
 	enabled: bool | None = None,
 ) -> dict:
 	frappe.only_for(list(ADMIN_ROLES))
-	exists = frappe.db.exists("CrecheConnect Member", email)
+	current = frappe.db.get_value(
+		"User", {"email": email}, ["name", "first_name", "last_name", "enabled"], as_dict=True
+	)
+	user = current and current.name
+	exists = user and frappe.db.exists("CrecheConnect Member", user)
 	if is_new and exists:
 		frappe.throw(_("{0} is already a member").format(frappe.bold(email)), frappe.DuplicateEntryError)
 	first_name, _sep, last_name = full_name.strip().partition(" ")
 	values = {"first_name": first_name, "last_name": last_name}
 	if enabled is not None:
 		values["enabled"] = cint(enabled)
-	current = frappe.db.get_value("User", email, list(values), as_dict=True)
 	if not current:
-		frappe.get_doc(
+		doc = frappe.get_doc(
 			{
 				"doctype": "User",
 				"email": email,
 				**values,
 				"user_type": "Website User",
-				"send_welcome_email": 0,
+				"send_welcome_email": 1,
+				"redirect_url": "/c",
 			}
-		).insert(ignore_permissions=True)
+		)
+		user = doc.insert(ignore_permissions=True).name
 	elif changed := {f: v for f, v in values.items() if (current[f] or "") != (v or "")}:
 		if "enabled" in changed:
-			check_can_set_enabled(email)
-		frappe.get_doc("User", email).update(changed).save(ignore_permissions=True)
+			check_can_set_enabled(user)
+		frappe.get_doc("User", user).update(changed).save(ignore_permissions=True)
 	member = (
-		frappe.get_doc("CrecheConnect Member", email)
+		frappe.get_doc("CrecheConnect Member", user)
 		if exists
-		else frappe.get_doc({"doctype": "CrecheConnect Member", "user": email})
+		else frappe.get_doc({"doctype": "CrecheConnect Member", "user": user})
 	)
 	member.update({"designation": designation, "place": place or None, "can_post": cint(can_post)})
 	member.save(ignore_permissions=True)
-	return get_member(email)
+	return get_member(user)

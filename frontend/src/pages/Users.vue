@@ -37,7 +37,7 @@ function edit(u) {
   const [s, d, b] = chain(u.place).reverse().map((p) => p.id)
   form.value = {
     id: u.id,
-    email: u.id,
+    email: u.email,
     name: u.name,
     designation: u.designation,
     state: s ?? '',

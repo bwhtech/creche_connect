@@ -36,26 +36,25 @@ def place(kind: str, code: str, parent: str | None = None) -> str:
 
 
 def member(uid: str, designation: str, at: str | None, can_post: bool = False) -> str:
-	email = f"{uid}@crecheconnect.test"
-	insert(
+	user = insert(
 		{
 			"doctype": "User",
-			"email": email,
+			"email": f"{uid}@crecheconnect.test",
 			"first_name": uid,
 			"user_type": "Website User",
 			"send_welcome_email": 0,
 		}
-	)
+	).name
 	insert(
 		{
 			"doctype": "CrecheConnect Member",
-			"user": email,
+			"user": user,
 			"designation": designation,
 			"place": at,
 			"can_post": can_post,
 		}
 	)
-	return email
+	return user
 
 
 class IntegrationTestCrecheConnectThread(IntegrationTestCase):
@@ -538,20 +537,31 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 			"insert into tabSessions (user, sid, sessiondata, ipaddress, lastupdate, status) values (%s, %s, '{}', '127.0.0.1', now(), 'Active')",
 			(self.volunteer, frappe.generate_hash(length=20)),
 		)
-		api.save_member(self.volunteer, "volunteer", "Test volunteer", self.block)
+		api.save_member("volunteer@crecheconnect.test", "volunteer", "Test volunteer", self.block)
 		self.assertEqual(frappe.db.get_value("User", self.volunteer, "user_type"), "Website User")
 		self.assertEqual(frappe.db.count("Sessions", {"user": self.volunteer}), 1)
 		frappe.db.delete("Has Role", {"parent": self.volunteer, "role": "Test Desk Role"})
 		frappe.db.delete("Sessions", {"user": self.volunteer})
 
 	def test_renaming_a_member_updates_their_user(self):
-		api.save_member(self.outsider, "Out Sider", "Test volunteer", self.other_state)
+		api.save_member("outsider@crecheconnect.test", "Out Sider", "Test volunteer", self.other_state)
 		self.assertEqual(frappe.db.get_value("User", self.outsider, "full_name"), "Out Sider")
-		api.save_member(self.outsider, "outsider", "Test volunteer", self.other_state)
+		api.save_member("outsider@crecheconnect.test", "outsider", "Test volunteer", self.other_state)
+
+	def test_new_member_is_emailed_a_link_to_set_a_password(self):
+		email = f"{frappe.generate_hash(length=8)}@crecheconnect.test"
+		with patch("frappe.sendmail") as sendmail:
+			added = api.save_member(email, "New Member", "Test volunteer", self.block, is_new=True)
+			renamed = api.save_member(email, "Renamed Member", "Test volunteer", self.block)
+		sendmail.assert_called_once()
+		self.assertEqual(sendmail.call_args.kwargs["recipients"], email)
+		self.assertIn("/update-password?key=", sendmail.call_args.kwargs["args"]["link"])
+		self.assertEqual(frappe.db.get_value("User", added.user, "redirect_url"), "/c")
+		self.assertEqual((renamed.user, renamed.email), (added.user, email))
 
 	def set_enabled(self, user: str, enabled: bool):
 		m = api.get_member(user)
-		api.save_member(user, m.full_name, m.designation, m.place, m.can_post, enabled=enabled)
+		api.save_member(m.email, m.full_name, m.designation, m.place, m.can_post, enabled=enabled)
 
 	def disable(self, user: str):
 		self.addCleanup(self.set_enabled, user, True)
@@ -586,7 +596,7 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 
 	def test_saving_without_enabled_keeps_a_member_disabled(self):
 		self.disable(self.outsider)
-		api.save_member(self.outsider, "outsider", "Test volunteer", self.other_state)
+		api.save_member("outsider@crecheconnect.test", "outsider", "Test volunteer", self.other_state)
 		self.assertFalse(api.get_member(self.outsider).enabled)
 
 	def test_who_can_disable_a_member(self):
@@ -784,8 +794,14 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 			self.assertEqual(
 				frappe.get_list(child, parent_doctype="CrecheConnect Thread", fields=["parent"]), []
 			)
-		stranger = "media-stranger@crecheconnect.test"
-		insert({"doctype": "User", "email": stranger, "first_name": "stranger", "user_type": "Website User"})
+		stranger = insert(
+			{
+				"doctype": "User",
+				"email": "media-stranger@crecheconnect.test",
+				"first_name": "stranger",
+				"user_type": "Website User",
+			}
+		).name
 		frappe.set_user("Administrator")
 		everyone = self.post("Administrator", [self.root])
 		frappe.set_user(self.volunteer)
@@ -864,8 +880,14 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertEqual((file.attached_to_doctype, file.attached_to_name), (resource.doctype, resource.name))
 		frappe.set_user(self.volunteer)
 		self.assertTrue(file.is_downloadable())
-		stranger = "stranger@crecheconnect.test"
-		insert({"doctype": "User", "email": stranger, "first_name": "stranger", "user_type": "Website User"})
+		stranger = insert(
+			{
+				"doctype": "User",
+				"email": "stranger@crecheconnect.test",
+				"first_name": "stranger",
+				"user_type": "Website User",
+			}
+		).name
 		frappe.set_user("Administrator")
 		everyone = self.post("Administrator", [self.root])
 		frappe.set_user(self.volunteer)
