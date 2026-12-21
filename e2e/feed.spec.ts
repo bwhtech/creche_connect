@@ -89,3 +89,16 @@ test('switching the theme briefly adds a strip that iOS reads the status bar col
   await expect(strip).toHaveCount(1)
   await expect(strip).toHaveCount(0)
 })
+
+test('unread threads do not make the page scroll past the app', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 })
+  await page.route(/api\.get_threads/, async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    for (const thread of json.message.threads) thread.unread = true
+    await route.fulfill({ response, json })
+  })
+  await page.goto('/c/')
+  await expect(page.getByText('Unread:').first()).toBeAttached()
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(700)
+})
