@@ -408,26 +408,47 @@ export async function toggleReshare(t, note = '', geo?: { places: string[]; desi
   for (const x of copies(t)) Object.assign(x, fresh)
 }
 
+const REACTION_PAUSE = 500
+const reacting = new Map<string, { saved?: string; wanted?: string; at: number }>()
+const myReaction = (reactions: Record<string, string[]>) => Object.keys(reactions).find((e) => reactions[e].includes(state.me.id))
+function withMyReaction(reactions: Record<string, string[]>, emoji?: string) {
+  const others = Object.entries(reactions).map(([e, uids]) => [e, uids.filter((id) => id !== state.me.id)] as const)
+  const next = Object.fromEntries(others.filter(([, uids]) => uids.length))
+  if (emoji) next[emoji] = [...(next[emoji] ?? []), state.me.id]
+  return next
+}
+
 export async function toggleReaction(target, emoji: string, doctype: MessageDoctype) {
-  const before = target.reactions
-  const others = Object.entries(before as Record<string, string[]>)
-    .map(([e, uids]) => [e, uids.filter((id) => id !== state.me.id)] as const)
-    .filter(([, uids]) => uids.length)
-  const next = Object.fromEntries(others)
-  if (!before[emoji]?.includes(state.me.id)) next[emoji] = [...(next[emoji] ?? []), state.me.id]
-  target.reactions = next
+  const key = `${doctype}:${target.id}`
+  const mine = myReaction(target.reactions)
+  const pending = reacting.get(key)
+  const tap = pending ?? { saved: mine, wanted: mine, at: 0 }
+  tap.wanted = tap.wanted === emoji ? undefined : emoji
+  tap.at = Date.now()
+  target.reactions = withMyReaction(target.reactions, tap.wanted)
+  if (pending) return
+  reacting.set(key, tap)
+  const left = () => tap.at + REACTION_PAUSE - Date.now()
   try {
-    await post('creche_connect.api.toggle_reaction', { doctype, name: target.id, emoji })
+    do {
+      while (left() > 0) await new Promise((r) => setTimeout(r, left()))
+      const { wanted } = tap
+      if (wanted !== tap.saved) await post('creche_connect.api.toggle_reaction', { doctype, name: target.id, emoji: wanted ?? tap.saved })
+      tap.saved = wanted
+    } while (tap.wanted !== tap.saved)
   } catch (e) {
-    target.reactions = before
+    target.reactions = withMyReaction(target.reactions, tap.saved)
     throw e
+  } finally {
+    reacting.delete(key)
   }
 }
 
 export function applyUpdate(t, { thread, reply, reactions, poll }) {
   if (t?.id !== thread) return
   const target = reply ? t.replies?.find((r) => r.id === reply) : t
-  if (target) target.reactions = reactions
+  const tap = reacting.get(`${reply ? 'CrecheConnect Reply' : 'CrecheConnect Thread'}:${reply ?? thread}`)
+  if (target) target.reactions = tap ? withMyReaction(reactions, tap.wanted) : reactions
   if (!poll || !t.poll) return
   const { options, ...totals } = poll
   Object.assign(t.poll, totals)
