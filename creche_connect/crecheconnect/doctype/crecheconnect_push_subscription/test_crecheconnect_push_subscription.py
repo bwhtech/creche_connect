@@ -68,7 +68,9 @@ class IntegrationTestCrecheConnectPush(IntegrationTestCase):
 			thread = self.post(self.coordinator, [self.district])
 			api.add_reply(thread, "<p>Hi</p>")
 		jobs = {call.args[0] for call in enqueue.call_args_list}
-		self.assertLessEqual({"creche_connect.push.thread_created", "creche_connect.push.reply_created"}, jobs)
+		self.assertLessEqual(
+			{"creche_connect.push.thread_created", "creche_connect.push.reply_created"}, jobs
+		)
 
 	def test_disabled_user_gets_nothing(self):
 		thread = self.post(self.coordinator, [self.district])

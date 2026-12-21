@@ -92,7 +92,7 @@ def preview(html: str | None) -> str:
 
 
 def queue(job: str, name):
-	if frappe.db.exists(SUBSCRIPTION):
+	if frappe.db.count(SUBSCRIPTION):
 		frappe.enqueue(f"creche_connect.push.{job}", enqueue_after_commit=True, name=str(name))
 
 
