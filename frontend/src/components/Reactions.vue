@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { Avatar, BottomSheet, Button, Popover, Tooltip, toast } from 'frappe-ui'
 import { __ } from '../lib/translate'
-import { state, useMe, toggleReaction, namesOf as names, isMobile, userById, type MessageDoctype } from '../lib/store'
+import { errorText, state, useMe, toggleReaction, namesOf as names, isMobile, userById, type MessageDoctype } from '../lib/store'
 
 const props = defineProps<{ target: any; doctype: MessageDoctype }>()
 const me = useMe()
@@ -23,7 +23,7 @@ const pillClass = (mine: boolean) => [
 ]
 
 function toggle(emoji: string) {
-  toggleReaction(props.target, emoji, props.doctype).catch(() => toast.error(__('Could not save your reaction')))
+  toggleReaction(props.target, emoji, props.doctype).catch((e) => toast.error(errorText(e, __('Could not save your reaction'))))
 }
 function pick(emoji: string) {
   toggle(emoji)
