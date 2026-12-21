@@ -63,6 +63,15 @@ class IntegrationTestCrecheConnectPush(IntegrationTestCase):
 		self.assertEqual(set(sent), {self.volunteer})
 		self.assertEqual(sent[self.volunteer]["url"], f"/c/threads/{thread}")
 
+	def test_posting_queues_a_push(self):
+		with patch("frappe.enqueue") as enqueue:
+			thread = self.post(self.coordinator, [self.district])
+			api.add_reply(thread, "<p>Hi</p>")
+		jobs = {call.args[0] for call in enqueue.call_args_list}
+		self.assertLessEqual(
+			{"creche_connect.push.thread_created", "creche_connect.push.reply_created"}, jobs
+		)
+
 	def test_disabled_user_gets_nothing(self):
 		thread = self.post(self.coordinator, [self.district])
 		frappe.db.set_value("User", self.volunteer, "enabled", 0)
