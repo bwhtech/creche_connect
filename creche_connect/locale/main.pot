@@ -1540,6 +1540,10 @@ msgstr ""
 msgid "To acknowledge"
 msgstr ""
 
+#: frontend/src/lib/store.ts:40
+msgid "Too many requests. Wait a minute and try again."
+msgstr ""
+
 #: frontend/src/pages/Compose.vue:143 frontend/src/pages/Thread.vue:256
 msgid "Topic"
 msgstr ""

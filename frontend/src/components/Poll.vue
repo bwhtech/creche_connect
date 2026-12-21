@@ -29,8 +29,17 @@ const hint = computed(() => {
   return poll.value.voted ? __('You voted · tap to change') : __('Tap to vote · results show after you vote')
 })
 
-function pick(o) {
-  vote(props.thread, o.id).catch((e) => toast.error(errorText(e, __('Could not save your vote'))))
+let voting = false
+async function pick(o) {
+  if (voting) return
+  voting = true
+  try {
+    await vote(props.thread, o.id)
+  } catch (e) {
+    toast.error(errorText(e, __('Could not save your vote')))
+  } finally {
+    voting = false
+  }
 }
 
 const reminding = ref(false)

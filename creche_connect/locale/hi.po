@@ -1522,6 +1522,10 @@ msgstr ""
 msgid "To acknowledge"
 msgstr "पुष्टि बाकी"
 
+#: frontend/src/lib/store.ts:40
+msgid "Too many requests. Wait a minute and try again."
+msgstr "बहुत ज़्यादा अनुरोध हो गए। एक मिनट रुककर फिर कोशिश करें।"
+
 #: frontend/src/pages/Compose.vue:143 frontend/src/pages/Thread.vue:256
 msgid "Topic"
 msgstr "विषय"

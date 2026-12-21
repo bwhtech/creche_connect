@@ -36,7 +36,8 @@ export const when = (s: string) => dayjsLocal(s)
 dayjs.updateLocale('en', {
   relativeTime: { future: 'in %s', past: '%s', s: 'now', m: '1m', mm: '%dm', h: '1h', hh: '%dh', d: '1d', dd: '%dd', M: '1mo', MM: '%dmo', y: '1y', yy: '%dy' },
 })
-export const errorText = (e, fallback: string) => e?.messages?.[0] ?? fallback
+export const errorText = (e, fallback: string) =>
+  e?.status === 429 ? __('Too many requests. Wait a minute and try again.') : (e?.messages?.find((m) => m !== 'Internal Server Error') ?? fallback)
 
 const BUSY = ['QueryDeadlockError', 'QueryTimeoutError']
 async function post(method: string, params = {}, tries = 5) {
