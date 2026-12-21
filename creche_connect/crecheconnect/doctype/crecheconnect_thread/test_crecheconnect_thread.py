@@ -559,9 +559,16 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("User", added.user, "redirect_url"), "/c")
 		self.assertEqual((renamed.user, renamed.email), (added.user, email))
 
+	def test_only_admins_get_member_emails(self):
+		self.assertTrue(all(m.email for m in api.get_boot()["members"]))
+		frappe.set_user(self.volunteer)
+		boot = api.get_boot()
+		self.assertFalse(any("email" in m for m in [boot["me"], *boot["members"]]))
+
 	def set_enabled(self, user: str, enabled: bool):
 		m = api.get_member(user)
-		api.save_member(m.email, m.full_name, m.designation, m.place, m.can_post, enabled=enabled)
+		email = frappe.db.get_value("User", user, "email")
+		api.save_member(email, m.full_name, m.designation, m.place, m.can_post, enabled=enabled)
 
 	def disable(self, user: str):
 		self.addCleanup(self.set_enabled, user, True)

@@ -37,7 +37,6 @@ MEMBER_FIELDS = [
 	"designation",
 	"place",
 	"can_post",
-	"user.email as email",
 	"user.user_image as image",
 	"user.enabled as enabled",
 ]
@@ -521,7 +520,8 @@ def live_totals(thread: str, reply: str | None = None) -> dict:
 @frappe.whitelist(methods=["GET"])
 def get_boot() -> dict:
 	me = get_me()
-	members = frappe.get_all("CrecheConnect Member", fields=MEMBER_FIELDS, order_by="full_name asc")
+	fields = [*MEMBER_FIELDS, "user.email as email"] if me.is_admin else MEMBER_FIELDS
+	members = frappe.get_all("CrecheConnect Member", fields=fields, order_by="full_name asc")
 	admins = set(
 		frappe.get_all(
 			"Has Role",
@@ -1098,4 +1098,6 @@ def save_member(
 	)
 	member.update({"designation": designation, "place": place or None, "can_post": cint(can_post)})
 	member.save(ignore_permissions=True)
-	return get_member(user)
+	saved = get_member(user)
+	saved.email = email
+	return saved
