@@ -50,7 +50,7 @@ fetchEditHistory(props.doctype, props.name)
       <p v-else-if="error" class="text-p-sm text-ink-red-6">{{ error }}</p>
       <div v-else class="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
         <div v-if="isMobile" class="flex flex-wrap justify-center">
-          <button v-for="(v, i) in versions" :key="v.at" type="button" class="flex size-8 items-center justify-center" :aria-label="label(i)" :aria-pressed="i === current" @click="current = i">
+          <button v-for="(v, i) in versions" :key="v.at" type="button" class="flex size-11 items-center justify-center" :aria-label="label(i)" :aria-pressed="i === current" @click="current = i">
             <span class="size-2 rounded-full transition-transform" :class="i === current ? 'scale-125 bg-surface-gray-9' : 'bg-surface-gray-3'" />
           </button>
         </div>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Button, toast } from 'frappe-ui'
-import { errorText, setSaved } from '../lib/store'
+import { errorText, isMobile, setSaved } from '../lib/store'
 import { __ } from '../lib/translate'
 
 const props = defineProps<{ thread: any }>()
@@ -18,6 +18,7 @@ async function toggle() {
     variant="ghost"
     size="sm"
     :aria-label="thread.saved ? __('Remove from saved') : __('Save')"
+    :tooltip="isMobile ? undefined : thread.saved ? __('Remove from saved') : __('Save')"
     :aria-pressed="thread.saved"
     :disabled="busy"
     @click="toggle"

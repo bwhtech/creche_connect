@@ -16,7 +16,7 @@ const NOTHING = { icon: 'lucide-inbox', title: __('Nothing here'), text: __('No 
 </script>
 
 <template>
-  <div v-if="loading" class="border-t border-outline-gray-1">
+  <div v-if="loading" class="border-outline-gray-1 max-md:border-t">
     <div v-for="i in 4" :key="i" class="border-b border-outline-gray-1 p-4 md:flex md:gap-2.5">
       <div class="flex items-center gap-2.5 md:contents">
         <Skeleton class="size-10 shrink-0 rounded-full" />
@@ -30,7 +30,7 @@ const NOTHING = { icon: 'lucide-inbox', title: __('Nothing here'), text: __('No 
     </div>
   </div>
 
-  <div v-else-if="rows.length" class="border-t border-outline-gray-1">
+  <div v-else-if="rows.length" class="border-outline-gray-1 max-md:border-t">
     <div v-for="(t, index) in rows" :key="t.id" class="border-b border-outline-gray-1 md:py-1">
       <ThreadCard :thread="t" :first="index === 0" />
     </div>

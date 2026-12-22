@@ -203,7 +203,7 @@ const editing = ref<{ title: string; body: string } | null>(null)
 const saving = ref(false)
 const showHistory = ref(false)
 const threadMenu = computed(() => [
-  { label: __('Share'), icon: 'lucide-share-2', onClick: () => shareThread(thread.value) },
+  { label: __('Share'), icon: 'lucide-share-2', disabled: !online.value, onClick: () => shareThread(thread.value) },
   !isAuthor(thread.value.authorId) && thread.value.notify !== 'Mute' && notifyItem('Follow', __('Follow replies'), __('Unfollow'), 'lucide-bell-plus'),
   thread.value.notify !== 'Follow' && notifyItem('Mute', __('Mute'), __('Unmute'), 'lucide-bell-off'),
   isAuthor(thread.value.authorId) && { label: __('Edit'), icon: 'lucide-pencil', disabled: !online.value, onClick: () => (editing.value = { title: thread.value.title, body: thread.value.body }) },
@@ -306,12 +306,12 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               </div>
               <Dropdown
                 v-if="!partial && threadMenu.length && !editing"
-                class="ml-auto shrink-0"
+                class="-mr-1.5 ml-auto shrink-0"
                 align="end"
                 :options="threadMenu"
                 :button="{ icon: 'lucide-ellipsis', variant: 'ghost', 'aria-label': __('Thread actions') }"
               />
-              <span v-else-if="partial && !editing" class="size-7 shrink-0" aria-hidden="true" />
+              <span v-else-if="partial && !editing" class="-mr-1.5 size-7 shrink-0" aria-hidden="true" />
             </div>
 
             <div v-if="editing" class="mt-6 md:mt-8">
@@ -342,7 +342,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
 
             <div class="mt-5 space-y-4 md:mt-8 md:space-y-6">
               <TagChips v-if="thread.tags.length" :tags="thread.tags" />
-              <fieldset :disabled="!online" class="-ml-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 disabled:opacity-50 md:gap-x-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><Button v-if="thread.canReply && online" variant="ghost" size="sm" icon-left="lucide-message-square" :label="__('Reply')" @click="focusReply" /><ReshareButton :thread="thread" /><Button variant="ghost" size="sm" :icon="isMobile ? 'lucide-share-2' : undefined" :icon-left="isMobile ? undefined : 'lucide-share-2'" :label="__('Share')" @click="shareThread(thread)" /><SaveButton :thread="thread" class="ml-auto" /></fieldset>
+              <fieldset :disabled="!online" class="-mx-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 disabled:opacity-50 md:gap-x-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><Button v-if="thread.canReply && online" variant="ghost" size="sm" icon-left="lucide-message-square" :label="__('Reply')" @click="focusReply" /><ReshareButton :thread="thread" /><Button variant="ghost" size="sm" :icon="isMobile ? 'lucide-share-2' : undefined" :icon-left="isMobile ? undefined : 'lucide-share-2'" :label="__('Share')" @click="shareThread(thread)" /><SaveButton :thread="thread" class="ml-auto" /></fieldset>
               <div v-for="r in thread.reshareNotes" :key="r.user" class="flex gap-2.5">
                 <span class="lucide-repeat-2 mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
                 <p class="text-p-sm text-ink-gray-8">
@@ -393,7 +393,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
         </div>
 
         <div class="border-t border-outline-gray-1 bg-surface-base">
-          <div class="mx-auto max-w-[770px] px-3 py-2 sm:px-6 sm:py-4">
+          <div class="mx-auto max-w-[770px] px-4 py-2 sm:px-6 sm:py-4">
             <div v-if="!online && thread.canReply" class="flex items-center gap-2 rounded-4 bg-surface-gray-2 px-3 py-3 text-sm text-ink-gray-6">
               <span class="lucide-wifi-off size-4 shrink-0" aria-hidden="true" />{{ __('You can reply once you are back online.') }}
             </div>

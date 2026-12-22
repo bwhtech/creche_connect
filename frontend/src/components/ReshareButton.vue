@@ -24,7 +24,7 @@ const trigger = computed(() => ({
   class: mine.value && '!text-ink-green-6',
   loading: busy.value && !open.value,
   'aria-label': mine.value ? __('Reshared') : __('Reshare'),
-  tooltip: isMobile.value ? undefined : __('Reshare to the feed'),
+  tooltip: isMobile.value ? undefined : mine.value ? __('Reshared') : __('Reshare to the feed'),
 }))
 const menu = computed(() =>
   mine.value

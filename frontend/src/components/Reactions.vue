@@ -58,7 +58,7 @@ function pick(emoji: string) {
     <Button v-if="isMobile && !entries.length" size="sm" variant="ghost" icon="lucide-smile-plus" :aria-label="__('Add reaction')" @click="open = true" />
     <Popover v-else-if="!isMobile" v-model:open="open">
       <template #trigger>
-        <Button size="sm" variant="ghost" icon="lucide-smile-plus" :aria-label="__('Add reaction')" />
+        <Button size="sm" variant="ghost" icon="lucide-smile-plus" :aria-label="__('Add reaction')" :tooltip="__('Add reaction')" />
       </template>
       <template #default>
         <div class="flex gap-0.5 rounded-4 bg-surface-elevation-2 p-1 shadow-md">

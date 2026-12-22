@@ -92,13 +92,13 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
         <div v-if="!typed && recent.length" class="mt-4">
           <div class="flex items-center px-2 pb-1 text-sm text-ink-gray-6">
             {{ __('Recent searches') }}
-            <button type="button" class="ml-auto hover:text-ink-gray-8" @click="recent = []">{{ __('Clear') }}</button>
+            <button type="button" class="-my-2 ml-auto px-2 py-2 hover:text-ink-gray-8 active:opacity-70" @click="recent = []">{{ __('Clear') }}</button>
           </div>
           <button
             v-for="r in recent"
             :key="r"
             type="button"
-            class="flex w-full items-center gap-2 rounded-4 px-2 py-2 text-left text-base text-ink-gray-8 hover:bg-surface-gray-1 active:bg-surface-gray-2"
+            class="flex w-full items-center gap-2 rounded-4 px-2 py-2 text-left text-base text-ink-gray-8 hover:bg-surface-gray-1 active:bg-surface-gray-2 max-md:min-h-11"
             @click="query = r"
           >
             <span class="lucide-history size-4 text-ink-gray-6" aria-hidden="true" />

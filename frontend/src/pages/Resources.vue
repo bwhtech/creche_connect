@@ -164,7 +164,7 @@ function togglePin(r, pinned: boolean) {
       </aside>
 
       <div v-if="selected" class="min-w-0 flex-1 overflow-y-auto">
-        <div class="mx-auto max-w-[720px] px-3 pt-6 pb-20 sm:px-6 md:pt-8">
+        <div class="mx-auto max-w-[720px] px-4 pt-6 pb-20 sm:px-6 md:pt-8">
           <div class="flex items-start gap-3">
             <span class="inline-flex size-10 shrink-0 items-center justify-center rounded-5" :class="[kindOf(selected).soft, kindOf(selected).ink]">
               <span :class="kindOf(selected).icon" class="size-5" aria-hidden="true" />
@@ -193,7 +193,7 @@ function togglePin(r, pinned: boolean) {
               class="flex items-center gap-3 rounded-4 px-3 py-2.5 hover:bg-surface-gray-1 active:bg-surface-gray-2"
               @click.exact="viewable(f) && ($event.preventDefault(), view(f))"
             >
-              <span v-if="selected.files.length > 1" class="w-4 shrink-0 text-right text-xs text-ink-gray-5 tabular-nums">{{ i + 1 }}</span>
+              <span v-if="selected.files.length > 1" class="w-4 shrink-0 text-right text-xs text-ink-gray-6 tabular-nums">{{ i + 1 }}</span>
               <span :class="fileIcon(f)" class="size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
               <span class="min-w-0 flex-1 truncate text-base text-ink-gray-8" :title="fileLabel(f)">{{ fileLabel(f) }}</span>
               <span :class="viewable(f) ? 'lucide-eye' : 'lucide-arrow-up-right'" class="size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />

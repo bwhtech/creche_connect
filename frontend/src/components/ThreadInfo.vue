@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import { Avatar, Progress } from 'frappe-ui'
 import { userById, placeById, colorOf } from '../lib/store'
 
@@ -48,12 +49,14 @@ const seenPct = computed(() => (props.reach ? Math.min(100, Math.round((props.th
         <span class="text-xs text-ink-gray-6 tabular-nums">{{ __('{0} of {1}', thread.acks.length, reach) }}</span>
       </div>
       <ul class="mt-2.5 max-h-52 space-y-1 overflow-y-auto lg:max-h-72">
-        <li v-for="uid in thread.acks" :key="uid" class="flex items-center gap-2.5 py-1">
-          <Avatar :label="userById(uid).name" :image="userById(uid).image" size="sm" />
-          <div class="min-w-0">
-            <div class="truncate text-sm text-ink-gray-8">{{ userById(uid).name }}</div>
-            <div v-if="userById(uid).designation" class="truncate text-xs text-ink-gray-6">{{ __(userById(uid).designation) }}</div>
-          </div>
+        <li v-for="uid in thread.acks" :key="uid">
+          <RouterLink :to="`/people/${uid}`" class="-mx-2 flex items-center gap-2.5 rounded-4 px-2 py-1 hover:bg-surface-gray-1 active:bg-surface-gray-2">
+            <Avatar :label="userById(uid).name" :image="userById(uid).image" size="sm" />
+            <div class="min-w-0">
+              <div class="truncate text-sm text-ink-gray-8">{{ userById(uid).name }}</div>
+              <div v-if="userById(uid).designation" class="truncate text-xs text-ink-gray-6">{{ __(userById(uid).designation) }}</div>
+            </div>
+          </RouterLink>
         </li>
       </ul>
     </section>
