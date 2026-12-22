@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Avatar, Badge, Breadcrumbs, Button, PageHeader, PageHeaderBackButton, PageHeaderMobile } from 'frappe-ui'
+import { Avatar, Breadcrumbs, Button, PageHeader, PageHeaderBackButton, PageHeaderMobile } from 'frappe-ui'
 import FeedList from '../components/FeedList.vue'
 import StatusPage from '../components/StatusPage.vue'
 import AvatarPicker from '../components/AvatarPicker.vue'
@@ -62,10 +62,7 @@ watch(() => props.id, () => load(), { immediate: true })
             </span>
           </button>
           <Avatar v-else :label="user.name" :image="user.image" size="3xl" class="!size-24 !text-3xl" />
-          <div class="mt-4 flex max-w-full items-center gap-2">
-            <h1 class="min-w-0 truncate text-2xl font-semibold text-ink-gray-9">{{ user.name }}</h1>
-            <Badge v-if="user.admin" :label="__('Admin')" theme="gray" variant="subtle" size="sm" />
-          </div>
+          <h1 class="mt-4 max-w-full truncate text-2xl font-semibold text-ink-gray-9">{{ user.name }}</h1>
           <p class="mt-0.5 text-p-base text-ink-gray-6">{{ user.title }}</p>
         </div>
 
