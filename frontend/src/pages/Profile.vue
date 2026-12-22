@@ -49,8 +49,8 @@ watch(() => props.id, () => load(), { immediate: true })
       <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: user.name }]" />
     </PageHeader>
 
-    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain md:flex">
-      <aside class="px-4 pt-8 pb-6 md:w-[22rem] md:shrink-0 md:border-e md:border-outline-gray-1 md:px-6 md:pt-10">
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain md:flex md:overflow-hidden">
+      <aside class="px-4 pt-8 pb-6 md:w-[22rem] md:shrink-0 md:overflow-y-auto md:border-e md:border-outline-gray-1 md:px-6 md:pt-10">
         <div class="flex flex-col items-center text-center">
           <button v-if="mine" type="button" class="group relative rounded-full active:opacity-70" :aria-label="user.image ? __('Change photo') : __('Add photo')" @click="picking = true">
             <Avatar :label="user.name" :image="user.image" size="3xl" class="!size-24 !text-3xl" />
@@ -77,7 +77,7 @@ watch(() => props.id, () => load(), { immediate: true })
         </dl>
       </aside>
 
-      <section class="min-w-0 flex-1 border-t-8 border-surface-gray-1 pb-12 md:border-t-0 md:pt-6">
+      <section class="min-w-0 flex-1 md:overflow-y-auto md:overscroll-contain border-t-8 border-surface-gray-1 pb-12 md:border-t-0 md:pt-6">
         <div class="mx-auto max-w-[680px] md:px-3">
           <h2 class="px-4 pt-4 pb-3 text-base !font-semibold text-ink-gray-9 max-md:text-lg md:pt-0">{{ __('Posts by {0}', first) }}</h2>
           <FeedList v-if="loading || posts.length" :rows="posts" :loading="loading" />
