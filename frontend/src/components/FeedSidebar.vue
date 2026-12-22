@@ -38,7 +38,7 @@ watch(
 </script>
 
 <template>
-  <aside class="w-[20rem] shrink-0 divide-y divide-outline-gray-1 overflow-y-auto border-l border-outline-gray-1 px-3 pt-2 pb-10">
+  <aside class="w-[20rem] shrink-0 divide-y divide-outline-gray-1 overflow-y-auto border-outline-gray-1 px-3 pt-2 pb-10" :class="{ 'border-l': state.counts.ack || tags.length > 1 }">
     <section v-if="state.counts.ack" class="py-4">
       <div class="mb-2 flex items-center gap-2 px-2">
         <h2 class="text-sm text-ink-gray-5">{{ __('Needs your acknowledgment') }}</h2>

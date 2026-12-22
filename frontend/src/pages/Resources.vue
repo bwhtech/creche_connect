@@ -139,14 +139,14 @@ function togglePin(r, pinned: boolean) {
 
     <div class="flex min-h-0 flex-1">
       <aside v-if="!isMobile || !selected" class="space-y-0.5 overflow-y-auto p-2 max-md:px-3 md:w-[18rem] md:shrink-0 md:border-r md:border-outline-gray-1" :class="isMobile && 'flex-1'">
-        <TextInput v-if="state.resources.length > 6" v-model="find" class="mb-2" :placeholder="__('Search resources')" :aria-label="__('Search resources')">
+        <TextInput v-if="state.resources.length > 6" v-model="find" class="mb-2" :size="isMobile ? 'lg' : 'sm'" :placeholder="__('Search resources')" :aria-label="__('Search resources')">
           <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
         </TextInput>
         <button
           v-for="r in shown"
           :key="r.id"
           class="flex w-full items-center gap-3 rounded-4 px-2 py-2 text-left"
-          :class="selected?.id === r.id ? 'bg-surface-gray-3' : 'hover:bg-surface-gray-1'"
+          :class="selected?.id === r.id ? 'bg-surface-gray-3' : 'hover:bg-surface-gray-1 active:bg-surface-gray-2'"
           @click="pick(r)"
         >
           <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-5" :class="[kindOf(r).soft, kindOf(r).ink]">
@@ -189,7 +189,7 @@ function togglePin(r, pinned: boolean) {
               :href="f.url"
               target="_blank"
               rel="noopener"
-              class="flex items-center gap-3 rounded-4 px-3 py-2.5 hover:bg-surface-gray-1"
+              class="flex items-center gap-3 rounded-4 px-3 py-2.5 hover:bg-surface-gray-1 active:bg-surface-gray-2"
               @click.exact="viewable(f) && ($event.preventDefault(), view(f))"
             >
               <span v-if="selected.files.length > 1" class="w-4 shrink-0 text-right text-xs text-ink-gray-5 tabular-nums">{{ i + 1 }}</span>

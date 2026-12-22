@@ -32,12 +32,15 @@ const groups = computed(() => [
   <div class="h-full overflow-y-auto bg-surface-gray-1 px-4 pt-8 pb-28">
     <div class="mx-auto max-w-md">
       <div class="flex flex-col items-center text-center">
-        <button type="button" class="rounded-full active:opacity-70" :aria-label="me.image ? __('Change photo') : __('Add photo')" @click="picking = true">
-          <Avatar :label="me.name" :image="me.image" size="3xl" />
+        <button type="button" class="relative rounded-full active:opacity-70" :aria-label="me.image ? __('Change photo') : __('Add photo')" @click="picking = true">
+          <Avatar :label="me.name" :image="me.image" size="3xl" class="!size-24 !text-3xl" />
+          <span class="absolute right-0 bottom-0 flex size-8 items-center justify-center rounded-full bg-surface-base text-ink-gray-8 shadow-sm ring-1 ring-outline-gray-3" aria-hidden="true">
+            <span class="lucide-camera size-4" />
+          </span>
         </button>
         <div class="mt-5 max-w-full truncate text-2xl font-semibold text-ink-gray-9">{{ me.name }}</div>
         <p v-if="me.admin || me.title" class="text-p-base text-ink-gray-6">{{ [me.admin && __('Admin'), me.title].filter(Boolean).join(' · ') }}</p>
-        <Button variant="subtle" class="mt-4" icon-left="lucide-camera" :label="me.image ? __('Change photo') : __('Add photo')" @click="picking = true" />
+        <Button variant="outline" class="mt-4" icon-left="lucide-user" :label="__('View profile')" :route="`/people/${me.id}`" />
       </div>
 
       <nav v-for="(items, i) in groups" :key="i" class="mt-6 overflow-hidden rounded-7 bg-surface-base">

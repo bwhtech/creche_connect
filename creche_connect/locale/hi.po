@@ -1157,10 +1157,6 @@ msgstr "अगले विकल्प के लिए Enter दबाएँ, 
 msgid "Program resources"
 msgstr "कार्यक्रम संसाधन"
 
-#: frontend/src/App.vue
-msgid "All resources"
-msgstr "सभी संसाधन"
-
 #: frontend/src/pages/Compose.vue:143
 msgid "Question"
 msgstr "सवाल"
@@ -1642,6 +1638,9 @@ msgstr "कौन जवाब दे सकता है"
 #: frontend/src/pages/Compose.vue:221
 msgid "Who is this for?"
 msgstr "यह किसके लिए है?"
+
+msgid "View profile"
+msgstr "प्रोफ़ाइल देखें"
 
 #: creche_connect/crecheconnect/doctype/crecheconnect_reply/crecheconnect_reply.py:33
 msgid "Write a reply or add a picture, audio or video"

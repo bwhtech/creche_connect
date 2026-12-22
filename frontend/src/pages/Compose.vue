@@ -60,7 +60,7 @@ const triedPosting = ref(false)
 const choosingAudience = ref(false)
 const choosingReplies = ref(false)
 const replyPolicies = POLICIES.filter((p) => p.value !== 'posters')
-const audienceLabel = computed(() => (draft.value.places[0] ? placeById(draft.value.places[0]).name : __('Choose a place')))
+const audienceLabel = computed(() => (draft.value.places[0] ? placeById(draft.value.places[0]).name : __('Who is this for?')))
 const people = computed(() => (reach.value === 1 ? __('{0} person', 1) : __('{0} people', reach.value)))
 function askAudience(message?: string) {
   if (isMobile.value) return (choosingAudience.value = true)

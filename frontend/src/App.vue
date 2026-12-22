@@ -156,7 +156,7 @@ const showTabs = computed(() => !/^\/(threads|new|people)/.test(route.path))
                   <span class="mr-2 text-xs text-ink-gray-6 tabular-nums">{{ r.files.length }}</span>
                 </template>
               </SidebarItem>
-              <SidebarItem :label="__('All resources')" icon="lucide-library" route="/resources" :active="route.path === '/resources' && !route.query.r" />
+              <SidebarItem :label="__('All resources')" icon="lucide-library" route="/resources" :active="route.path === '/resources' && !pinned.some((r) => r.id === route.query.r)" />
             </div>
 
             <div class="px-2 pt-6 pb-1.5 text-sm text-ink-gray-6">{{ __('Directory') }}</div>

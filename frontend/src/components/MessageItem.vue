@@ -35,14 +35,14 @@ async function save() {
 <template>
   <div class="group flex gap-3 rounded-4 px-2" :class="compact ? 'py-1' : 'pt-3 pb-1'">
     <div class="w-8 shrink-0">
-      <Avatar v-if="!compact" :label="author.name" :image="author.image" size="lg" />
+      <RouterLink v-if="!compact" :to="`/people/${message.authorId}`" class="block rounded-full active:opacity-70" tabindex="-1" aria-hidden="true"><Avatar :label="author.name" :image="author.image" size="lg" /></RouterLink>
       <span v-else class="invisible block pt-0.5 text-2xs text-ink-gray-5 tabular-nums group-hover:visible">
         {{ when(message.at).format('h:mm') }}
       </span>
     </div>
     <div class="min-w-0 flex-1">
       <div v-if="!compact">
-        <RouterLink :to="`/people/${message.authorId}`" class="block truncate text-sm font-medium text-ink-gray-9 hover:underline">{{ author.name }}</RouterLink>
+        <RouterLink :to="`/people/${message.authorId}`" class="inline-block max-w-full truncate align-top text-sm font-medium text-ink-gray-9 hover:underline active:opacity-70">{{ author.name }}</RouterLink>
         <div class="flex min-w-0 items-center gap-1 text-xs text-ink-gray-6">
           <span v-if="author.title" class="truncate">{{ author.title }} ·</span>
           <Tooltip :text="when(message.at).format('DD MMM YYYY, h:mm A')">

@@ -68,7 +68,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 </script>
 
 <template>
-  <div class="flex items-center gap-1">
+  <div class="flex items-center gap-1 max-md:gap-4">
     <template v-if="recorder">
       <span class="flex items-center gap-1.5 px-1 text-sm text-ink-red-4 tabular-nums">
         <span class="size-2 animate-pulse rounded-full bg-surface-red-5" aria-hidden="true" />{{ clock(seconds) }}

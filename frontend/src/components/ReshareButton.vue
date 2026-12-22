@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Button, Dialog, Dropdown, Switch, Textarea, Tooltip, toast } from 'frappe-ui'
+import { BottomSheet, Button, Dialog, Dropdown, Switch, Textarea, Tooltip, toast } from 'frappe-ui'
 import { __ } from '../lib/translate'
 import { errorText, isMobile, namesOf, reachOf, state, toggleReshare } from '../lib/store'
 import GeoPicker from './GeoPicker.vue'
@@ -62,8 +62,8 @@ async function toggle() {
   <Tooltip v-else-if="count" :text="__('Reshared by {0}', namesOf(thread.reshares))">
     <Button variant="ghost" size="sm" icon-left="lucide-repeat-2" disabled :aria-label="__('Reshared by {0}', namesOf(thread.reshares))">{{ count }}</Button>
   </Tooltip>
-  <Dialog v-if="open" v-model:open="open" :title="__('Reshare')">
-    <div class="-mx-4 max-h-[70dvh] space-y-4 overflow-y-auto overscroll-contain px-4 sm:-mx-6 sm:px-6">
+  <component :is="isMobile ? BottomSheet : Dialog" v-if="open" v-model:open="open" :title="__('Reshare')">
+    <div class="max-h-[70dvh] space-y-4 overflow-y-auto overscroll-contain" :class="isMobile ? 'px-4' : '-mx-4 px-4 sm:-mx-6 sm:px-6'">
       <div class="rounded-4 bg-surface-gray-1 px-3 py-2.5">
         <p class="truncate text-sm font-medium text-ink-gray-9">{{ thread.title }}</p>
         <p class="mt-0.5 text-p-sm text-ink-gray-6">{{ __('Moves this thread back to the top of the feed. People in your area who can already see it will see your note.') }}</p>
@@ -84,11 +84,11 @@ async function toggle() {
           {{ reach ? __('{0} people match this selection', reach) : __('No one matches this audience. Change the place or designation.') }}
         </p>
       </div>
-      <div class="sticky bottom-0 flex flex-wrap justify-end gap-2 bg-surface-elevation-1 pt-2">
+      <div class="sticky bottom-0 flex flex-wrap justify-end gap-2 bg-surface-elevation-1 pt-2" :class="isMobile && 'pb-[max(1rem,env(safe-area-inset-bottom))]'">
         <p v-if="toTeam && !geo.places.length" class="mr-auto self-center text-p-sm text-ink-gray-6 max-sm:basis-full">{{ __('Pick at least one place') }}</p>
         <Button variant="ghost" :label="__('Cancel')" @click="open = false" />
         <Button variant="solid" theme="gray" :label="__('Reshare')" :disabled="toTeam && !reach" :loading="busy" @click="toggle" />
       </div>
     </div>
-  </Dialog>
+  </component>
 </template>
