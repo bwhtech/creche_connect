@@ -9,7 +9,7 @@ const props = defineProps<{ target: any; doctype: MessageDoctype }>()
 const me = useMe()
 const open = ref(false)
 
-const entries = computed(() => Object.entries(props.target.reactions))
+const entries = computed(() => Object.entries(props.target.reactions).sort(([a], [b]) => state.emojis.indexOf(a) - state.emojis.indexOf(b)))
 const total = computed(() => entries.value.reduce((n, [, uids]) => n + uids.length, 0))
 const reactedByMe = computed(() => entries.value.some(([, uids]) => uids.includes(me.value.id)))
 const tab = ref('all')

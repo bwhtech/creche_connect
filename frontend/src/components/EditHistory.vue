@@ -47,7 +47,7 @@ fetchEditHistory(props.doctype, props.name)
   <component :is="isMobile ? BottomSheet : Dialog" v-model:open="open" :title="__('Edit history')" :size="isMobile ? undefined : '4xl'">
     <div :class="isMobile && 'px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]'">
       <LoadingIndicator v-if="!versions && !error" class="mx-auto my-6 size-5 text-ink-gray-6" />
-      <p v-else-if="error" class="text-p-sm text-ink-red-4">{{ error }}</p>
+      <p v-else-if="error" class="text-p-sm text-ink-red-6">{{ error }}</p>
       <div v-else class="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
         <div v-if="isMobile" class="flex flex-wrap justify-center">
           <button v-for="(v, i) in versions" :key="v.at" type="button" class="flex size-8 items-center justify-center" :aria-label="label(i)" :aria-pressed="i === current" @click="current = i">

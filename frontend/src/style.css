@@ -56,6 +56,9 @@
 		[role='switch'] {
 			position: relative;
 		}
+		.menu-content [data-slot='item-list-row'] {
+			min-height: 44px;
+		}
 		:is(button, a, [role='button']):is(.h-6, .h-7)::after,
 		[role='switch']::after {
 			content: '';

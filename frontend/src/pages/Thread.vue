@@ -206,15 +206,15 @@ const threadMenu = computed(() => [
   { label: __('Share'), icon: 'lucide-share-2', onClick: () => shareThread(thread.value) },
   !isAuthor(thread.value.authorId) && thread.value.notify !== 'Mute' && notifyItem('Follow', __('Follow replies'), __('Unfollow'), 'lucide-bell-plus'),
   thread.value.notify !== 'Follow' && notifyItem('Mute', __('Mute'), __('Unmute'), 'lucide-bell-off'),
-  isAuthor(thread.value.authorId) && { label: __('Edit'), icon: 'lucide-pencil', onClick: () => (editing.value = { title: thread.value.title, body: thread.value.body }) },
+  isAuthor(thread.value.authorId) && { label: __('Edit'), icon: 'lucide-pencil', disabled: !online.value, onClick: () => (editing.value = { title: thread.value.title, body: thread.value.body }) },
   thread.value.editedAt && { label: __('Edit history'), icon: 'lucide-history', onClick: () => (showHistory.value = true) },
-  thread.value.poll?.canManage && !thread.value.poll.closed && { label: __('Close poll'), icon: 'lucide-lock', onClick: confirmClose },
-  canDelete(thread.value.authorId) && { label: __('Delete'), icon: 'lucide-trash-2', theme: 'red', onClick: () => confirmDelete(thread.value, null, () => router.push('/')) },
+  thread.value.poll?.canManage && !thread.value.poll.closed && { label: __('Close poll'), icon: 'lucide-lock', disabled: !online.value, onClick: confirmClose },
+  canDelete(thread.value.authorId) && { label: __('Delete'), icon: 'lucide-trash-2', theme: 'red', disabled: !online.value, onClick: () => confirmDelete(thread.value, null, () => router.push('/')) },
 ].filter(Boolean))
 function notifyItem(value: 'Follow' | 'Mute', on: string, off: string, icon: string) {
   const active = thread.value.notify === value
   const onClick = () => setNotify(thread.value, active ? '' : value).catch((e) => toast.error(errorText(e, __('Could not change notifications'))))
-  return { label: active ? off : on, icon, onClick }
+  return { label: active ? off : on, icon, disabled: !online.value, onClick }
 }
 function confirmClose() {
   confirm({
@@ -254,10 +254,9 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
 
     <div v-if="loading" data-testid="thread-loading-skeleton" class="min-h-0 flex-1 overflow-y-auto">
       <div class="mx-auto max-w-[770px] space-y-6 px-4 pt-5 pb-12 sm:px-6 md:pt-10">
-        <Skeleton class="h-5 w-36" />
-        <Skeleton class="h-9 w-3/4" />
+        <Skeleton class="h-7 w-3/4 md:h-9" />
         <div class="flex items-center gap-2.5">
-          <Skeleton class="size-10 rounded-full" />
+          <Skeleton class="size-8 rounded-full" />
           <div class="space-y-2">
             <Skeleton class="h-3 w-28" />
             <Skeleton class="h-3 w-44" />
@@ -337,13 +336,13 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               <span class="lucide-badge-check size-4 shrink-0 text-ink-green-6" aria-hidden="true" />{{ __('You acknowledged this') }}
             </p>
             <button v-if="isMobile && !partial" type="button" class="mt-3 -mb-2 flex min-h-11 items-center gap-1.5 text-sm text-ink-gray-6 active:opacity-70" @click="showInfo = true">
-              <span class="lucide-eye size-4" aria-hidden="true" />{{ __('Seen by {0} of {1}', thread.seenBy.length, reach) }}
+              <span class="lucide-eye size-4" aria-hidden="true" />{{ __('Seen by {0} of {1}', thread.seenBy.length, reach) }}<template v-if="thread.ackRequired"> · {{ __('{0} acknowledged', thread.acks.length) }}</template>
               <span class="lucide-chevron-right size-4" aria-hidden="true" />
             </button>
 
             <div class="mt-5 space-y-4 md:mt-8 md:space-y-6">
               <TagChips v-if="thread.tags.length" :tags="thread.tags" />
-              <fieldset :disabled="!online" class="-ml-2 flex items-center gap-4 disabled:opacity-50 md:gap-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><Button v-if="thread.canReply && online" variant="ghost" size="sm" icon-left="lucide-message-square" :label="__('Reply')" @click="focusReply" /><ReshareButton :thread="thread" /><Button variant="ghost" size="sm" :icon="isMobile ? 'lucide-share-2' : undefined" :icon-left="isMobile ? undefined : 'lucide-share-2'" :label="__('Share')" @click="shareThread(thread)" /><SaveButton :thread="thread" class="ml-auto" /></fieldset>
+              <fieldset :disabled="!online" class="-ml-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 disabled:opacity-50 md:gap-x-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><Button v-if="thread.canReply && online" variant="ghost" size="sm" icon-left="lucide-message-square" :label="__('Reply')" @click="focusReply" /><ReshareButton :thread="thread" /><Button variant="ghost" size="sm" :icon="isMobile ? 'lucide-share-2' : undefined" :icon-left="isMobile ? undefined : 'lucide-share-2'" :label="__('Share')" @click="shareThread(thread)" /><SaveButton :thread="thread" class="ml-auto" /></fieldset>
               <div v-for="r in thread.reshareNotes" :key="r.user" class="flex gap-2.5">
                 <span class="lucide-repeat-2 mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
                 <p class="text-p-sm text-ink-gray-8">
@@ -388,7 +387,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                   @delete="confirmDelete(thread, m)"
                 />
               </div>
-              <p v-if="!thread.replies.length" key="empty" class="mt-4 px-2 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
+              <p v-if="!thread.replies.length && thread.policy !== 'none'" key="empty" class="mt-4 px-2 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
             </TransitionGroup>
           </div>
         </div>

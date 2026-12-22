@@ -58,7 +58,7 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
 
 <template>
   <div class="flex h-full flex-col">
-    <PageHeader>
+    <PageHeader class="max-sm:px-4">
       <h1 class="text-2xl font-semibold text-ink-gray-9">{{ __('Search') }}</h1>
     </PageHeader>
 

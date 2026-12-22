@@ -54,7 +54,7 @@ const groups = computed(() => [
                 <span class="block truncate text-base" :class="item.danger ? 'text-ink-red-6' : 'text-ink-gray-9'">{{ item.label }}</span>
                 <span v-if="item.hint" class="block text-p-sm text-ink-gray-6">{{ item.hint }}</span>
               </span>
-              <span v-if="item.value" class="shrink-0 text-base text-ink-gray-5">{{ item.value }}</span>
+              <span v-if="item.value" class="shrink-0 text-base text-ink-gray-6">{{ item.value }}</span>
               <Switch v-if="'on' in item" :model-value="item.on" :disabled="item.disabled" @update:model-value="item.onClick" />
               <span v-else-if="!item.danger" class="lucide-chevron-right size-4 shrink-0 text-ink-gray-4" aria-hidden="true" />
             </span>

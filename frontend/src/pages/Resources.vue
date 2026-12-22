@@ -133,7 +133,7 @@ function togglePin(r, pinned: boolean) {
         <Button icon="lucide-pencil" :aria-label="__('Edit resource')" variant="ghost" @click="openEdit(selected)" />
       </template>
     </PageHeaderMobile>
-    <PageHeader v-else>
+    <PageHeader v-else class="max-sm:px-4">
       <h1 class="text-2xl font-semibold text-ink-gray-9">{{ __('Resources') }}</h1>
       <Button v-if="me.admin" class="ml-auto" variant="solid" theme="gray" icon-left="lucide-plus" :label="isMobile ? __('Add') : __('Add resource')" @click="openNew" />
     </PageHeader>
@@ -147,7 +147,7 @@ function togglePin(r, pinned: boolean) {
           v-for="r in shown"
           :key="r.id"
           class="flex w-full items-center gap-3 rounded-4 px-2 py-2 text-left"
-          :class="selected?.id === r.id ? 'bg-surface-gray-3' : 'hover:bg-surface-gray-1 active:bg-surface-gray-2'"
+          :class="[selected?.id === r.id ? 'bg-surface-gray-3' : 'hover:bg-surface-gray-1 active:bg-surface-gray-2', 'max-md:-mx-2 max-md:w-[calc(100%+1rem)]']"
           @click="pick(r)"
         >
           <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-5" :class="[kindOf(r).soft, kindOf(r).ink]">

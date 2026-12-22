@@ -65,7 +65,7 @@ async function save() {
           <span class="text-xs text-ink-gray-6">{{ __('(edited)') }}</span>
         </Tooltip>
       </template>
-      <div class="mt-1.5">
+      <div class="mt-1.5 -ml-1.5">
         <Reactions :target="message" doctype="CrecheConnect Reply" />
       </div>
     </div>

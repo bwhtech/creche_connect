@@ -236,12 +236,12 @@ async function post() {
             </div>
             <div>
               <div class="mb-2 text-sm text-ink-gray-6">{{ __('Tags (optional)') }}</div>
-              <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-2 md:gap-1.5">
                 <button
                   v-for="t in tags"
                   :key="t.id"
                   type="button"
-                  class="inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-sm transition active:scale-[0.97]"
+                  class="inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition active:scale-[0.97] md:h-7 md:px-2.5"
                   :class="
                     picked.includes(t.id)
                       ? [colorOf(t.color).soft, 'border-transparent text-ink-gray-9']
@@ -253,7 +253,7 @@ async function post() {
                   <span class="size-2 rounded-full" :class="colorOf(t.color).dot" aria-hidden="true" />
                   {{ t.name }}
                 </button>
-                <label class="inline-flex h-7 cursor-text items-center gap-1 rounded-full border border-dashed border-outline-gray-3 px-2.5 text-ink-gray-6 focus-within:border-solid">
+                <label class="inline-flex h-9 cursor-text items-center gap-1 rounded-full md:h-7 border border-dashed border-outline-gray-3 px-2.5 text-ink-gray-6 focus-within:border-solid">
                   <span class="lucide-plus size-3.5" aria-hidden="true" />
                   <input
                     v-model="newTag"

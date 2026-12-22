@@ -139,13 +139,14 @@ function toggle() {
         :icon-left="thread.replyCount ? 'lucide-message-square' : undefined"
         :class="expanded && '!bg-surface-gray-3'"
         :aria-label="replyLabel"
+        :tooltip="isMobile ? undefined : replyLabel"
         :aria-expanded="expanded"
         @click="toggle"
       >
         {{ thread.replyCount || replyLabel }}
       </Button>
       <ReshareButton :thread="thread" />
-      <Button variant="ghost" size="sm" icon="lucide-share-2" :label="__('Share')" @click="shareThread(thread)" />
+      <Button variant="ghost" size="sm" icon="lucide-share-2" :label="__('Share')" :tooltip="isMobile ? undefined : __('Share link')" @click="shareThread(thread)" />
       <SaveButton :thread="thread" class="md:ml-auto" />
     </fieldset>
     <ReplyPreview v-if="expanded" :thread="thread" :replies="replies" @failed="(expanded = false), (repliesAt = -1)" />

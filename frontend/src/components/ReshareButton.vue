@@ -24,6 +24,7 @@ const trigger = computed(() => ({
   class: mine.value && '!text-ink-green-6',
   loading: busy.value && !open.value,
   'aria-label': mine.value ? __('Reshared') : __('Reshare'),
+  tooltip: isMobile.value ? undefined : __('Reshare to the feed'),
 }))
 const menu = computed(() =>
   mine.value
@@ -80,6 +81,7 @@ async function toggle() {
       </div>
       <Textarea
         v-model="note"
+        variant="outline"
         class="resize-none"
         :rows="4"
         :maxlength="MAX_NOTE"
@@ -90,7 +92,7 @@ async function toggle() {
       <div>
         <Switch v-model="toTeam" :label="__('Also send to a selected audience')" :description="__('Pick places and designations in your area')" />
         <GeoPicker v-if="toTeam" v-model="geo" class="mt-3" />
-        <p v-if="toTeam && geo.places.length" class="mt-2 text-p-sm" :class="reach ? 'text-ink-gray-7' : 'text-ink-red-4'" aria-live="polite">
+        <p v-if="toTeam && geo.places.length" class="mt-2 text-p-sm" :class="reach ? 'text-ink-gray-7' : 'text-ink-red-6'" aria-live="polite">
           {{ reach ? __('{0} people match this selection', reach) : __('No one matches this audience. Change the place or designation.') }}
         </p>
       </div>

@@ -1250,6 +1250,9 @@ msgstr "जवाब हटाया गया"
 msgid "Reshare"
 msgstr "दोबारा शेयर करें"
 
+msgid "Reshare to the feed"
+msgstr "फ़ीड में दोबारा शेयर करें"
+
 #: frontend/src/components/ReshareButton.vue:22
 #: frontend/src/components/ReshareButton.vue:64
 msgid "Reshare with your thoughts"
@@ -1340,6 +1343,9 @@ msgstr "आख़िरी तारीख तय करें"
 #: frontend/src/components/ThreadCard.vue:102 frontend/src/pages/Thread.vue:167
 msgid "Share"
 msgstr "शेयर करें"
+
+msgid "Share link"
+msgstr "लिंक शेयर करें"
 
 #: frontend/src/components/ReshareButton.vue:76
 msgid "Share with my team"
@@ -1969,6 +1975,9 @@ msgstr "इंटरनेट वापस आने पर आप जवाब 
 #: frontend/src/pages/Thread.vue
 msgid "Seen by {0} of {1}"
 msgstr "{1} में से {0} ने देखा"
+
+msgid "{0} acknowledged"
+msgstr "{0} ने पुष्टि की"
 
 #: frontend/src/components/ThreadCard.vue
 msgid "Show 1 reply"
