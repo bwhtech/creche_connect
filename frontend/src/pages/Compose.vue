@@ -137,8 +137,8 @@ async function post() {
 
 <template>
   <div class="flex h-full flex-col">
-    <PageHeaderMobile v-if="isMobile" :title="isPoll ? __('New poll') : __('New thread')">
-      <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
+    <PageHeaderMobile v-if="isMobile" class="!px-4" :title="isPoll ? __('New poll') : __('New thread')">
+      <template #prefix><PageHeaderBackButton class="-ml-2" :fallback-route="{ path: '/' }" /></template>
       <template v-if="canStart(me)" #suffix>
         <Button class="shrink-0 max-[359px]:!px-1.5" variant="solid" theme="gray" :label="__('Post')" :loading="posting" @click="post" />
       </template>
@@ -290,7 +290,7 @@ async function post() {
               <span class="text-sm text-ink-gray-6">{{ reach === 1 ? __('person') : __('people') }}</span>
             </div>
             <AudienceChips v-if="geo" :geo="geo" class="mt-4 text-sm text-ink-gray-6" />
-            <Button v-else variant="subtle" theme="blue" class="mt-3 !text-ink-blue-6" icon-left="lucide-map-pin" :label="__('Who is this for?')" @click="askAudience()" />
+            <Button v-else variant="subtle" theme="blue" class="mt-3 !text-ink-blue-8" icon-left="lucide-map-pin" :label="__('Who is this for?')" @click="askAudience()" />
             <p v-if="draft.places.length" class="mt-4 text-p-xs text-ink-gray-6">
               {{ draft.designations.length ? __('Only the ticked designations in these places.') : __('Everyone in these places, any designation.') }}
             </p>
@@ -306,7 +306,7 @@ async function post() {
 
     <template v-if="isMobile && canStart(me)">
       <div class="flex shrink-0 items-center justify-between gap-2 border-t border-outline-gray-1 px-2">
-        <Button variant="ghost" size="md" :theme="!geo ? (triedPosting ? 'red' : 'blue') : reach ? 'gray' : 'red'" class="!h-12 min-w-0 !shrink" :class="!geo && !triedPosting && '!text-ink-blue-6'" icon-left="lucide-map-pin" @click="choosingAudience = true">
+        <Button variant="ghost" size="md" :theme="!geo ? (triedPosting ? 'red' : 'blue') : reach ? 'gray' : 'red'" class="!h-12 min-w-0 !shrink" :class="!geo && !triedPosting && '!text-ink-blue-7'" icon-left="lucide-map-pin" @click="choosingAudience = true">
           {{ audienceLabel }}
           <template v-if="geo" #suffix><span class="-ml-1 shrink-0 tabular-nums">{{ draft.places.length > 1 ? `+${draft.places.length - 1} ` : '' }}· {{ people }}</span></template>
         </Button>

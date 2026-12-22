@@ -18,7 +18,7 @@ const who = computed(() => {
 
 <template>
   <span v-if="places.length" class="inline-flex shrink-0">
-    <button type="button" class="inline-flex items-center gap-1 hover:text-ink-gray-8" :title="__('Who can see this')" @click="open = true">
+    <button type="button" class="inline-flex items-center gap-1 hover:text-ink-gray-8 active:opacity-70 max-md:-my-3 max-md:py-3" :title="__('Who can see this')" @click="open = true">
       <span class="lucide-map-pin size-3 shrink-0" aria-hidden="true" />{{ short }}
     </button>
     <component :is="isMobile ? BottomSheet : Dialog" v-if="open" v-model:open="open" :title="__('Who can see this')">

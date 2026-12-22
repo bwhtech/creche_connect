@@ -38,7 +38,7 @@ const groups = computed(() => [
             <span class="lucide-camera size-4" />
           </span>
         </button>
-        <div class="mt-5 max-w-full truncate text-2xl font-semibold text-ink-gray-9">{{ me.name }}</div>
+        <h1 class="mt-5 max-w-full truncate text-2xl font-semibold text-ink-gray-9">{{ me.name }}</h1>
         <p v-if="me.admin || me.title" class="text-p-base text-ink-gray-6">{{ [me.admin && __('Admin'), me.title].filter(Boolean).join(' · ') }}</p>
         <Button variant="outline" class="mt-4" icon-left="lucide-user" :label="__('View profile')" :route="`/people/${me.id}`" />
       </div>

@@ -244,8 +244,8 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
 
 <template>
   <div class="flex h-full flex-col">
-    <PageHeaderMobile v-if="isMobile" :title="__('Thread')">
-      <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
+    <PageHeaderMobile v-if="isMobile" class="!px-4" :title="__('Thread')">
+      <template #prefix><PageHeaderBackButton class="-ml-2" :fallback-route="{ path: '/' }" /></template>
     </PageHeaderMobile>
     <PageHeader v-else>
       <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: __('Thread') }]" />
@@ -387,7 +387,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                   @delete="confirmDelete(thread, m)"
                 />
               </div>
-              <p v-if="!thread.replies.length && thread.policy !== 'none'" key="empty" class="mt-4 px-2 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
+              <p v-if="!thread.replies.length && thread.policy !== 'none'" key="empty" class="mt-4 border-t border-outline-gray-1 px-2 pt-4 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
             </TransitionGroup>
           </div>
         </div>
@@ -433,7 +433,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
     </div>
 
     <BottomSheet v-if="visible && !partial" v-model:open="showInfo" :title="__('Thread details')">
-      <ThreadInfo :thread="thread" :reach="reach" class="pb-[env(safe-area-inset-bottom)]" />
+      <ThreadInfo :thread="thread" :reach="reach" class="pb-[max(1.5rem,env(safe-area-inset-bottom))]" />
     </BottomSheet>
     <EditHistory v-if="showHistory" v-model:open="showHistory" doctype="CrecheConnect Thread" :name="thread.id" />
   </div>

@@ -10,7 +10,7 @@ const seenPct = computed(() => (props.reach ? Math.min(100, Math.round((props.th
 </script>
 
 <template>
-  <div class="space-y-8 p-6">
+  <div class="space-y-8 p-6 max-md:px-4 max-md:pt-2">
     <section>
       <h2 class="text-sm text-ink-gray-6">{{ __('Audience') }}</h2>
       <div class="mt-3 space-y-2">
@@ -50,7 +50,7 @@ const seenPct = computed(() => (props.reach ? Math.min(100, Math.round((props.th
       </div>
       <ul class="mt-2.5 max-h-52 space-y-1 overflow-y-auto lg:max-h-72">
         <li v-for="uid in thread.acks" :key="uid">
-          <RouterLink :to="`/people/${uid}`" class="-mx-2 flex items-center gap-2.5 rounded-4 px-2 py-1 hover:bg-surface-gray-1 active:bg-surface-gray-2">
+          <RouterLink :to="`/people/${uid}`" class="-mx-2 flex items-center gap-2.5 rounded-4 px-2 py-1 hover:bg-surface-gray-1 active:bg-surface-gray-2 max-md:min-h-11">
             <Avatar :label="userById(uid).name" :image="userById(uid).image" size="sm" />
             <div class="min-w-0">
               <div class="truncate text-sm text-ink-gray-8">{{ userById(uid).name }}</div>

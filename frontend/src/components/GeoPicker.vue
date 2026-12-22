@@ -111,7 +111,7 @@ const designationCounts = computed(() => {
         </div>
       </div>
 
-      <div v-if="draft.places.length" class="mt-3 flex flex-wrap gap-1.5">
+      <div v-if="draft.places.length" class="mt-3 flex flex-wrap gap-1.5 max-md:gap-4">
         <Button
           v-for="id in draft.places"
           :key="id"

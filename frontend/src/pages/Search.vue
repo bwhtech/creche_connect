@@ -90,7 +90,7 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
         <p v-if="query.trim() && !typed" id="search-hint" class="mt-2 text-sm text-ink-gray-6">{{ __('Type at least two letters.') }}</p>
         <StatusPage v-if="!typed && !recent.length" class="mt-16" icon="lucide-search" :title="__('Find a thread or reply')" :text="__('For example, try “attendance register”.')" />
         <div v-if="!typed && recent.length" class="mt-4">
-          <div class="flex items-center px-2 pb-1 text-sm text-ink-gray-6">
+          <div class="flex items-center pb-1 text-sm text-ink-gray-6">
             {{ __('Recent searches') }}
             <button type="button" class="-my-2 ml-auto px-2 py-2 hover:text-ink-gray-8 active:opacity-70" @click="recent = []">{{ __('Clear') }}</button>
           </div>
@@ -98,7 +98,7 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
             v-for="r in recent"
             :key="r"
             type="button"
-            class="flex w-full items-center gap-2 rounded-4 px-2 py-2 text-left text-base text-ink-gray-8 hover:bg-surface-gray-1 active:bg-surface-gray-2 max-md:min-h-11"
+            class="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-4 px-2 py-2 text-left text-base text-ink-gray-8 hover:bg-surface-gray-1 active:bg-surface-gray-2 max-md:min-h-11"
             @click="query = r"
           >
             <span class="lucide-history size-4 text-ink-gray-6" aria-hidden="true" />
@@ -111,7 +111,7 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
             v-for="r in loading ? [] : found?.results ?? []"
             :key="r.id"
             :to="{ path: `/threads/${r.thread}`, query: r.reply ? { reply: r.reply } : {} }"
-            class="flex gap-3 rounded-4 px-2 py-3 hover:bg-surface-gray-1 active:bg-surface-gray-2 [&_mark]:bg-surface-blue-2 [&_mark]:text-ink-gray-9"
+            class="-mx-2 flex gap-3 rounded-4 px-2 py-3 hover:bg-surface-gray-1 active:bg-surface-gray-2 [&_mark]:bg-surface-blue-2 [&_mark]:text-ink-gray-9"
             @click="remember"
           >
             <Avatar :label="userById(r.authorId).name" :image="userById(r.authorId).image" size="lg" class="mt-0.5" />

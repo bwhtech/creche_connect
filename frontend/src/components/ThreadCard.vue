@@ -107,9 +107,9 @@ function toggle() {
       <RouterLink :to="to" class="mt-1.5 block text-lg line-clamp-2 max-md:mt-2.5" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
         <template v-if="thread.unread"><span class="mr-1.5 inline-block size-2 rounded-full bg-surface-blue-7 align-middle" aria-hidden="true" /><span class="sr-only">{{ __('Unread') }}: </span></template>{{ thread.title }}
       </RouterLink>
-      <div v-if="parts.text" ref="body" class="rich mt-1 line-clamp-5 text-p-sm text-ink-gray-7 max-md:text-p-md" v-html="parts.text" />
+      <div v-if="parts.text" ref="body" class="rich mt-1 line-clamp-5 text-p-base text-ink-gray-7 max-md:text-p-md" v-html="parts.text" />
       <div v-if="parts.media" class="rich card-media" v-html="parts.media" />
-      <RouterLink v-if="clipped || parts.more" :to="to" class="inline-block py-1 text-sm text-ink-blue-6">{{ __('Show more') }}</RouterLink>
+      <RouterLink v-if="clipped || parts.more" :to="to" class="inline-block py-1 text-sm text-ink-blue-7">{{ __('Show more') }}</RouterLink>
       <Poll v-if="thread.poll" :thread="thread" class="mt-3 cursor-auto" @click.stop />
 
       <div v-if="thread.policy !== 'everyone' || thread.tags.length" class="mt-4 flex flex-wrap items-center gap-2">

@@ -36,7 +36,7 @@ async function save() {
   <div class="group flex gap-3 rounded-4 px-2" :class="compact ? 'py-1' : 'pt-3 pb-1'">
     <div class="w-8 shrink-0">
       <RouterLink v-if="!compact" :to="`/people/${message.authorId}`" class="block rounded-full active:opacity-70" tabindex="-1" aria-hidden="true"><Avatar :label="author.name" :image="author.image" size="lg" /></RouterLink>
-      <span v-else class="invisible block pt-0.5 text-2xs text-ink-gray-6 tabular-nums group-hover:visible">
+      <span v-else class="invisible block pt-0.5 text-2xs text-ink-gray-6 tabular-nums group-hover:visible max-md:visible">
         {{ when(message.at).format('h:mm') }}
       </span>
     </div>

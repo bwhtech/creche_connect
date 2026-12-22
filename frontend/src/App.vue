@@ -86,7 +86,7 @@ const showTabs = computed(() => !/^\/(threads|new|people)/.test(route.path))
         </aside>
         <main class="flex-1 p-4 sm:p-6">
           <Skeleton class="h-8 w-32" />
-          <div class="mx-auto mt-8 max-w-[860px] border-outline-gray-1 max-md:-mx-4 border-t sm:max-md:-mx-6">
+          <div class="mx-auto mt-8 max-w-[860px] border-outline-gray-1 max-md:-mx-4 max-md:border-t sm:max-md:-mx-6">
             <div v-for="i in 4" :key="i" class="border-b border-outline-gray-1 p-4 md:flex md:gap-2.5">
               <div class="flex items-center gap-2.5 md:contents">
                 <Skeleton class="size-10 shrink-0 rounded-full" />
@@ -152,6 +152,7 @@ const showTabs = computed(() => !/^\/(threads|new|people)/.test(route.path))
                 v-for="r in pinned"
                 :key="r.id"
                 :label="__(r.title)"
+                :title="__(r.title)"
                 :icon="RESOURCE_KINDS[r.kind].icon"
                 :route="{ path: '/resources', query: { r: r.id } }"
                 :active="route.path === '/resources' && route.query.r === r.id"
