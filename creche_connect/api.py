@@ -520,7 +520,7 @@ def live_totals(thread: str, reply: str | None = None) -> dict:
 @frappe.whitelist(methods=["GET"])
 def get_boot() -> dict:
 	me = get_me()
-	fields = [*MEMBER_FIELDS, "user.email as email"] if me.is_admin else MEMBER_FIELDS
+	fields = [*MEMBER_FIELDS, "user.creation as joined", *(["user.email as email"] if me.is_admin else [])]
 	members = frappe.get_all("CrecheConnect Member", fields=fields, order_by="full_name asc")
 	admins = set(
 		frappe.get_all(

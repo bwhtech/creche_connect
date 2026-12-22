@@ -5,7 +5,7 @@ import FeedList from '../components/FeedList.vue'
 import StatusPage from '../components/StatusPage.vue'
 import AvatarPicker from '../components/AvatarPicker.vue'
 import { __ } from '../lib/translate'
-import { connectionError, get, isMobile, latest, placePath, userById, useMe } from '../lib/store'
+import { connectionError, get, isMobile, latest, placePath, userById, useMe, when } from '../lib/store'
 
 const props = defineProps<{ id: string }>()
 const user = computed(() => userById(props.id))
@@ -16,6 +16,7 @@ const first = computed(() => user.value.name.split(' ')[0])
 const details = computed(() => [
   ...(user.value.email ? [{ label: __('Email'), value: user.value.email, icon: 'lucide-mail' }] : []),
   { label: __('Works in'), value: placePath(user.value.place), icon: 'lucide-map-pin' },
+  ...(user.value.joined ? [{ label: __('Joined'), value: when(user.value.joined).format('D MMM YYYY'), icon: 'lucide-calendar' }] : []),
 ])
 
 const posts = ref<any[]>([])

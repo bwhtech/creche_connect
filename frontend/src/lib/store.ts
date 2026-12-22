@@ -108,6 +108,7 @@ export const NATIONAL_DESIGNATIONS = computed(() => state.designations.filter((d
 const shapeUser = (m) => ({
   id: m.user,
   email: m.email,
+  joined: m.joined,
   name: m.full_name,
   designation: m.designation,
   place: m.place ?? '',
