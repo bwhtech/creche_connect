@@ -189,7 +189,7 @@ export async function loadBoot() {
   }
 }
 
-const latest = <A extends any[], R>(fn: (...args: A) => Promise<R>) => {
+export const latest = <A extends any[], R>(fn: (...args: A) => Promise<R>) => {
   let last = 0
   return (...args: A): Promise<R | undefined> => {
     const call = ++last

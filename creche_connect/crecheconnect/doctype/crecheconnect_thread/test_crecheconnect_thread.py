@@ -363,6 +363,14 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertIn(read, self.feed(filter="mine"))
 		self.assertNotIn(unread, self.feed(filter="unread"))
 
+	def test_author_filter_shows_only_their_visible_threads(self):
+		by_lead = self.post(self.lead, [self.state])
+		by_coordinator = self.post(self.coordinator, [self.district])
+		hidden = self.post("Administrator", [self.other_state])
+		frappe.set_user(self.volunteer)
+		self.assertEqual(set(self.feed(author=self.lead)) & {by_lead, by_coordinator}, {by_lead})
+		self.assertNotIn(hidden, self.feed(author="Administrator"))
+
 	def test_mentions_filter_finds_threads_and_replies_that_mention_you(self):
 		mention = f'<p><span class="mention" data-type="mention" data-id="{self.volunteer}" data-label="volunteer">@volunteer</span></p>'
 		in_thread = self.post(self.lead, [self.state])
