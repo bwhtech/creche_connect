@@ -92,6 +92,7 @@ function addTag() {
 
 async function post() {
   triedPosting.value = true
+  addTag()
   if (!text.value.title.trim()) {
     document.querySelector<HTMLInputElement>('#compose-topic input, input#compose-topic')?.focus()
     return

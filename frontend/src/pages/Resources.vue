@@ -84,6 +84,7 @@ function openEdit(r) {
   showNew.value = true
 }
 async function save() {
+  addLink()
   if (!form.value.title.trim() || !form.value.files.length) return toast.error('Add a title and at least one file or link')
   if (restricted.value && !form.value.places.length) return toast.error('Pick at least one place, or turn off the limit')
   if (!restricted.value) Object.assign(form.value, { places: [], designations: [] })
@@ -253,7 +254,7 @@ function togglePin(r, pinned: boolean) {
         <div class="sticky bottom-0 flex justify-end gap-2 bg-surface-elevation-1 pt-2">
           <Button v-if="editing" class="mr-auto" theme="red" icon-left="lucide-trash-2" label="Delete" @click="confirmingDelete = true" />
           <Button label="Cancel" @click="showNew = false" />
-          <Button variant="solid" theme="gray" :label="editing ? 'Save' : 'Add'" :loading="saving" @click="save" />
+          <Button variant="solid" theme="gray" :label="editing ? 'Save' : 'Add'" :loading="saving" :disabled="isUploading" @click="save" />
         </div>
       </div>
     </Dialog>

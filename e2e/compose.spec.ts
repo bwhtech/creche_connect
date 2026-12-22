@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { as } from './helpers'
+import { api, as } from './helpers'
 
 test.use(as('anita'))
 
@@ -30,4 +30,18 @@ test('on phones, posting without a place opens the audience sheet and replies ca
   await page.getByRole('radio', { name: 'Announcement, replies off' }).check()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Replies off' })).toBeVisible()
+})
+
+test('a tag typed but not confirmed is kept when posting', async ({ page }) => {
+  await page.goto('/c/new')
+  await page.getByLabel('Topic').fill(`Tag on post ${Date.now()}`)
+  await page.getByLabel('Search places').fill('Bodh Gaya')
+  await page.getByLabel('Send to Bodh Gaya').click()
+  await page.getByLabel('New tag').fill('budget')
+  await page.getByRole('button', { name: 'Post', exact: true }).click()
+  await page.waitForURL(/\/c\/threads\//)
+  const name = page.url().split('/').pop()
+  const { message: thread } = await (await page.request.get(`/api/method/creche_connect.api.get_thread?name=${name}`)).json()
+  await api(page, 'creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name })
+  expect(thread.tags.length).toBe(1)
 })
