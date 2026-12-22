@@ -7,7 +7,7 @@ import TagFilter from '../components/TagFilter.vue'
 import { __ } from '../lib/translate'
 import FeedSidebar from '../components/FeedSidebar.vue'
 import StatusPage from '../components/StatusPage.vue'
-import { state, useMe, canStart, tagById, connectionError, reloadIfUpdated, resync, loadThreads, loadCounts, isMobile, barsHidden } from '../lib/store'
+import { state, useMe, canStart, tagById, connectionError, reloadIfUpdated, resync, loadThreads, loadCounts, isMobile, barsHidden, feedTap } from '../lib/store'
 
 const me = useMe()
 const route = useRoute()
@@ -82,16 +82,21 @@ function pullStart(e: TouchEvent) {
 function pullMove(e: TouchEvent) {
   if (pulling.value) pull.value = Math.min(Math.max(e.touches[0].clientY - startY, 0) / 2, 80)
 }
+async function refresh() {
+  refreshing.value = true
+  await Promise.all([resync(), reloadIfUpdated()]).catch(connectionError)
+  refreshing.value = false
+}
 async function pullEnd() {
   if (!pulling.value) return
   pulling.value = false
-  if (pull.value >= 60) {
-    refreshing.value = true
-    await Promise.all([resync(), reloadIfUpdated()]).catch(connectionError)
-    refreshing.value = false
-  }
+  if (pull.value >= 60) await refresh()
   pull.value = 0
 }
+feedTap.on(() => {
+  scroller.value?.scrollTo({ top: 0, behavior: 'smooth' })
+  if (!refreshing.value) refresh()
+})
 
 const count = (n: number) => (n ? ` ${n}` : '')
 const filters = computed(() => [

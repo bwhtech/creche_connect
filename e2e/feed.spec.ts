@@ -29,6 +29,22 @@ test('the phone bars hide when scrolling down and return when scrolling up', asy
   await expect(nav).toBeInViewport({ ratio: 1 })
 })
 
+test('tapping Feed while on the phone feed refreshes it and returns to the top', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 400 })
+  await page.goto('/c/')
+  await expect(page.locator('fieldset').first()).toBeVisible()
+  await page.mouse.move(200, 300)
+  await page.mouse.wheel(0, 400)
+  await page.mouse.wheel(0, -100)
+  const scroller = page.getByTestId('feed-top-bar').locator('..')
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+
+  const refreshed = page.waitForRequest(/get_threads/)
+  await page.locator('[data-slot=mobile-nav]').getByRole('button', { name: 'Feed' }).click()
+  await refreshed
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(0)
+})
+
 test('the phone feed applies and removes a filter from the menu', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 })
   await page.goto('/c/')

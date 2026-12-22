@@ -6,7 +6,7 @@ import { DesktopShell, MobileShell, MobileNav, MobileNavItem, Badge, Sidebar, Si
 import StatusPage from './components/StatusPage.vue'
 import AvatarPicker from './components/AvatarPicker.vue'
 import { __, lang } from './lib/translate'
-import { state, loadBoot, loadCounts, listenForActivity, useMe, canStart, RESOURCE_KINDS, logout, isMobile, online, togglePush, changeLanguage, barsHidden } from './lib/store'
+import { state, loadBoot, loadCounts, listenForActivity, useMe, canStart, RESOURCE_KINDS, logout, isMobile, online, togglePush, changeLanguage, barsHidden, feedTap } from './lib/store'
 import { pushBusy, pushOffered, pushOn } from './lib/push'
 
 const me = useMe()
@@ -111,7 +111,7 @@ const showTabs = computed(() => !/^\/(threads|new|people)/.test(route.path))
       </div>
       <template v-if="showTabs" #nav>
         <MobileNav :class="route.path === '/' && ['absolute inset-x-0 bottom-0 z-10 transition-transform duration-200 motion-reduce:transition-none', barsHidden && 'translate-y-full']">
-          <MobileNavItem :label="__('Feed')" route="/" :active="route.path === '/' && !savedView" @click="savedView && router.push('/')">
+          <MobileNavItem :label="__('Feed')" route="/" :active="route.path === '/' && !savedView" @click="savedView ? router.push('/') : route.path === '/' && feedTap.trigger()">
             <template #default="{ active }">
               <span class="relative">
                 <span class="lucide-rss block size-6" :class="active ? 'text-ink-gray-8' : 'text-ink-gray-6'" aria-hidden="true" />
