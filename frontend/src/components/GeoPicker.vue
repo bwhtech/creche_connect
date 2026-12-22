@@ -68,7 +68,7 @@ const designationCounts = computed(() => {
             <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
           </TextInput>
         </div>
-        <label v-if="!query" class="flex cursor-pointer items-center gap-3 border-b border-outline-gray-1 bg-surface-gray-1 py-3 pr-4 pl-4 hover:bg-surface-gray-2">
+        <label v-if="!query" class="flex cursor-pointer items-center gap-3 border-b border-outline-gray-1 bg-surface-gray-1 py-3 pr-4 pl-4 select-none hover:bg-surface-gray-2 active:bg-surface-gray-3">
           <Checkbox :model-value="allPlaces" @update:model-value="toggleAllPlaces" />
           <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-4" :class="[colorOf(root.color).soft, colorOf(root.color).ink]">
             <span class="lucide-globe size-3.5" aria-hidden="true" />
@@ -80,7 +80,7 @@ const designationCounts = computed(() => {
           <span class="ml-auto text-xs text-ink-gray-6 tabular-nums">{{ peopleLabel(root.id) }}</span>
         </label>
         <div class="divide-y divide-outline-gray-1 md:max-h-72 md:overflow-y-auto" :class="allPlaces && 'pointer-events-none opacity-50'">
-          <div v-for="p in results" :key="p.id" class="flex items-center gap-1 pr-2 hover:bg-surface-gray-1" :class="indent(p.kind)">
+          <div v-for="p in results" :key="p.id" class="flex items-center gap-1 pr-2 hover:bg-surface-gray-1 active:bg-surface-gray-2" :class="indent(p.kind)">
             <label class="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 py-1.5">
               <Checkbox :model-value="covered(p.id) || draft.places.includes(p.id)" :disabled="covered(p.id)" :aria-label="__('Send to {0}', p.name)" @update:model-value="togglePlace(p.id)" />
               <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-4" :class="[colorOf(p.color).soft, colorOf(p.color).ink]">
@@ -129,12 +129,12 @@ const designationCounts = computed(() => {
       <p class="text-base-semibold text-ink-gray-8">{{ __('2. Designations (optional)') }}</p>
       <p class="mt-1 text-p-sm text-ink-gray-6">{{ __('Everyone is included unless you pick some.') }}</p>
       <div class="mt-3 grid gap-x-6 gap-y-1 rounded-5 border border-outline-gray-1 p-3 max-sm:max-h-[21rem] max-sm:overflow-y-auto sm:grid-cols-2" :class="!draft.places.length && 'opacity-50'">
-        <label class="mb-1 flex cursor-pointer items-center gap-3 rounded-4 bg-surface-gray-1 px-2 py-2 hover:bg-surface-gray-2 sm:col-span-2">
+        <label class="mb-1 flex cursor-pointer items-center gap-3 rounded-4 bg-surface-gray-1 px-2 py-2 select-none hover:bg-surface-gray-2 active:bg-surface-gray-3 sm:col-span-2">
           <Checkbox :model-value="!draft.designations.length" :disabled="!draft.places.length" @update:model-value="draft.designations = []" />
           <span class="truncate text-sm-semibold text-ink-gray-9">{{ __('All designations') }}</span>
           <span class="ml-auto text-xs text-ink-gray-6 tabular-nums">{{ draft.places.length ? inSelected.length : '—' }}</span>
         </label>
-        <label v-for="d in designations" :key="d" class="flex cursor-pointer items-center gap-3 rounded-4 px-2 py-2 hover:bg-surface-gray-1">
+        <label v-for="d in designations" :key="d" class="flex cursor-pointer items-center gap-3 rounded-4 px-2 py-2 select-none hover:bg-surface-gray-1 active:bg-surface-gray-2">
           <Checkbox
             :model-value="draft.designations.includes(d)"
             :disabled="!draft.places.length"

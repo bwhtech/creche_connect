@@ -1157,6 +1157,10 @@ msgstr "अगले विकल्प के लिए Enter दबाएँ, 
 msgid "Program resources"
 msgstr "कार्यक्रम संसाधन"
 
+#: frontend/src/App.vue
+msgid "All resources"
+msgstr "सभी संसाधन"
+
 #: frontend/src/pages/Compose.vue:143
 msgid "Question"
 msgstr "सवाल"

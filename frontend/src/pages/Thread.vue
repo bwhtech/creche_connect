@@ -291,11 +291,11 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
         <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto">
           <div class="mx-auto max-w-[770px] px-4 pt-5 pb-12 sm:px-6 md:pt-10">
             <TextInput v-if="editing" v-model="editing.title" size="lg" :aria-label="__('Topic')" />
-            <h1 v-else class="text-2xl font-semibold text-ink-gray-9 md:text-3xl">{{ thread.title }}</h1>
+            <h1 v-else class="text-2xl font-semibold break-words text-ink-gray-9 md:text-3xl md:font-semibold">{{ thread.title }}</h1>
             <div class="mt-4 flex min-h-7 items-center gap-2.5">
               <Avatar :label="author.name" :image="author.image" size="xl" />
               <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-medium text-ink-gray-8">{{ author.name }}</p>
+                <RouterLink :to="`/people/${thread.authorId}`" class="block truncate text-sm font-medium text-ink-gray-8 hover:underline">{{ author.name }}</RouterLink>
                 <div class="flex flex-wrap items-center gap-x-1 text-xs text-ink-gray-6">
                   <span v-if="author.title">{{ author.title }} ·</span>
                   <span>{{ when(thread.createdAt).fromNow() }}</span>
@@ -315,10 +315,6 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               <span v-else-if="partial && !editing" class="size-7 shrink-0" aria-hidden="true" />
             </div>
 
-            <button v-if="isMobile && !partial" type="button" class="mt-1 -mb-3 flex min-h-11 items-center gap-1.5 text-sm text-ink-gray-7" @click="showInfo = true">
-              <span class="lucide-eye size-4" aria-hidden="true" />{{ __('Seen by {0} of {1}', thread.seenBy.length, reach) }}
-              <span class="lucide-chevron-right size-4" aria-hidden="true" />
-            </button>
             <div v-if="editing" class="mt-6 md:mt-8">
               <div class="rounded-4 border border-outline-gray-2 bg-surface-base">
                 <RichEditor v-model="editing.body" :people="people" content-class="rich min-h-[10rem] px-3 py-2 text-p-md text-ink-gray-8" />
@@ -340,6 +336,10 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             <p v-else-if="thread.ackRequired && thread.acks.includes(me.id)" class="mt-6 flex items-center gap-2 text-sm text-ink-gray-6 md:mt-8">
               <span class="lucide-badge-check size-4 shrink-0 text-ink-green-6" aria-hidden="true" />{{ __('You acknowledged this') }}
             </p>
+            <button v-if="isMobile && !partial" type="button" class="mt-3 -mb-2 flex min-h-11 items-center gap-1.5 text-sm text-ink-gray-6 active:opacity-70" @click="showInfo = true">
+              <span class="lucide-eye size-4" aria-hidden="true" />{{ __('Seen by {0} of {1}', thread.seenBy.length, reach) }}
+              <span class="lucide-chevron-right size-4" aria-hidden="true" />
+            </button>
 
             <div class="mt-5 space-y-4 md:mt-8 md:space-y-6">
               <TagChips v-if="thread.tags.length" :tags="thread.tags" />

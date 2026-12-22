@@ -46,7 +46,7 @@ async function toggle() {
 </script>
 
 <template>
-  <Dropdown v-if="thread.canReshare || mine" :options="menu">
+  <Dropdown v-if="thread.canReshare || mine" :options="menu" :align="isMobile ? 'center' : 'start'">
     <Button
       variant="ghost"
       size="sm"
@@ -70,7 +70,7 @@ async function toggle() {
       </div>
       <Textarea
         v-model="note"
-        class="[&_textarea]:resize-none"
+        class="resize-none"
         :rows="4"
         :maxlength="MAX_NOTE"
         :placeholder="__('Add your thoughts (optional)…')"

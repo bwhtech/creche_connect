@@ -156,7 +156,7 @@ const title = computed(
           <template v-else>
             <div class="relative flex h-12 items-center justify-center gap-2">
               <img :src="'/assets/creche_connect/logo-small.png'" alt="" class="size-7 rounded-4" />
-              <span class="text-2xl font-semibold text-ink-gray-9">Creche</span>
+              <span class="text-2xl font-semibold text-ink-gray-9">CrecheConnect</span>
               <Dropdown :options="moreFilters" align="end">
                 <Button :variant="applied.length ? 'subtle' : 'ghost'" size="lg" class="!absolute -right-2" icon="lucide-list-filter" :aria-label="__('More filters')" />
               </Dropdown>

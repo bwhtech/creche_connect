@@ -142,29 +142,27 @@ const showTabs = computed(() => !/^\/(threads|new|people)/.test(route.path))
               </SidebarItem>
             </div>
 
-            <template v-if="pinned.length">
-              <div class="px-2 pt-6 pb-1.5 text-sm text-ink-gray-6">{{ __('Program resources') }}</div>
-              <div class="space-y-0.5">
-                <SidebarItem
-                  v-for="r in pinned"
-                  :key="r.id"
-                  :label="__(r.title)"
-                  :icon="RESOURCE_KINDS[r.kind].icon"
-                  :route="{ path: '/resources', query: { r: r.id } }"
-                  :active="route.path === '/resources' && route.query.r === r.id"
-                >
-                  <template v-if="r.files.length > 1" #suffix>
-                    <span class="mr-2 text-xs text-ink-gray-6 tabular-nums">{{ r.files.length }}</span>
-                  </template>
-                </SidebarItem>
-              </div>
-            </template>
+            <div class="px-2 pt-6 pb-1.5 text-sm text-ink-gray-6">{{ __('Program resources') }}</div>
+            <div class="space-y-0.5">
+              <SidebarItem
+                v-for="r in pinned"
+                :key="r.id"
+                :label="__(r.title)"
+                :icon="RESOURCE_KINDS[r.kind].icon"
+                :route="{ path: '/resources', query: { r: r.id } }"
+                :active="route.path === '/resources' && route.query.r === r.id"
+              >
+                <template v-if="r.files.length > 1" #suffix>
+                  <span class="mr-2 text-xs text-ink-gray-6 tabular-nums">{{ r.files.length }}</span>
+                </template>
+              </SidebarItem>
+              <SidebarItem :label="__('All resources')" icon="lucide-library" route="/resources" :active="route.path === '/resources' && !route.query.r" />
+            </div>
 
             <div class="px-2 pt-6 pb-1.5 text-sm text-ink-gray-6">{{ __('Directory') }}</div>
             <div class="space-y-0.5">
-              <SidebarItem v-if="me.admin" :label="__('Insights')" icon="lucide-chart-column" route="/insights" />
               <SidebarItem :label="__('Users')" icon="lucide-users" route="/users" />
-              <SidebarItem :label="__('Resources')" icon="lucide-library" route="/resources" />
+              <SidebarItem v-if="me.admin" :label="__('Insights')" icon="lucide-chart-column" route="/insights" />
             </div>
           </ScrollArea>
           <Dropdown :options="userMenu" side="top" align="start">

@@ -42,7 +42,7 @@ async function save() {
     </div>
     <div class="min-w-0 flex-1">
       <div v-if="!compact">
-        <p class="truncate text-sm font-medium text-ink-gray-9">{{ author.name }}</p>
+        <RouterLink :to="`/people/${message.authorId}`" class="block truncate text-sm font-medium text-ink-gray-9 hover:underline">{{ author.name }}</RouterLink>
         <div class="flex min-w-0 items-center gap-1 text-xs text-ink-gray-6">
           <span v-if="author.title" class="truncate">{{ author.title }} ·</span>
           <Tooltip :text="when(message.at).format('DD MMM YYYY, h:mm A')">

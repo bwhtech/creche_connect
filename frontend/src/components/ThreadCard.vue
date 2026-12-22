@@ -104,10 +104,10 @@ function toggle() {
         </div>
       </div>
 
-      <RouterLink :to="to" class="mt-1.5 block text-lg max-md:line-clamp-2 md:truncate" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
-        <span v-if="thread.unread" class="sr-only">{{ __('Unread') }}: </span>{{ thread.title }}
+      <RouterLink :to="to" class="mt-1.5 block text-lg line-clamp-2" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
+        <template v-if="thread.unread"><span class="mr-1.5 inline-block size-2 rounded-full bg-surface-blue-7 align-middle" aria-hidden="true" /><span class="sr-only">{{ __('Unread') }}: </span></template>{{ thread.title }}
       </RouterLink>
-      <div v-if="parts.text" ref="body" class="rich mt-1 line-clamp-5 text-p-sm text-ink-gray-7" v-html="parts.text" />
+      <div v-if="parts.text" ref="body" class="rich mt-1 line-clamp-5 text-p-sm text-ink-gray-7 max-md:text-p-md" v-html="parts.text" />
       <div v-if="parts.media" class="rich card-media" v-html="parts.media" />
       <RouterLink v-if="clipped || parts.more" :to="to" class="text-sm text-ink-blue-link">{{ __('Show more') }}</RouterLink>
       <Poll v-if="thread.poll" :thread="thread" class="mt-3 cursor-auto" @click.stop />

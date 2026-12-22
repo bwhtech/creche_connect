@@ -75,14 +75,15 @@ function pick(emoji: string) {
       </template>
     </Popover>
     <BottomSheet v-if="isMobile" v-model:open="open" :title="__('Reactions')">
-      <div class="grid grid-cols-6 gap-2 px-4 pb-6">
+      <div class="grid grid-cols-6 gap-2 px-4" :class="entries.length ? 'pb-6' : 'pb-[max(1.5rem,env(safe-area-inset-bottom))]'">
         <button
           v-for="e in state.emojis"
           :key="e"
           type="button"
-          class="flex h-12 items-center justify-center rounded-4 text-2xl"
+          class="flex h-12 items-center justify-center rounded-4 text-2xl transition active:scale-95"
           :class="target.reactions[e]?.includes(me.id) ? 'bg-surface-blue-2' : 'bg-surface-gray-1'"
           :aria-label="__('React with {0}', e)"
+          :aria-pressed="!!target.reactions[e]?.includes(me.id)"
           @click="toggle(e)"
         >
           {{ e }}
@@ -94,18 +95,19 @@ function pick(emoji: string) {
             v-for="[id, label] in tabs"
             :key="id"
             type="button"
-            class="shrink-0 border-b-2 px-4 py-3 text-base tabular-nums"
+            class="shrink-0 border-b-2 px-4 py-3 text-base tabular-nums active:bg-surface-gray-2"
+            :aria-pressed="tab === id"
             :class="tab === id ? 'border-current font-medium text-ink-gray-9' : 'border-transparent text-ink-gray-6'"
             @click="tab = id"
           >
             {{ label }}
           </button>
         </div>
-        <ul class="max-h-[50dvh] divide-y divide-outline-gray-1 overflow-y-auto overscroll-contain px-4 pb-8">
+        <ul class="max-h-[50dvh] divide-y divide-outline-gray-1 overflow-y-auto overscroll-contain px-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
           <li v-for="p in people" :key="p.uid" class="flex items-center gap-3 py-3">
             <span class="relative shrink-0">
               <Avatar :label="userById(p.uid).name" :image="userById(p.uid).image" size="2xl" />
-              <span class="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-surface-white text-sm leading-none">{{ p.emoji }}</span>
+              <span class="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-surface-base text-sm leading-none">{{ p.emoji }}</span>
             </span>
             <span class="min-w-0">
               <span class="block truncate text-base font-medium text-ink-gray-9">{{ p.uid === me.id ? __('You') : userById(p.uid).name }}</span>

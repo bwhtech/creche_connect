@@ -2,6 +2,15 @@
 <html lang="{{ boot.lang }}" class="h-full">
 	<head>
 		<meta charset="UTF-8" />
+		<script>
+			const theme = localStorage.getItem('theme')
+			document.documentElement.setAttribute('data-theme', theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light')
+		</script>
+		<style>
+			html[data-theme='dark'] {
+				background: #0f0f0f;
+			}
+		</style>
 		<link rel="preload" as="fetch" crossorigin href="/api/method/creche_connect.api.get_boot?" />
 		<script>
 			(() => {
