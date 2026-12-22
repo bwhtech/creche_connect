@@ -1,6 +1,6 @@
 import { reactive, computed, ref, watch, type Ref } from 'vue'
 import { call, frappeRequest, dayjs, dayjsLocal, upload, toast } from 'frappe-ui'
-import { breakpointsTailwind, useBreakpoints, useDocumentVisibility, useOnline, useStorage } from '@vueuse/core'
+import { breakpointsTailwind, createEventHook, useBreakpoints, useDocumentVisibility, useOnline, useStorage } from '@vueuse/core'
 import { checkPush, disablePush, enablePush, pushBusy, pushOn, pushSupported } from './push'
 import { __ } from './translate'
 
@@ -55,6 +55,7 @@ export const get = (method: string, params = {}) =>
 
 export const isMobile = useBreakpoints(breakpointsTailwind).smaller('md')
 export const barsHidden = ref(false)
+export const feedTap = createEventHook()
 export const online = useOnline()
 
 export const state = reactive({
