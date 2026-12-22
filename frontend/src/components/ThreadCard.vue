@@ -109,7 +109,7 @@ function toggle() {
       </RouterLink>
       <div v-if="parts.text" ref="body" class="rich mt-1 line-clamp-5 text-p-base text-ink-gray-7 max-md:text-p-md" v-html="parts.text" />
       <div v-if="parts.media" class="rich card-media" v-html="parts.media" />
-      <RouterLink v-if="clipped || parts.more" :to="to" class="inline-block py-1 text-sm text-ink-blue-7">{{ __('Show more') }}</RouterLink>
+      <RouterLink v-if="clipped || parts.more" :to="to" class="inline-block py-1 text-sm text-ink-blue-7 active:opacity-70 max-md:-my-1.5 max-md:py-2.5">{{ __('Show more') }}</RouterLink>
       <Poll v-if="thread.poll" :thread="thread" class="mt-3 cursor-auto" @click.stop />
 
       <div v-if="thread.policy !== 'everyone' || thread.tags.length" class="mt-4 flex flex-wrap items-center gap-2">
@@ -130,7 +130,7 @@ function toggle() {
       </Transition>
     </div>
     <fieldset :disabled="!online" class="card-actions flex items-center px-2.5 pb-2 disabled:opacity-50 justify-between md:justify-start md:pl-[3.75rem] md:gap-4">
-      <Reactions :target="thread" doctype="CrecheConnect Thread" />
+      <Reactions class="max-md:min-w-24" :target="thread" doctype="CrecheConnect Thread" />
       <Button
         v-if="thread.replyCount || thread.canReply"
         variant="ghost"

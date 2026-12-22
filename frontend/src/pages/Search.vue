@@ -66,6 +66,7 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
       <div class="mx-auto max-w-[860px] px-4 pt-3 pb-20 sm:px-6 md:pt-8">
         <TextInput v-model="query" size="lg" :autofocus="!isMobile" :placeholder="__('Search threads and replies')" :aria-label="__('Search')" aria-describedby="search-hint" @keydown.enter="remember">
           <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
+          <template v-if="query" #suffix><button type="button" class="-my-2 -mr-2 flex size-9 items-center justify-center rounded-full text-ink-gray-6 hover:text-ink-gray-8" :aria-label="__('Clear')" @click="query = ''"><span class="lucide-x size-4" aria-hidden="true" /></button></template>
         </TextInput>
         <div v-if="typed || filtered" class="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <MultiSelect v-model="filters.tags" :options="tagOptions" variant="outline" :placeholder="__('Tag')" class="w-full sm:w-40" />
@@ -92,7 +93,7 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
         <div v-if="!typed && recent.length" class="mt-4">
           <div class="flex items-center pb-1 text-sm text-ink-gray-6">
             {{ __('Recent searches') }}
-            <button type="button" class="-my-2 ml-auto px-2 py-2 hover:text-ink-gray-8 active:opacity-70" @click="recent = []">{{ __('Clear') }}</button>
+            <button type="button" class="-my-2 -mr-2 ml-auto px-2 py-2 hover:text-ink-gray-8 active:opacity-70" @click="recent = []">{{ __('Clear') }}</button>
           </div>
           <button
             v-for="r in recent"
@@ -106,7 +107,7 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
           </button>
         </div>
 
-        <div class="mt-4 divide-y divide-outline-gray-1">
+        <div class="mt-4">
           <RouterLink
             v-for="r in loading ? [] : found?.results ?? []"
             :key="r.id"
@@ -121,7 +122,7 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
                 <span>· {{ r.reply ? __('Reply') : __('Thread') }}</span>
                 <span class="ml-auto shrink-0 text-xs">{{ when(r.at * 1000).fromNow() }}</span>
               </div>
-              <div class="mt-1 truncate text-base text-ink-gray-9" v-html="r.title" />
+              <div class="mt-1 truncate text-base font-medium text-ink-gray-9" v-html="r.title" />
               <div class="mt-1 line-clamp-2 text-p-sm text-ink-gray-6" v-html="r.snippet" />
             </div>
           </RouterLink>

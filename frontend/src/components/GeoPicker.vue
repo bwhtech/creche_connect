@@ -77,7 +77,7 @@ const designationCounts = computed(() => {
             <div class="truncate text-sm-semibold text-ink-gray-9">{{ isCountry ? root.name : __('All of {0}', root.name) }}</div>
             <div v-if="isCountry" class="truncate text-xs text-ink-gray-6">{{ __('Every state, district and block') }}</div>
           </div>
-          <span class="ml-auto text-xs text-ink-gray-6 tabular-nums">{{ peopleLabel(root.id) }}</span>
+          <span class="ml-auto text-xs text-ink-gray-6 tabular-nums md:mr-[7.25rem]">{{ peopleLabel(root.id) }}</span>
         </label>
         <div class="divide-y divide-outline-gray-1 md:max-h-72 md:overflow-y-auto" :class="allPlaces && 'pointer-events-none opacity-50'">
           <div v-for="p in results" :key="p.id" class="flex items-center gap-1 pr-2 hover:bg-surface-gray-1 active:bg-surface-gray-2" :class="indent(p.kind)">

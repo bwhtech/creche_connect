@@ -239,13 +239,13 @@ async function saveEdit() {
   }
 }
 
-const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId === thread.value.replies[i].authorId
+const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId === thread.value.replies[i].authorId && when(thread.value.replies[i - 1].at).isSame(when(thread.value.replies[i].at), 'day')
 </script>
 
 <template>
   <div class="flex h-full flex-col">
     <PageHeaderMobile v-if="isMobile" class="!px-4" :title="__('Thread')">
-      <template #prefix><PageHeaderBackButton class="-ml-2" :fallback-route="{ path: '/' }" /></template>
+      <template #prefix><PageHeaderBackButton class="-ml-3" :fallback-route="{ path: '/' }" /></template>
     </PageHeaderMobile>
     <PageHeader v-else>
       <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: __('Thread') }]" />
@@ -374,7 +374,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             >
               <Button v-if="thread.hasOlder" key="older" class="mx-2 mb-2" variant="ghost" :label="__('Load older replies')" :loading="loadingOlder" @click="loadOlder" />
               <div v-for="(m, i) in thread.replies" :key="m.id" class="space-y-1">
-                <div v-if="i === firstNew" id="new-replies" class="flex items-center gap-2 px-2 py-1 text-xs font-medium text-ink-blue-6">
+                <div v-if="i === firstNew" id="new-replies" class="flex items-center gap-2 px-2 py-1 text-xs font-medium text-ink-blue-7">
                   <span class="h-px flex-1 bg-surface-blue-4" aria-hidden="true" />{{ __('New') }}
                 </div>
                 <MessageItem
@@ -387,7 +387,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                   @delete="confirmDelete(thread, m)"
                 />
               </div>
-              <p v-if="!thread.replies.length && thread.policy !== 'none'" key="empty" class="mt-4 border-t border-outline-gray-1 px-2 pt-4 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
+              <p v-if="!thread.replies.length && thread.policy !== 'none'" key="empty" class="mx-2 mt-4 border-t border-outline-gray-1 pt-4 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
             </TransitionGroup>
           </div>
         </div>

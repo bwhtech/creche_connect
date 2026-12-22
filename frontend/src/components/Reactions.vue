@@ -20,7 +20,7 @@ const people = computed(() =>
 watch(open, () => (tab.value = 'all'))
 const pillClass = (mine: boolean) => [
   'inline-flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-xs tabular-nums transition first:ml-1.5 active:scale-[0.97]',
-  mine ? 'border-outline-blue-2 bg-surface-blue-2 text-ink-blue-7' : 'border-outline-gray-1 bg-surface-gray-1 text-ink-gray-7 hover:bg-surface-gray-2',
+  mine ? 'border-outline-blue-2 bg-surface-blue-2 text-ink-blue-8' : 'border-outline-gray-1 bg-surface-gray-1 text-ink-gray-7 hover:bg-surface-gray-2',
 ]
 
 function toggle(emoji: string) {

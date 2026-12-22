@@ -43,7 +43,7 @@ watch(() => props.id, () => load(), { immediate: true })
 <template>
   <div class="flex h-full flex-col bg-surface-base">
     <PageHeaderMobile v-if="isMobile" class="!px-4" :title="__('Profile')">
-      <template #prefix><PageHeaderBackButton class="-ml-2" :fallback-route="{ path: '/' }" /></template>
+      <template #prefix><PageHeaderBackButton class="-ml-3" :fallback-route="{ path: '/' }" /></template>
     </PageHeaderMobile>
     <PageHeader v-else>
       <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: user.name }]" />

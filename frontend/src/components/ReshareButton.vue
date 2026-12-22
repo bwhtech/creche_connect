@@ -68,7 +68,7 @@ async function toggle() {
   </Tooltip>
   <BottomSheet v-if="isMobile" v-model:open="choosing" :title="__('Reshare')">
     <div class="px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <button v-for="o in menu" :key="o.label" type="button" class="flex min-h-14 w-full items-center gap-3 rounded-4 px-3 text-base text-ink-gray-9 active:bg-surface-gray-2" @click="choosing = false; o.onClick()">
+      <button v-for="o in menu" :key="o.label" type="button" class="flex min-h-14 w-full items-center gap-3 rounded-4 px-2 text-base text-ink-gray-9 active:bg-surface-gray-2" @click="choosing = false; o.onClick()">
         <span :class="[o.icon, 'size-5 text-ink-gray-7']" aria-hidden="true" />{{ o.label }}
       </button>
     </div>
@@ -96,7 +96,7 @@ async function toggle() {
           {{ reach ? __('{0} people match this selection', reach) : __('No one matches this audience. Change the place or designation.') }}
         </p>
       </div>
-      <div class="sticky bottom-0 flex flex-wrap justify-end gap-2 pt-2" :class="isMobile ? 'bg-surface-base pb-[max(1rem,env(safe-area-inset-bottom))]' : 'bg-surface-elevation-1'">
+      <div class="sticky bottom-0 flex flex-wrap justify-end gap-2 pt-2" :class="[toTeam && 'border-t border-outline-gray-1 pt-3', isMobile ? 'bg-surface-base pb-[max(1rem,env(safe-area-inset-bottom))]' : 'bg-surface-elevation-1']">
         <p v-if="toTeam && !geo.places.length" class="mr-auto self-center text-p-sm text-ink-gray-6 max-sm:basis-full">{{ __('Pick at least one place') }}</p>
         <Button v-if="!isMobile" variant="ghost" :label="__('Cancel')" @click="open = false" />
         <Button variant="solid" theme="gray" :size="isMobile ? 'lg' : 'sm'" :class="isMobile && 'w-full'" :label="__('Reshare')" :disabled="toTeam && !reach" :loading="busy" @click="toggle" />

@@ -48,7 +48,7 @@ const seenPct = computed(() => (props.reach ? Math.min(100, Math.round((props.th
         <h2 class="text-sm text-ink-gray-6">{{ __('Acknowledged') }}</h2>
         <span class="text-xs text-ink-gray-6 tabular-nums">{{ __('{0} of {1}', thread.acks.length, reach) }}</span>
       </div>
-      <ul class="mt-2.5 max-h-52 space-y-1 overflow-y-auto lg:max-h-72">
+      <ul class="mt-2.5 max-h-52 space-y-1 overflow-y-auto max-md:max-h-none lg:max-h-72">
         <li v-for="uid in thread.acks" :key="uid">
           <RouterLink :to="`/people/${uid}`" class="-mx-2 flex items-center gap-2.5 rounded-4 px-2 py-1 hover:bg-surface-gray-1 active:bg-surface-gray-2 max-md:min-h-11">
             <Avatar :label="userById(uid).name" :image="userById(uid).image" size="sm" />

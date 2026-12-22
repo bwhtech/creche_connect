@@ -138,7 +138,7 @@ async function post() {
 <template>
   <div class="flex h-full flex-col">
     <PageHeaderMobile v-if="isMobile" class="!px-4" :title="isPoll ? __('New poll') : __('New thread')">
-      <template #prefix><PageHeaderBackButton class="-ml-2" :fallback-route="{ path: '/' }" /></template>
+      <template #prefix><PageHeaderBackButton class="-ml-3" :fallback-route="{ path: '/' }" /></template>
       <template v-if="canStart(me)" #suffix>
         <Button class="shrink-0 max-[359px]:!px-1.5" variant="solid" theme="gray" :label="__('Post')" :loading="posting" @click="post" />
       </template>
@@ -215,7 +215,7 @@ async function post() {
               <div class="rounded-4 border border-outline-gray-2 bg-surface-base">
                 <Editor v-slot="{ editor }" v-model="text.body" :extensions="kit">
                   <div class="flex items-center gap-1 border-b border-outline-gray-1 px-1 py-1 max-md:gap-4">
-                    <EditorFixedMenu class="max-md:gap-4" :items="[...minimalToolbar, InsertImage]" />
+                    <EditorFixedMenu class="max-md:gap-4" size="sm" :items="[...minimalToolbar, InsertImage]" />
                     <MediaButtons :editor="editor" />
                   </div>
                   <EditorContent aria-labelledby="compose-message-label" class="rich min-h-[6rem] px-3 py-2 md:min-h-[10rem] text-p-base text-ink-gray-8" />
