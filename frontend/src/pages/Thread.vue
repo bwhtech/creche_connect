@@ -332,7 +332,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               </div>
               <div class="mt-2 flex justify-end gap-2">
                 <Button :label="__('Cancel')" @click="editing = null" />
-                <Button variant="solid" theme="gray" :label="__('Save')" :disabled="!editing.title.trim()" :loading="saving" @click="saveEdit" />
+                <Button variant="solid" theme="gray" :label="__('Save')" :disabled="!editing.title.trim() || !online" :loading="saving" @click="saveEdit" />
               </div>
             </div>
             <div v-else class="rich mt-6 text-p-md md:mt-8 text-ink-gray-8" v-html="withPreviews(thread.body)" />

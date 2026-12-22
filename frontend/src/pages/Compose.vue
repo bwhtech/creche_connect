@@ -11,7 +11,7 @@ import StatusPage from '../components/StatusPage.vue'
 import { __ } from '../lib/translate'
 import dayjs from 'dayjs'
 import { editorKit } from '../lib/editor'
-import { state, audienceOf, useMe, canStart, createThread, reachOf, toggleIn, colorOf, errorText, placeById, POLICIES, isMobile } from '../lib/store'
+import { state, audienceOf, useMe, canStart, createThread, reachOf, toggleIn, colorOf, errorText, placeById, POLICIES, isMobile, online } from '../lib/store'
 
 const me = useMe()
 const router = useRouter()
@@ -142,14 +142,14 @@ async function post() {
     <PageHeaderMobile v-if="isMobile" :title="isPoll ? __('New poll') : __('New thread')">
       <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
       <template v-if="canStart(me)" #suffix>
-        <Button class="shrink-0 max-[359px]:!px-1.5" variant="solid" theme="gray" :label="__('Post')" :loading="posting" :disabled="mediaBusy" @click="post" />
+        <Button class="shrink-0 max-[359px]:!px-1.5" variant="solid" theme="gray" :label="__('Post')" :loading="posting" :disabled="mediaBusy || !online" @click="post" />
       </template>
     </PageHeaderMobile>
     <PageHeader v-else>
       <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: isPoll ? __('New poll') : __('New thread') }]" />
       <div v-if="canStart(me)" class="ml-auto flex items-center gap-2">
         <Button variant="ghost" :label="__('Cancel')" route="/" />
-        <Button variant="solid" theme="gray" icon-left="lucide-send" :label="__('Post')" :loading="posting" :disabled="mediaBusy" @click="post" />
+        <Button variant="solid" theme="gray" icon-left="lucide-send" :label="__('Post')" :loading="posting" :disabled="mediaBusy || !online" @click="post" />
       </div>
     </PageHeader>
 
