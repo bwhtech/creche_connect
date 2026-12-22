@@ -17,6 +17,7 @@ const people = computed(() =>
   entries.value.flatMap(([emoji, uids]) => (tab.value === 'all' || tab.value === emoji ? uids.map((uid) => ({ uid, emoji })) : [])),
 )
 watch(open, () => (tab.value = 'all'))
+watch(entries, (list) => tab.value !== 'all' && !list.some(([emoji]) => emoji === tab.value) && (tab.value = 'all'))
 const pillClass = (mine: boolean) => [
   'inline-flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-xs tabular-nums transition active:scale-[0.97]',
   mine ? 'border-outline-blue-2 bg-surface-blue-2 text-ink-blue-7' : 'border-outline-gray-1 bg-surface-gray-1 text-ink-gray-7 hover:bg-surface-gray-2',

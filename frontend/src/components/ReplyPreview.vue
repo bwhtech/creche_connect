@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { Avatar, Button, LoadingIndicator, toast } from 'frappe-ui'
 import MessageItem from './MessageItem.vue'
 import { __ } from '../lib/translate'
-import { audienceOf, confirmDelete, connectionError, errorText, addReply, applyUpdate, isBlank, state, replyDraft, clearDraft } from '../lib/store'
+import { audienceOf, confirmDelete, connectionError, errorText, addReply, applyUpdate, fetchLatestReplies, isBlank, state, replyDraft, clearDraft } from '../lib/store'
 
 const RichEditor = defineAsyncComponent(() => import('./RichEditor.vue'))
 const props = defineProps<{ thread: any; replies: Promise<any> }>()
@@ -33,6 +33,14 @@ onMounted(async () => {
   }
 })
 watch(() => state.update, (u) => applyUpdate(latest.value, u))
+watch(
+  () => state.activity,
+  async (a) => {
+    if (a?.thread !== props.thread.id || !latest.value) return
+    const page: any = await fetchLatestReplies(props.thread.id, 3).catch(() => null)
+    if (page) latest.value.replies = page.replies
+  },
+)
 const shown = computed(() => latest.value.replies.slice(-3))
 const hint = __('Write a reply…')
 const draft = replyDraft(() => props.thread.id)

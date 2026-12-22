@@ -34,7 +34,7 @@ const NOTHING = { icon: 'lucide-inbox', title: __('Nothing here'), text: __('No 
   </div>
 
   <div v-else class="py-10 md:rounded-5 md:border md:border-dashed md:border-outline-gray-2 md:py-20">
-    <StatusPage v-bind="EMPTY[$route.query.filter as string] ?? NOTHING">
+    <StatusPage v-bind="($route.query.tag ? null : EMPTY[$route.query.filter as string]) ?? NOTHING">
       <Button v-if="Object.keys($route.query).length" :label="__('Show all threads')" route="/" class="mt-2" />
     </StatusPage>
   </div>

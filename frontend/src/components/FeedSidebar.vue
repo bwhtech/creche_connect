@@ -13,7 +13,7 @@ const tags = computed(() => [
   { id: undefined, name: __('All posts'), dot: 'bg-surface-gray-5', count: state.counts.total },
   ...state.tags
     .map((t) => ({ id: t.id, name: t.name, dot: colorOf(t.color).dot, count: state.counts.tags[t.id] ?? 0 }))
-    .filter((t) => t.count),
+    .filter((t) => t.count || t.id === active.value),
 ])
 const setTag = (id?: string) => router.push({ path: '/', query: { ...route.query, tag: id } })
 
