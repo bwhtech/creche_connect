@@ -69,8 +69,6 @@ watch(() => props.id, () => load(), { immediate: true })
           <p class="mt-0.5 text-p-base text-ink-gray-6">{{ user.title }}</p>
         </div>
 
-        <Button v-if="user.email && !mine" class="mt-6 w-full" size="lg" variant="subtle" icon-left="lucide-mail" :label="__('Email')" :href="`mailto:${user.email}`" />
-
         <dl class="mt-6 divide-y divide-outline-gray-1 border-y border-outline-gray-1">
           <div v-for="d in details" :key="d.label" class="flex min-h-12 items-center gap-3 py-2.5">
             <span :class="d.icon" class="size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
