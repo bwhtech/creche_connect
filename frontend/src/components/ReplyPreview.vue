@@ -38,7 +38,7 @@ const hint = __('Write a reply…')
 const draft = replyDraft(() => props.thread.id)
 const sending = ref(false)
 async function send() {
-  if (isBlank(draft.value) || sending.value) return
+  if (isBlank(draft.value) || !online.value || sending.value) return
   sending.value = true
   try {
     await sendReply(latest.value, draft)

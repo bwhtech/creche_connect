@@ -130,8 +130,9 @@ watch(() => thread.value?.canReply, (canReply) => canReply && startWriting(), { 
 const sending = ref(false)
 const mediaBusy = ref(false)
 const scroller = ref<HTMLElement>()
+const composer = ref<HTMLElement>()
 async function send() {
-  if (replyEmpty.value || sending.value) return
+  if (replyEmpty.value || mediaBusy.value || sending.value) return
   sending.value = true
   const id = props.id
   try {
@@ -146,7 +147,7 @@ async function send() {
 }
 function focusReply() {
   tapped.value = true
-  if (writing.value) document.querySelector<HTMLElement>('[contenteditable=true]')?.focus()
+  if (writing.value) composer.value?.querySelector<HTMLElement>('[contenteditable=true]')?.focus()
   else startWriting()
 }
 function onKey(e: KeyboardEvent) {
@@ -405,7 +406,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               <span class="lucide-wifi-off size-4 shrink-0" aria-hidden="true" />{{ __('You can reply once you are back online.') }}
             </div>
             <template v-else-if="thread.canReply">
-              <div class="rounded-4 border border-outline-gray-2 bg-surface-base" @keydown="onKey">
+              <div ref="composer" class="rounded-4 border border-outline-gray-2 bg-surface-base" @keydown="onKey">
                 <RichEditor
                   v-if="writing && !partial"
                   v-slot="{ editor }"

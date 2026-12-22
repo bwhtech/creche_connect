@@ -107,3 +107,18 @@ test.describe('replying on a slow connection', () => {
     await api(page, 'creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name })
   })
 })
+
+test.describe('replying while editing', () => {
+  test.use(as('anita'))
+
+  test('Reply moves the cursor to the reply box, not the post being edited', async ({ page }) => {
+    await page.goto('/c/')
+    const { name } = await api(page, 'creche_connect.api.create_thread', { title: `Edit then reply ${Date.now()}`, content: '<p>Original</p>', places: ['BR-GAY-BDG'] })
+    await page.goto(`/c/threads/${name}`)
+    await page.getByRole('button', { name: 'Thread actions' }).click()
+    await page.getByRole('menuitem', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Reply', exact: true }).click()
+    await expect(page.locator('.ProseMirror').last()).toBeFocused()
+    await api(page, 'creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name })
+  })
+})
