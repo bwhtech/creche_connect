@@ -62,16 +62,16 @@ watch(() => props.id, () => load(), { immediate: true })
             </span>
           </button>
           <Avatar v-else :label="user.name" :image="user.image" size="3xl" class="!size-24 !text-3xl" />
-          <h1 class="mt-4 max-w-full truncate text-2xl font-semibold text-ink-gray-9">{{ user.name }}</h1>
-          <p class="mt-0.5 text-p-base text-ink-gray-6">{{ user.title }}</p>
+          <h1 class="mt-4 max-w-full text-balance break-words text-3xl font-semibold text-ink-gray-9">{{ user.name }}</h1>
+          <p class="mt-0.5 text-p-md text-ink-gray-6">{{ user.title }}</p>
         </div>
 
         <dl class="mt-6 divide-y divide-outline-gray-1 border-y border-outline-gray-1">
           <div v-for="d in details" :key="d.label" class="flex min-h-12 items-center gap-3 py-2.5">
             <span :class="d.icon" class="size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
             <div class="min-w-0 flex-1">
-              <dt class="text-xs text-ink-gray-5">{{ d.label }}</dt>
-              <dd class="truncate text-base text-ink-gray-9">{{ d.value }}</dd>
+              <dt class="text-sm text-ink-gray-6">{{ d.label }}</dt>
+              <dd class="break-words text-base text-ink-gray-9 max-md:text-lg">{{ d.value }}</dd>
             </div>
           </div>
         </dl>
@@ -79,10 +79,10 @@ watch(() => props.id, () => load(), { immediate: true })
 
       <section class="min-w-0 flex-1 border-t-8 border-surface-gray-1 pb-12 md:border-t-0 md:pt-6">
         <div class="mx-auto max-w-[680px] md:px-3">
-          <h2 class="px-4 pt-4 pb-3 text-base font-semibold text-ink-gray-9 md:pt-0">{{ __('Posts by {0}', first) }}</h2>
+          <h2 class="px-4 pt-4 pb-3 text-base !font-semibold text-ink-gray-9 max-md:text-lg md:pt-0">{{ __('Posts by {0}', first) }}</h2>
           <FeedList v-if="loading || posts.length" :rows="posts" :loading="loading" />
           <StatusPage v-else icon="lucide-send" :title="__('No posts yet')" :text="__('{0} has not posted anything yet.', first)" class="py-10" />
-          <Button v-if="cursor" class="mx-auto mt-4 flex" :label="__('Load more')" :loading="loadingMore" @click="load(true)" />
+          <Button v-if="cursor" class="mt-4 w-full max-md:mx-4 max-md:w-[calc(100%-2rem)]" :label="__('Load more')" :loading="loadingMore" @click="load(true)" />
         </div>
       </section>
     </div>
