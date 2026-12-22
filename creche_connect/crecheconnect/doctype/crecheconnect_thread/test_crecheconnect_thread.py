@@ -363,6 +363,14 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertIn(read, self.feed(filter="mine"))
 		self.assertNotIn(unread, self.feed(filter="unread"))
 
+	def test_author_filter_shows_only_their_visible_threads(self):
+		by_lead = self.post(self.lead, [self.state])
+		by_coordinator = self.post(self.coordinator, [self.district])
+		hidden = self.post("Administrator", [self.other_state])
+		frappe.set_user(self.volunteer)
+		self.assertEqual(set(self.feed(author=self.lead)) & {by_lead, by_coordinator}, {by_lead})
+		self.assertNotIn(hidden, self.feed(author="Administrator"))
+
 	def test_mentions_filter_finds_threads_and_replies_that_mention_you(self):
 		mention = f'<p><span class="mention" data-type="mention" data-id="{self.volunteer}" data-label="volunteer">@volunteer</span></p>'
 		in_thread = self.post(self.lead, [self.state])
@@ -559,11 +567,9 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("User", added.user, "redirect_url"), "/c")
 		self.assertEqual((renamed.user, renamed.email), (added.user, email))
 
-	def test_only_admins_get_member_emails(self):
-		self.assertTrue(all(m.email for m in api.get_boot()["members"]))
+	def test_members_get_member_emails(self):
 		frappe.set_user(self.volunteer)
-		boot = api.get_boot()
-		self.assertFalse(any("email" in m for m in [boot["me"], *boot["members"]]))
+		self.assertTrue(all(m.email for m in api.get_boot()["members"]))
 
 	def set_enabled(self, user: str, enabled: bool):
 		m = api.get_member(user)

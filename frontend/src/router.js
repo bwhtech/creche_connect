@@ -7,6 +7,7 @@ const router = createRouter({
 		{ path: '/search', component: () => import('./pages/Search.vue') },
 		{ path: '/new', component: () => import('./pages/Compose.vue') },
 		{ path: '/threads/:id', component: () => import('./pages/Thread.vue'), props: true },
+		{ path: '/people/:id', component: () => import('./pages/Profile.vue'), props: true },
 		{ path: '/users', component: () => import('./pages/Users.vue') },
 		{ path: '/resources', component: () => import('./pages/Resources.vue') },
 		{ path: '/you', component: () => import('./pages/You.vue') },

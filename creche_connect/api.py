@@ -520,8 +520,11 @@ def live_totals(thread: str, reply: str | None = None) -> dict:
 @frappe.whitelist(methods=["GET"])
 def get_boot() -> dict:
 	me = get_me()
-	fields = [*MEMBER_FIELDS, "user.email as email"] if me.is_admin else MEMBER_FIELDS
-	members = frappe.get_all("CrecheConnect Member", fields=fields, order_by="full_name asc")
+	members = frappe.get_all(
+		"CrecheConnect Member",
+		fields=[*MEMBER_FIELDS, "user.creation as joined", "user.email as email"],
+		order_by="full_name asc",
+	)
 	admins = set(
 		frappe.get_all(
 			"Has Role",
@@ -605,8 +608,10 @@ def in_audience(me):
 	return audience_filter(me, Thread.name, thread_ids) | Thread.name.isin(reached)
 
 
-def feed_query(me, filter: str | None = None, tag: str | None = None):
+def feed_query(me, filter: str | None = None, tag: str | None = None, author: str | None = None):
 	query = frappe.qb.from_(Thread)
+	if author:
+		query = query.where(Thread.owner == author)
 	if filter == "mine":
 		query = query.where(Thread.owner == me.user)
 	else:
@@ -648,11 +653,12 @@ def get_threads(
 	tag: str | None = None,
 	cursor: str | None = None,
 	limit: int = PAGE_SIZE,
+	author: str | None = None,
 ) -> dict:
 	me = get_me()
 	size = min(max(cint(limit), PAGE_SIZE), MAX_PAGE_SIZE)
 	query = (
-		feed_query(me, filter, tag)
+		feed_query(me, filter, tag, author)
 		.select(Thread.name, Thread.last_activity)
 		.orderby(Thread.last_activity, order=Order.desc)
 		.orderby(Thread.name, order=Order.desc)

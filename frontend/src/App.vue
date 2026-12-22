@@ -62,7 +62,7 @@ const userMenu = computed(() => [
   { label: __('Log out'), icon: 'lucide-log-out', onClick: logout },
 ])
 const savedView = computed(() => route.path === '/' && route.query.filter === 'saved')
-const showTabs = computed(() => !/^\/(threads|new)/.test(route.path))
+const showTabs = computed(() => !/^\/(threads|new|people)/.test(route.path))
 </script>
 
 <template>

@@ -88,10 +88,12 @@ function toggle() {
         <span class="lucide-repeat-2 size-3.5" aria-hidden="true" />{{ __('{0} reshared', userById(thread.resharedBy).name) }}
       </p>
       <div class="flex items-center gap-2.5 min-[360px]:-ml-[3.125rem]">
-        <Avatar :label="userById(thread.authorId).name" :image="userById(thread.authorId).image" size="2xl" />
+        <RouterLink :to="`/people/${thread.authorId}`" class="shrink-0 rounded-full" tabindex="-1" aria-hidden="true">
+          <Avatar :label="userById(thread.authorId).name" :image="userById(thread.authorId).image" size="2xl" />
+        </RouterLink>
         <div class="min-w-0 flex-1">
           <div class="flex items-baseline gap-1">
-            <p class="truncate text-sm font-medium text-ink-gray-8 max-md:font-semibold">{{ userById(thread.authorId).name }}</p>
+            <RouterLink :to="`/people/${thread.authorId}`" class="truncate text-sm font-medium text-ink-gray-8 hover:underline max-md:font-semibold">{{ userById(thread.authorId).name }}</RouterLink>
             <span v-if="isMobile" class="shrink-0 text-xs text-ink-gray-6">· {{ when(thread.createdAt).fromNow() }}</span>
           </div>
           <div class="flex items-center gap-1 text-xs text-ink-gray-6">
