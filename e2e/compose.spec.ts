@@ -26,7 +26,7 @@ test('on phones, posting without a place opens the audience sheet and replies ca
   await expect(audience).toBeHidden()
   await expect(page.getByRole('button', { name: /^Bodh Gaya · / })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Replies on' }).click()
+  await page.getByRole('button', { name: 'Thread rules' }).click()
   await page.getByRole('radio', { name: 'Announcement, replies off' }).check()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Replies off' })).toBeVisible()

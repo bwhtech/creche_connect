@@ -88,12 +88,12 @@ function toggle() {
         <span class="lucide-repeat-2 size-3.5" aria-hidden="true" />{{ __('{0} reshared', userById(thread.resharedBy).name) }}
       </p>
       <div class="flex items-center gap-2.5 md:-ml-[3.125rem]">
-        <RouterLink :to="`/people/${thread.authorId}`" class="shrink-0 rounded-full" tabindex="-1" aria-hidden="true">
+        <RouterLink :to="`/people/${thread.authorId}`" class="shrink-0 rounded-full active:opacity-70" tabindex="-1" aria-hidden="true">
           <Avatar :label="userById(thread.authorId).name" :image="userById(thread.authorId).image" size="2xl" />
         </RouterLink>
         <div class="min-w-0 flex-1">
           <div class="flex items-baseline gap-1">
-            <RouterLink :to="`/people/${thread.authorId}`" class="truncate text-sm font-medium text-ink-gray-8 hover:underline max-md:font-semibold">{{ userById(thread.authorId).name }}</RouterLink>
+            <RouterLink :to="`/people/${thread.authorId}`" class="truncate text-sm font-medium text-ink-gray-8 hover:underline active:opacity-70 max-md:font-semibold">{{ userById(thread.authorId).name }}</RouterLink>
             <span v-if="isMobile" class="shrink-0 text-xs text-ink-gray-6">· {{ when(thread.createdAt).fromNow() }}</span>
           </div>
           <div class="flex items-center gap-1 text-xs text-ink-gray-6">
@@ -104,7 +104,7 @@ function toggle() {
         </div>
       </div>
 
-      <RouterLink :to="to" class="mt-1.5 block text-lg line-clamp-2" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
+      <RouterLink :to="to" class="mt-1.5 block text-lg line-clamp-2 max-md:mt-2.5" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
         <template v-if="thread.unread"><span class="mr-1.5 inline-block size-2 rounded-full bg-surface-blue-7 align-middle" aria-hidden="true" /><span class="sr-only">{{ __('Unread') }}: </span></template>{{ thread.title }}
       </RouterLink>
       <div v-if="parts.text" ref="body" class="rich mt-1 line-clamp-5 text-p-sm text-ink-gray-7 max-md:text-p-md" v-html="parts.text" />

@@ -53,7 +53,7 @@ watch(() => props.id, () => load(), { immediate: true })
       <aside class="px-4 pt-8 pb-6 md:w-[22rem] md:shrink-0 md:overflow-y-auto md:border-e md:border-outline-gray-1 md:px-6 md:pt-10">
         <div class="flex flex-col items-center text-center">
           <button v-if="mine" type="button" class="group relative rounded-full active:opacity-70" :aria-label="user.image ? __('Change photo') : __('Add photo')" @click="picking = true">
-            <Avatar :label="user.name" :image="user.image" size="3xl" class="!size-24 !text-3xl" />
+            <Avatar :label="user.name" :image="user.image" size="3xl" class="!size-24 [&>div]:!text-[2.5rem]" />
             <span class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 rounded-full bg-black/60 backdrop-blur-sm text-xs font-medium text-white opacity-0 transition-opacity group-focus-visible:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
               <span class="lucide-camera size-5" aria-hidden="true" />{{ user.image ? __('Change') : __('Upload') }}
             </span>
@@ -61,7 +61,7 @@ watch(() => props.id, () => load(), { immediate: true })
               <span class="lucide-camera size-4" />
             </span>
           </button>
-          <Avatar v-else :label="user.name" :image="user.image" size="3xl" class="!size-24 !text-3xl" />
+          <Avatar v-else :label="user.name" :image="user.image" size="3xl" class="!size-24 [&>div]:!text-[2.5rem]" />
           <h1 class="mt-4 max-w-full text-balance break-words text-3xl font-semibold text-ink-gray-9">{{ user.name }}</h1>
           <p class="mt-0.5 text-p-md text-ink-gray-6">{{ user.title }}</p>
         </div>

@@ -42,7 +42,7 @@ async function save() {
     </div>
     <div class="min-w-0 flex-1">
       <div v-if="!compact">
-        <RouterLink :to="`/people/${message.authorId}`" class="inline-block max-w-full truncate align-top text-sm font-medium text-ink-gray-9 hover:underline active:opacity-70">{{ author.name }}</RouterLink>
+        <RouterLink :to="`/people/${message.authorId}`" class="block w-fit max-w-full truncate text-sm font-medium text-ink-gray-9 hover:underline active:opacity-70">{{ author.name }}</RouterLink>
         <div class="flex min-w-0 items-center gap-1 text-xs text-ink-gray-6">
           <span v-if="author.title" class="truncate">{{ author.title }} ·</span>
           <Tooltip :text="when(message.at).format('DD MMM YYYY, h:mm A')">
@@ -60,7 +60,7 @@ async function save() {
         </div>
       </div>
       <template v-else>
-        <div class="rich mt-0.5 text-p-base text-ink-gray-8" v-html="body" />
+        <div class="rich mt-0.5 text-p-base text-ink-gray-8 max-md:text-p-md" v-html="body" />
         <Tooltip v-if="message.editedAt" :text="__('Edited {0}', when(message.editedAt).format('DD MMM YYYY, h:mm A'))">
           <span class="text-xs text-ink-gray-6">{{ __('(edited)') }}</span>
         </Tooltip>

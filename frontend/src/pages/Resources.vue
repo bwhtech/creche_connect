@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDropZone } from '@vueuse/core'
 import { Badge, Button, Dialog, FormControl, PageHeader, PageHeaderBackButton, PageHeaderMobile, Switch, TextInput, toast, useFileUpload } from 'frappe-ui'
@@ -15,6 +15,7 @@ const router = useRouter()
 const selected = computed(() => state.resources.find((r) => r.id === route.query.r && (isMobile.value || shown.value.includes(r))) || (isMobile.value ? null : shown.value[0]))
 const find = ref('')
 const shown = computed(() => state.resources.filter((r) => __(r.title).toLowerCase().includes(find.value.trim().toLowerCase())))
+watch(() => route.query.r, (r) => r && !shown.value.some((x) => x.id === r) && (find.value = ''))
 const pick = (r) => (isMobile.value && r ? router.push : router.replace)({ query: r ? { r: r.id } : {} })
 
 const isFile = (url: string) => url.startsWith('/private/files/')
@@ -138,7 +139,7 @@ function togglePin(r, pinned: boolean) {
     </PageHeader>
 
     <div class="flex min-h-0 flex-1">
-      <aside v-if="!isMobile || !selected" class="space-y-0.5 overflow-y-auto p-2 max-md:px-3 md:w-[18rem] md:shrink-0 md:border-r md:border-outline-gray-1" :class="isMobile && 'flex-1'">
+      <aside v-if="!isMobile || !selected" class="space-y-0.5 overflow-y-auto p-2 max-md:px-4 max-md:pt-3 md:w-[18rem] md:shrink-0 md:border-r md:border-outline-gray-1" :class="isMobile && 'flex-1'">
         <TextInput v-if="state.resources.length > 6" v-model="find" class="mb-2" :size="isMobile ? 'lg' : 'sm'" :placeholder="__('Search resources')" :aria-label="__('Search resources')">
           <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
         </TextInput>

@@ -295,7 +295,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             <div class="mt-4 flex min-h-7 items-center gap-2.5">
               <RouterLink :to="`/people/${thread.authorId}`" class="shrink-0 rounded-full active:opacity-70" tabindex="-1" aria-hidden="true"><Avatar :label="author.name" :image="author.image" size="xl" /></RouterLink>
               <div class="min-w-0 flex-1">
-                <RouterLink :to="`/people/${thread.authorId}`" class="inline-block max-w-full truncate align-top text-sm font-medium text-ink-gray-8 hover:underline active:opacity-70">{{ author.name }}</RouterLink>
+                <RouterLink :to="`/people/${thread.authorId}`" class="block w-fit max-w-full truncate text-sm font-medium text-ink-gray-8 hover:underline active:opacity-70">{{ author.name }}</RouterLink>
                 <div class="flex flex-wrap items-center gap-x-1 text-xs text-ink-gray-6">
                   <span v-if="author.title">{{ author.title }} ·</span>
                   <span>{{ when(thread.createdAt).fromNow() }}</span>
@@ -343,7 +343,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
 
             <div class="mt-5 space-y-4 md:mt-8 md:space-y-6">
               <TagChips v-if="thread.tags.length" :tags="thread.tags" />
-              <fieldset :disabled="!online" class="-ml-2 flex items-center gap-1 disabled:opacity-50 md:gap-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><Button v-if="thread.canReply && online" variant="ghost" size="sm" icon-left="lucide-message-square" :label="__('Reply')" @click="focusReply" /><ReshareButton :thread="thread" /><Button variant="ghost" size="sm" :icon="isMobile ? 'lucide-share-2' : undefined" :icon-left="isMobile ? undefined : 'lucide-share-2'" :label="__('Share')" @click="shareThread(thread)" /><SaveButton :thread="thread" class="ml-auto" /></fieldset>
+              <fieldset :disabled="!online" class="-ml-2 flex items-center gap-4 disabled:opacity-50 md:gap-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><Button v-if="thread.canReply && online" variant="ghost" size="sm" icon-left="lucide-message-square" :label="__('Reply')" @click="focusReply" /><ReshareButton :thread="thread" /><Button variant="ghost" size="sm" :icon="isMobile ? 'lucide-share-2' : undefined" :icon-left="isMobile ? undefined : 'lucide-share-2'" :label="__('Share')" @click="shareThread(thread)" /><SaveButton :thread="thread" class="ml-auto" /></fieldset>
               <div v-for="r in thread.reshareNotes" :key="r.user" class="flex gap-2.5">
                 <span class="lucide-repeat-2 mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
                 <p class="text-p-sm text-ink-gray-8">

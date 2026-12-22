@@ -41,23 +41,23 @@ watch(
   <aside class="w-[20rem] shrink-0 divide-y divide-outline-gray-1 overflow-y-auto border-outline-gray-1 px-3 pt-2 pb-10" :class="{ 'border-l': state.counts.ack || tags.length > 1 }">
     <section v-if="state.counts.ack" class="py-4">
       <div class="mb-2 flex items-center gap-2 px-2">
-        <h2 class="text-sm text-ink-gray-5">{{ __('Needs your acknowledgment') }}</h2>
-        <span class="text-sm text-ink-gray-5 tabular-nums">{{ state.counts.ack }}</span>
+        <h2 class="text-sm text-ink-gray-6">{{ __('Needs your acknowledgment') }}</h2>
+        <span class="text-sm text-ink-gray-6 tabular-nums">{{ state.counts.ack }}</span>
         <RouterLink to="/?filter=ack" class="ml-auto text-sm text-ink-gray-6 hover:text-ink-gray-8">{{ __('See all') }}</RouterLink>
       </div>
       <div v-if="acksLoading && !acks.length" class="space-y-2 px-2 py-1.5">
         <Skeleton v-for="i in Math.min(state.counts.ack, 3)" :key="i" class="h-8 w-full" />
       </div>
       <RouterLink v-for="t in acks" :key="t.id" :to="`/threads/${t.id}`" class="flex gap-2.5 rounded-4 px-2 py-1.5 hover:bg-surface-gray-1">
-        <span class="mt-1.5 size-2 shrink-0 rounded-full bg-surface-blue-7" aria-hidden="true" />
+        <span class="lucide-badge-check mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
         <span class="min-w-0">
           <span class="line-clamp-2 text-p-sm text-ink-gray-8">{{ t.title }}</span>
-          <span class="text-xs text-ink-gray-5">{{ userById(t.authorId).name }} · {{ when(t.lastActivity).fromNow() }}</span>
+          <span class="text-xs text-ink-gray-6">{{ userById(t.authorId).name }} · {{ when(t.lastActivity).fromNow() }}</span>
         </span>
       </RouterLink>
     </section>
     <section v-if="tags.length > 1" class="py-4">
-      <h2 class="mb-2 px-2 text-sm text-ink-gray-5">{{ __('Tags') }}</h2>
+      <h2 class="mb-2 px-2 text-sm text-ink-gray-6">{{ __('Tags') }}</h2>
       <button
         v-for="t in tags"
         :key="t.id ?? ''"
@@ -69,7 +69,7 @@ watch(
       >
         <span class="size-2 shrink-0 rounded-full" :class="t.dot" aria-hidden="true" />
         <span class="flex-1 truncate">{{ t.name }}</span>
-        <span class="text-sm text-ink-gray-5 tabular-nums">{{ t.count }}</span>
+        <span class="text-sm text-ink-gray-6 tabular-nums">{{ t.count }}</span>
       </button>
     </section>
 

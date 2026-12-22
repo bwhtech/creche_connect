@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { Avatar, BottomSheet, Button, Popover, Tooltip, toast } from 'frappe-ui'
 import { __ } from '../lib/translate'
 import { errorText, state, useMe, toggleReaction, namesOf as names, isMobile, userById, type MessageDoctype } from '../lib/store'
@@ -18,7 +19,7 @@ const people = computed(() =>
 )
 watch(open, () => (tab.value = 'all'))
 const pillClass = (mine: boolean) => [
-  'inline-flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-xs tabular-nums transition active:scale-[0.97]',
+  'inline-flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-xs tabular-nums transition first:ml-1.5 active:scale-[0.97]',
   mine ? 'border-outline-blue-2 bg-surface-blue-2 text-ink-blue-7' : 'border-outline-gray-1 bg-surface-gray-1 text-ink-gray-7 hover:bg-surface-gray-2',
 ]
 
@@ -66,7 +67,9 @@ function pick(emoji: string) {
             :key="e"
             type="button"
             class="flex size-8 items-center justify-center rounded-4 text-lg transition hover:scale-110 hover:bg-surface-gray-2 active:scale-95"
+            :class="target.reactions[e]?.includes(me.id) && 'bg-surface-blue-2'"
             :aria-label="__('React with {0}', e)"
+            :aria-pressed="!!target.reactions[e]?.includes(me.id)"
             @click="pick(e)"
           >
             {{ e }}
@@ -104,7 +107,8 @@ function pick(emoji: string) {
           </button>
         </div>
         <ul class="max-h-[50dvh] divide-y divide-outline-gray-1 overflow-y-auto overscroll-contain px-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
-          <li v-for="p in people" :key="p.uid" class="flex items-center gap-3 py-3">
+          <li v-for="p in people" :key="p.uid">
+            <RouterLink :to="`/people/${p.uid}`" class="flex items-center gap-3 py-3 active:bg-surface-gray-2" @click="open = false">
             <span class="relative shrink-0">
               <Avatar :label="userById(p.uid).name" :image="userById(p.uid).image" size="2xl" />
               <span class="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-surface-base text-sm leading-none">{{ p.emoji }}</span>
@@ -113,6 +117,7 @@ function pick(emoji: string) {
               <span class="block truncate text-base font-medium text-ink-gray-9">{{ p.uid === me.id ? __('You') : userById(p.uid).name }}</span>
               <span class="block truncate text-sm text-ink-gray-6">{{ __(userById(p.uid).designation) }}</span>
             </span>
+            </RouterLink>
           </li>
         </ul>
       </div>

@@ -63,7 +63,7 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
     </PageHeader>
 
     <div class="min-h-0 flex-1 overflow-y-auto">
-      <div class="mx-auto max-w-[860px] px-3 pt-8 pb-20 sm:px-6">
+      <div class="mx-auto max-w-[860px] px-4 pt-3 pb-20 sm:px-6 md:pt-8">
         <TextInput v-model="query" size="lg" :autofocus="!isMobile" :placeholder="__('Search threads and replies')" :aria-label="__('Search')" aria-describedby="search-hint" @keydown.enter="remember">
           <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
         </TextInput>

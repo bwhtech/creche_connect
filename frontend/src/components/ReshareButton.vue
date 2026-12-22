@@ -15,6 +15,16 @@ const geo = ref({ places: [], designations: [] })
 const count = computed(() => props.thread.reshares.length)
 const reach = computed(() => (geo.value.places.length ? reachOf({ geo: geo.value }) : 0))
 const mine = computed(() => props.thread.reshares.includes(state.me.id))
+const choosing = ref(false)
+const trigger = computed(() => ({
+  variant: 'ghost',
+  size: 'sm',
+  icon: count.value ? undefined : 'lucide-repeat-2',
+  iconLeft: count.value ? 'lucide-repeat-2' : undefined,
+  class: mine.value && '!text-ink-green-6',
+  loading: busy.value && !open.value,
+  'aria-label': mine.value ? __('Reshared') : __('Reshare'),
+}))
 const menu = computed(() =>
   mine.value
     ? [{ label: __('Undo reshare'), icon: 'lucide-undo-2', onClick: () => toggle() }]
@@ -46,22 +56,22 @@ async function toggle() {
 </script>
 
 <template>
-  <Dropdown v-if="thread.canReshare || mine" :options="menu" :align="isMobile ? 'center' : 'start'">
-    <Button
-      variant="ghost"
-      size="sm"
-      :icon="count ? undefined : 'lucide-repeat-2'"
-      :icon-left="count ? 'lucide-repeat-2' : undefined"
-      :class="mine && '!text-ink-green-6'"
-      :loading="busy && !open"
-      :aria-label="mine ? __('Reshared') : __('Reshare')"
-    >
-      <template v-if="count">{{ count }}</template>
-    </Button>
-  </Dropdown>
+  <template v-if="thread.canReshare || mine">
+    <Button v-if="isMobile" v-bind="trigger" @click="choosing = true"><template v-if="count">{{ count }}</template></Button>
+    <Dropdown v-else :options="menu" align="start">
+      <Button v-bind="trigger"><template v-if="count">{{ count }}</template></Button>
+    </Dropdown>
+  </template>
   <Tooltip v-else-if="count" :text="__('Reshared by {0}', namesOf(thread.reshares))">
     <Button variant="ghost" size="sm" icon-left="lucide-repeat-2" disabled :aria-label="__('Reshared by {0}', namesOf(thread.reshares))">{{ count }}</Button>
   </Tooltip>
+  <BottomSheet v-if="isMobile" v-model:open="choosing" :title="__('Reshare')">
+    <div class="px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <button v-for="o in menu" :key="o.label" type="button" class="flex min-h-14 w-full items-center gap-3 rounded-4 px-3 text-base text-ink-gray-9 active:bg-surface-gray-2" @click="choosing = false; o.onClick()">
+        <span :class="[o.icon, 'size-5 text-ink-gray-7']" aria-hidden="true" />{{ o.label }}
+      </button>
+    </div>
+  </BottomSheet>
   <component :is="isMobile ? BottomSheet : Dialog" v-if="open" v-model:open="open" :title="__('Reshare')">
     <div class="max-h-[70dvh] space-y-4 overflow-y-auto overscroll-contain" :class="isMobile ? 'px-4' : '-mx-4 px-4 sm:-mx-6 sm:px-6'">
       <div class="rounded-4 bg-surface-gray-1 px-3 py-2.5">
@@ -84,10 +94,10 @@ async function toggle() {
           {{ reach ? __('{0} people match this selection', reach) : __('No one matches this audience. Change the place or designation.') }}
         </p>
       </div>
-      <div class="sticky bottom-0 flex flex-wrap justify-end gap-2 bg-surface-elevation-1 pt-2" :class="isMobile && 'pb-[max(1rem,env(safe-area-inset-bottom))]'">
+      <div class="sticky bottom-0 flex flex-wrap justify-end gap-2 pt-2" :class="isMobile ? 'bg-surface-base pb-[max(1rem,env(safe-area-inset-bottom))]' : 'bg-surface-elevation-1'">
         <p v-if="toTeam && !geo.places.length" class="mr-auto self-center text-p-sm text-ink-gray-6 max-sm:basis-full">{{ __('Pick at least one place') }}</p>
-        <Button variant="ghost" :label="__('Cancel')" @click="open = false" />
-        <Button variant="solid" theme="gray" :label="__('Reshare')" :disabled="toTeam && !reach" :loading="busy" @click="toggle" />
+        <Button v-if="!isMobile" variant="ghost" :label="__('Cancel')" @click="open = false" />
+        <Button variant="solid" theme="gray" :size="isMobile ? 'lg' : 'sm'" :class="isMobile && 'w-full'" :label="__('Reshare')" :disabled="toTeam && !reach" :loading="busy" @click="toggle" />
       </div>
     </div>
   </component>

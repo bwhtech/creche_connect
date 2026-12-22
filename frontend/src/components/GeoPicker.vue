@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { Button, Checkbox, TextInput } from 'frappe-ui'
 import { __ } from '../lib/translate'
-import { activeUsers, useMe, allowedPlaces, inPlace, rootPlace, peopleByPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS, toggleIn, colorOf, placeById, placeIcon } from '../lib/store'
+import { activeUsers, useMe, allowedPlaces, inPlace, rootPlace, peopleByPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS, toggleIn, colorOf, placeById, placeIcon, isMobile } from '../lib/store'
 
 const draft = defineModel<{ places: string[]; designations: string[] }>({ required: true })
 
@@ -59,12 +59,12 @@ const designationCounts = computed(() => {
 <template>
   <div class="space-y-8">
     <div>
-      <p class="text-base-semibold text-ink-gray-8">{{ __('1. Where') }} <span class="text-ink-red-4" aria-hidden="true">*</span></p>
+      <p class="text-base-semibold text-ink-gray-8">{{ __('1. Where') }} <span class="text-ink-red-6" aria-hidden="true">*</span></p>
       <p class="mt-1 text-p-sm text-ink-gray-6">{{ __('Tap a count to pick smaller areas.') }}</p>
 
       <div class="mt-3 rounded-5 border border-outline-gray-1">
         <div class="border-b border-outline-gray-1 p-2">
-          <TextInput v-model="query" :placeholder="__('Search places…')" :aria-label="__('Search places')">
+          <TextInput v-model="query" :size="isMobile ? 'lg' : 'sm'" :placeholder="__('Search places…')" :aria-label="__('Search places')">
             <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
           </TextInput>
         </div>

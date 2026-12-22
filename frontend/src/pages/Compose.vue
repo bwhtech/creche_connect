@@ -170,7 +170,7 @@ async function post() {
               />
             </div>
             <p class="-mt-2 text-p-sm text-ink-red-6 empty:sr-only" aria-live="polite">{{ triedPosting ? todo : '' }}</p>
-            <FormControl id="compose-topic" v-model="text.title" variant="outline" :label="isPoll ? __('Question') : __('Topic')" :placeholder="isPoll ? __('e.g. Which day suits you for training?') : __('e.g. Attendance register due Friday')" required />
+            <FormControl id="compose-topic" v-model="text.title" variant="outline" :size="isMobile ? 'lg' : 'sm'" :label="isPoll ? __('Question') : __('Topic')" :placeholder="isPoll ? __('e.g. Which day suits you for training?') : __('e.g. Attendance register due Friday')" required />
             <div v-if="isPoll">
               <div class="mb-1.5 flex items-baseline text-sm text-ink-gray-6">
                 {{ __('Options') }}
@@ -214,8 +214,8 @@ async function post() {
               <div id="compose-message-label" class="mb-1.5 text-sm text-ink-gray-6">{{ __('Message (optional)') }}</div>
               <div class="rounded-4 border border-outline-gray-2 bg-surface-base">
                 <Editor v-slot="{ editor }" v-model="text.body" :extensions="kit">
-                  <div class="flex items-center gap-1 border-b border-outline-gray-1 px-1 py-1">
-                    <EditorFixedMenu :items="[...minimalToolbar, InsertImage]" />
+                  <div class="flex items-center gap-1 border-b border-outline-gray-1 px-1 py-1 max-md:gap-4">
+                    <EditorFixedMenu class="max-md:gap-4" :items="[...minimalToolbar, InsertImage]" />
                     <MediaButtons :editor="editor" />
                   </div>
                   <EditorContent aria-labelledby="compose-message-label" class="rich min-h-[6rem] px-3 py-2 md:min-h-[10rem] text-p-base text-ink-gray-8" />
@@ -285,12 +285,12 @@ async function post() {
         <div class="space-y-8 p-6">
           <section>
             <h2 class="text-sm text-ink-gray-6">{{ __('Reach') }}</h2>
-            <div class="mt-1.5 flex items-baseline gap-1.5">
-              <template v-if="geo"><span class="text-3xl font-semibold text-ink-gray-9 tabular-nums">{{ reach }}</span>
-              <span class="text-sm text-ink-gray-6">{{ reach === 1 ? __('person') : __('people') }}</span></template>
+            <div v-if="geo" class="mt-1.5 flex items-baseline gap-1.5">
+              <span class="text-3xl font-semibold text-ink-gray-9 tabular-nums">{{ reach }}</span>
+              <span class="text-sm text-ink-gray-6">{{ reach === 1 ? __('person') : __('people') }}</span>
             </div>
             <AudienceChips v-if="geo" :geo="geo" class="mt-4 text-sm text-ink-gray-6" />
-            <Button v-else variant="subtle" theme="blue" class="mt-3" icon-left="lucide-map-pin" :label="__('Choose a place')" @click="askAudience()" />
+            <Button v-else variant="subtle" theme="blue" class="mt-3" icon-left="lucide-map-pin" :label="__('Who is this for?')" @click="askAudience()" />
             <p v-if="draft.places.length" class="mt-4 text-p-xs text-ink-gray-6">
               {{ draft.designations.length ? __('Only the ticked designations in these places.') : __('Everyone in these places, any designation.') }}
             </p>
@@ -310,9 +310,9 @@ async function post() {
           {{ audienceLabel }}
           <template v-if="geo" #suffix><span class="-ml-1 shrink-0 tabular-nums">{{ draft.places.length > 1 ? `+${draft.places.length - 1} ` : '' }}· {{ people }}</span></template>
         </Button>
-        <Button variant="ghost" size="md" class="!h-12 shrink-0" :icon-left="policy === 'none' ? 'lucide-megaphone' : 'lucide-globe'" @click="choosingReplies = true">
+        <Button variant="ghost" size="md" class="!h-12 shrink-0" :icon-left="policy === 'none' ? 'lucide-megaphone' : ackRequired ? 'lucide-globe' : 'lucide-settings-2'" @click="choosingReplies = true">
           <template v-if="ackRequired" #prefix><span class="lucide-badge-check size-4 shrink-0 text-ink-blue-6" aria-hidden="true" /></template>
-          {{ policy === 'none' ? __('Replies off') : __('Replies on') }}<template v-if="ackRequired"><span class="max-[379px]:hidden" aria-hidden="true"> · </span><span class="max-[379px]:hidden" aria-hidden="true">{{ __('Ack') }}</span><span class="sr-only">{{ __('Ask for acknowledgment') }}</span></template>
+          {{ policy === 'none' ? __('Replies off') : ackRequired ? __('Replies on') : __('Thread rules') }}<template v-if="ackRequired"><span class="max-[379px]:hidden" aria-hidden="true"> · </span><span class="max-[379px]:hidden" aria-hidden="true">{{ __('Ack') }}</span><span class="sr-only">{{ __('Ask for acknowledgment') }}</span></template>
         </Button>
       </div>
 

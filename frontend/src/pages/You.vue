@@ -33,7 +33,7 @@ const groups = computed(() => [
     <div class="mx-auto max-w-md">
       <div class="flex flex-col items-center text-center">
         <button type="button" class="relative rounded-full active:opacity-70" :aria-label="me.image ? __('Change photo') : __('Add photo')" @click="picking = true">
-          <Avatar :label="me.name" :image="me.image" size="3xl" class="!size-24 !text-3xl" />
+          <Avatar :label="me.name" :image="me.image" size="3xl" class="!size-24 [&>div]:!bg-surface-gray-3 [&>div]:!text-[2.5rem]" />
           <span class="absolute right-0 bottom-0 flex size-8 items-center justify-center rounded-full bg-surface-base text-ink-gray-8 shadow-sm ring-1 ring-outline-gray-3" aria-hidden="true">
             <span class="lucide-camera size-4" />
           </span>
