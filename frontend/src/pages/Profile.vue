@@ -4,11 +4,13 @@ import { Avatar, Breadcrumbs, Button, PageHeader, PageHeaderBackButton, PageHead
 import FeedList from '../components/FeedList.vue'
 import StatusPage from '../components/StatusPage.vue'
 import AvatarPicker from '../components/AvatarPicker.vue'
+import NotFound from './NotFound.vue'
 import { __ } from '../lib/translate'
-import { connectionError, get, isMobile, latest, placePath, userById, useMe, when } from '../lib/store'
+import { connectionError, get, isMobile, latest, placePath, state, userById, useMe, when } from '../lib/store'
 
 const props = defineProps<{ id: string }>()
 const user = computed(() => userById(props.id))
+const known = computed(() => state.users.some((u) => u.id === props.id))
 const me = useMe()
 const mine = computed(() => props.id === me.value.id)
 const picking = ref(false)
@@ -23,17 +25,20 @@ const posts = ref<any[]>([])
 const cursor = ref<string | null>(null)
 const loading = ref(false)
 const loadingMore = ref(false)
+const failed = ref(false)
 const fetchPosts = latest((params) => get('creche_connect.api.get_threads', params))
 async function load(more = false) {
   loading.value = !more
   loadingMore.value = more
+  failed.value = false
   try {
     const page: any = await fetchPosts({ author: props.id, cursor: more ? cursor.value : null })
     if (!page) return
     posts.value = more ? [...posts.value, ...page.threads] : page.threads
     cursor.value = page.cursor
   } catch {
-    connectionError()
+    if (more) connectionError()
+    else failed.value = true
   }
   loading.value = loadingMore.value = false
 }
@@ -49,7 +54,8 @@ watch(() => props.id, () => load(), { immediate: true })
       <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: user.name }]" />
     </PageHeader>
 
-    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain md:flex md:overflow-hidden">
+    <NotFound v-if="!known" />
+    <div v-else class="min-h-0 flex-1 overflow-y-auto overscroll-contain md:flex md:overflow-hidden">
       <aside class="px-4 pt-8 pb-6 md:w-[22rem] md:shrink-0 md:overflow-y-auto md:border-e md:border-outline-gray-1 md:px-6 md:pt-10">
         <div class="flex flex-col items-center text-center">
           <button v-if="mine" type="button" class="group relative rounded-full active:opacity-70" :aria-label="user.image ? __('Change photo') : __('Add photo')" @click="picking = true">
@@ -80,7 +86,10 @@ watch(() => props.id, () => load(), { immediate: true })
       <section class="min-w-0 flex-1 md:overflow-y-auto md:overscroll-contain border-t-8 border-surface-gray-1 pb-12 md:border-t-0 md:pt-6">
         <div class="mx-auto max-w-[680px] md:px-3">
           <h2 class="px-4 pt-4 pb-3 text-base !font-semibold text-ink-gray-9 max-md:text-lg md:pt-0">{{ __('Posts by {0}', first) }}</h2>
-          <FeedList v-if="loading || posts.length" :rows="posts" :loading="loading" />
+          <StatusPage v-if="failed && !posts.length" icon="lucide-wifi-off" :title="__('Could not load posts')" :text="__('Check your connection and try again.')" class="py-10">
+            <Button :label="__('Try again')" class="mt-2" @click="load()" />
+          </StatusPage>
+          <FeedList v-else-if="loading || posts.length" :rows="posts" :loading="loading" />
           <StatusPage v-else icon="lucide-send" :title="__('No posts yet')" :text="__('{0} has not posted anything yet.', first)" class="py-10" />
           <Button v-if="cursor" class="mt-4 w-full max-md:mx-4 max-md:w-[calc(100%-2rem)]" :label="__('Load more')" :loading="loadingMore" @click="load(true)" />
         </div>

@@ -36,8 +36,14 @@ export const when = (s: string) => dayjsLocal(s)
 dayjs.updateLocale('en', {
   relativeTime: { future: 'in %s', past: '%s', s: 'now', m: '1m', mm: '%dm', h: '1h', hh: '%dh', d: '1d', dd: '%dd', M: '1mo', MM: '%dmo', y: '1y', yy: '%dy' },
 })
-export const errorText = (e, fallback: string) =>
-  e?.status === 429 ? __('Too many requests. Wait a minute and try again.') : (e?.messages?.find((m) => m !== 'Internal Server Error') ?? fallback)
+export const loggedOut = () => !/(^|;\s*)user_id=(?!Guest)/.test(document.cookie)
+export function errorText(e, fallback: string): string {
+  if (e?.status === 429) return __('Too many requests. Wait a minute and try again.')
+  if (e?.status === 403 && loggedOut()) return __("You've been logged out. Reload CrecheConnect to log in again.")
+  const server = e?.status < 500 && e?.messages?.find((m) => m !== 'Internal Server Error')
+  const own = e?.constructor === Error && !e.messages && e.message
+  return (server || own || fallback).replace(/<[^>]+>/g, '')
+}
 
 const BUSY = ['QueryDeadlockError', 'QueryTimeoutError']
 async function post(method: string, params = {}, tries = 5) {
@@ -170,7 +176,7 @@ const copies = (t) => [...new Set([t, feedRow(t.id)])].filter(Boolean)
 export async function loadBoot() {
   try {
     const b: any = await get('creche_connect.api.get_boot').catch((e) => {
-      state.unreachable = e instanceof TypeError
+      state.unreachable = e instanceof TypeError || e?.name === 'TimeoutError'
       throw e
     })
     const places = b.places.map((r) => ({ id: r.name, name: __(r.place_name), kind: r.kind, parentId: r.parent_place, color: PLACE_COLORS[r.kind] }))
@@ -187,7 +193,7 @@ export async function loadBoot() {
     state.ready = true
     checkPush()
   } catch (e) {
-    state.error = errorText(e, e?.message ?? __('Could not load CrecheConnect'))
+    state.error = errorText(e, __('Could not load CrecheConnect. Try again in a minute.'))
   }
 }
 
@@ -283,6 +289,7 @@ export async function reloadIfUpdated() {
 
 export const fetchThread = latest((id: string) => get('creche_connect.api.get_thread', { name: id }))
 export async function logout() {
+  if (!online.value) return toast.error(__("You're offline. Log out once you're back online."))
   await disablePush().catch(() => {})
   if ('caches' in window) for (const key of await caches.keys()) await (key.startsWith('crecheconnect-api:') ? caches.delete(key) : caches.open(key).then((c) => c.delete('/c')))
   await call('logout')
@@ -390,6 +397,16 @@ export function replyDraft(id: () => string) {
   return computed({ get: () => drafts.value[id()] ?? '', set: (v) => (drafts.value[id()] = v) })
 }
 export const clearDraft = (id: string) => delete drafts.value[id]
+export async function sendReply(t, draft: Ref<string>) {
+  const body = draft.value
+  draft.value = ''
+  try {
+    await addReply(t, body)
+  } catch (e) {
+    draft.value = isBlank(draft.value) ? body : body + draft.value
+    throw e
+  }
+}
 
 export async function deleteThread(t) {
   await post('creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name: t.id })
@@ -583,7 +600,7 @@ export async function togglePush() {
     await (pushOn.value ? disablePush() : enablePush())
     toast.success(pushOn.value ? __('Notifications are on for this device') : __('Notifications are off for this device'))
   } catch (e) {
-    toast.error(errorText(e, e?.message || __('Could not change notifications')))
+    toast.error(errorText(e, __('Could not change notifications')))
   } finally {
     pushBusy.value = false
   }

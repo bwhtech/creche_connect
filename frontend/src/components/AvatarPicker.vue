@@ -15,7 +15,7 @@ async function save(image: () => Promise<string | null>) {
     await setAvatar(await image())
     open.value = false
   } catch (e) {
-    toast.error(errorText(e, e?.message || 'Could not change your photo'))
+    toast.error(errorText(e, __('Could not change your photo')))
   } finally {
     busy.value = false
   }

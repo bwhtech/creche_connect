@@ -2115,3 +2115,43 @@ msgstr "2. पद (वैकल्पिक)"
 #: frontend/src/components/GeoPicker.vue
 msgid "Everyone is included unless you pick some."
 msgstr "जब तक आप कुछ पद नहीं चुनते, सभी शामिल हैं।"
+
+#: frontend/src/lib/store.ts
+msgid "You've been logged out. Reload CrecheConnect to log in again."
+msgstr "आप लॉग आउट हो गए हैं। फिर से लॉग इन करने के लिए CrecheConnect दोबारा खोलें।"
+
+#: frontend/src/lib/store.ts
+msgid "Could not load CrecheConnect. Try again in a minute."
+msgstr "CrecheConnect लोड नहीं हो सका। एक मिनट बाद फिर कोशिश करें।"
+
+#: frontend/src/lib/store.ts
+msgid "You're offline. Log out once you're back online."
+msgstr "आप ऑफ़लाइन हैं। ऑनलाइन होने पर लॉग आउट करें।"
+
+#: frontend/src/lib/push.ts
+msgid "Notifications aren't ready yet. Reload CrecheConnect and try again."
+msgstr "सूचनाएँ अभी तैयार नहीं हैं। CrecheConnect दोबारा खोलकर फिर कोशिश करें।"
+
+#: frontend/src/pages/Thread.vue
+msgid "Could not close the poll. Try again."
+msgstr "पोल बंद नहीं हो सका। फिर कोशिश करें।"
+
+#: frontend/src/components/Poll.vue
+msgid "Tap to vote"
+msgstr "वोट करने के लिए दबाएँ"
+
+#: frontend/src/components/MediaButtons.vue
+msgid "Only photos, PDFs, audio and video can be attached"
+msgstr "सिर्फ़ फ़ोटो, PDF, ऑडियो और वीडियो जोड़े जा सकते हैं"
+
+#: frontend/src/components/AvatarPicker.vue
+msgid "Could not change your photo"
+msgstr "आपकी फ़ोटो नहीं बदली जा सकी"
+
+#: frontend/src/pages/Resources.vue
+msgid "Could not upload {0}"
+msgstr "{0} अपलोड नहीं हो सका"
+
+#: frontend/src/pages/Profile.vue
+msgid "Could not load posts"
+msgstr "पोस्ट लोड नहीं हो सकीं"

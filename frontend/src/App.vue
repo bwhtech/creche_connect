@@ -75,6 +75,10 @@ const showTabs = computed(() => !/^\/(threads|new|people)/.test(route.path))
       <template v-if="state.error">
         <span class="lucide-lock size-6 text-ink-gray-6" aria-hidden="true" />
         <p class="max-w-sm text-p-sm text-ink-gray-7">{{ state.error }}</p>
+        <div class="mt-2 flex gap-2">
+          <Button :label="__('Try again')" @click="reload" />
+          <Button variant="ghost" :label="__('Log out')" @click="logout" />
+        </div>
       </template>
       <div v-else data-testid="app-loading-skeleton" class="flex h-full w-full">
         <aside class="hidden w-56 shrink-0 border-r border-outline-gray-1 p-3 md:block">

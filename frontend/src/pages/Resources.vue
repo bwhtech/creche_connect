@@ -51,7 +51,7 @@ async function uploadFiles(files: FileList | File[] | null | undefined) {
     try {
       addFile((await upload(file, { private: true })).file_url)
     } catch (e) {
-      toast.error(errorText(e, e?.message || `Could not upload ${file.name}`))
+      toast.error(errorText(e, __('Could not upload {0}', file.name)))
     }
   }
 }

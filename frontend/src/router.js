@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { connectionError } from './lib/store'
 
 const router = createRouter({
 	history: createWebHistory('/c'),
@@ -16,10 +17,20 @@ const router = createRouter({
 	],
 })
 
+const RELOADED = 'crecheconnect:chunk-reload'
+router.afterEach(() => sessionStorage.removeItem(RELOADED))
+
 router.onError((error, to) => {
 	if (!/dynamically imported module|Importing a module script failed/.test(error.message)) return
-	if (navigator.onLine) window.location.assign(router.resolve(to).href)
-	else window.addEventListener('online', () => router.push(to), { once: true })
+	const href = router.resolve(to).href
+	if (navigator.onLine && sessionStorage.getItem(RELOADED) !== href) {
+		sessionStorage.setItem(RELOADED, href)
+		window.location.assign(href)
+		return
+	}
+	sessionStorage.removeItem(RELOADED)
+	connectionError()
+	if (!navigator.onLine) window.addEventListener('online', () => router.push(to), { once: true })
 })
 
 export default router

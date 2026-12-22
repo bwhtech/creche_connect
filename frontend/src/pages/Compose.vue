@@ -43,7 +43,7 @@ function addOptionAfter(i: number) {
   else if (poll.value.options.length < MAX_OPTIONS) insertOptions(i, [poll.value.options[i], ''])
 }
 function pasteOptions(i: number, e: ClipboardEvent) {
-  const lines = (e.clipboardData?.getData('text') ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+  const lines = (e.clipboardData?.getData('text') ?? '').split('\n').map((l) => l.trim().slice(0, 140)).filter(Boolean)
   if (lines.length < 2) return
   e.preventDefault()
   poll.value.options = [...poll.value.options.slice(0, i + 1), ...poll.value.options.slice(i + 1).filter((o) => o.trim())]
@@ -56,6 +56,7 @@ function setDeadline(on: boolean) {
 const newTag = ref('')
 const tags = computed(() => [...state.tags, ...addedTags.value])
 const posting = ref(false)
+const mediaBusy = ref(false)
 const triedPosting = ref(false)
 const choosingAudience = ref(false)
 const choosingReplies = ref(false)
@@ -140,14 +141,14 @@ async function post() {
     <PageHeaderMobile v-if="isMobile" :title="isPoll ? __('New poll') : __('New thread')">
       <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
       <template v-if="canStart(me)" #suffix>
-        <Button class="shrink-0 max-[359px]:!px-1.5" variant="solid" theme="gray" :label="__('Post')" :loading="posting" @click="post" />
+        <Button class="shrink-0 max-[359px]:!px-1.5" variant="solid" theme="gray" :label="__('Post')" :loading="posting" :disabled="mediaBusy" @click="post" />
       </template>
     </PageHeaderMobile>
     <PageHeader v-else>
       <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: isPoll ? __('New poll') : __('New thread') }]" />
       <div v-if="canStart(me)" class="ml-auto flex items-center gap-2">
         <Button variant="ghost" :label="__('Cancel')" route="/" />
-        <Button variant="solid" theme="gray" icon-left="lucide-send" :label="__('Post')" :loading="posting" @click="post" />
+        <Button variant="solid" theme="gray" icon-left="lucide-send" :label="__('Post')" :loading="posting" :disabled="mediaBusy" @click="post" />
       </div>
     </PageHeader>
 
@@ -170,7 +171,7 @@ async function post() {
               />
             </div>
             <p class="-mt-2 text-p-sm text-ink-red-6 empty:sr-only" aria-live="polite">{{ triedPosting ? todo : '' }}</p>
-            <FormControl id="compose-topic" v-model="text.title" variant="outline" :label="isPoll ? __('Question') : __('Topic')" :placeholder="isPoll ? __('e.g. Which day suits you for training?') : __('e.g. Attendance register due Friday')" required />
+            <FormControl id="compose-topic" v-model="text.title" maxlength="140" variant="outline" :label="isPoll ? __('Question') : __('Topic')" :placeholder="isPoll ? __('e.g. Which day suits you for training?') : __('e.g. Attendance register due Friday')" required />
             <div v-if="isPoll">
               <div class="mb-1.5 flex items-baseline text-sm text-ink-gray-6">
                 {{ __('Options') }}
@@ -183,6 +184,7 @@ async function post() {
                     v-model="poll.options[i]"
                     variant="ghost"
                     class="flex-1 py-1"
+                    maxlength="140"
                     :placeholder="__('Option {0}', i + 1)"
                     :id="`compose-option-${i + 1}`"
                     :aria-label="__('Option {0}', i + 1)"
@@ -214,9 +216,9 @@ async function post() {
               <div id="compose-message-label" class="mb-1.5 text-sm text-ink-gray-6">{{ __('Message (optional)') }}</div>
               <div class="rounded-4 border border-outline-gray-2 bg-surface-base">
                 <Editor v-slot="{ editor }" v-model="text.body" :extensions="kit">
-                  <div class="flex items-center gap-1 border-b border-outline-gray-1 px-1 py-1">
+                  <div class="flex items-center gap-1 border-b border-outline-gray-1 px-1 py-1" @mousedown.prevent>
                     <EditorFixedMenu :items="[...minimalToolbar, InsertImage]" />
-                    <MediaButtons :editor="editor" />
+                    <MediaButtons v-model:busy="mediaBusy" :editor="editor" />
                   </div>
                   <EditorContent aria-labelledby="compose-message-label" class="rich min-h-[6rem] px-3 py-2 md:min-h-[10rem] text-p-base text-ink-gray-8" />
                 </Editor>

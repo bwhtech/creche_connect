@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Button, Checkbox, TextInput } from 'frappe-ui'
 import { __ } from '../lib/translate'
 import { activeUsers, useMe, allowedPlaces, inPlace, rootPlace, peopleByPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS, toggleIn, colorOf, placeById, placeIcon } from '../lib/store'
@@ -42,6 +42,11 @@ const togglePlace = (id: string) =>
   (draft.value.places = draft.value.places.includes(id)
     ? draft.value.places.filter((x) => x !== id)
     : [...draft.value.places.filter((x) => !inPlace(x, id)), id])
+
+watch(
+  () => draft.value.places.includes(rootPlace.value?.id),
+  (national) => !national && (draft.value.designations = draft.value.designations.filter((d) => !NATIONAL_DESIGNATIONS.value.includes(d))),
+)
 
 const inSelected = computed(() => activeUsers.value.filter((u) => draft.value.places.some((p) => inPlace(u.place, p))))
 const designations = computed(() =>

@@ -19,7 +19,7 @@ import {
   fetchThread,
   fetchOlderReplies,
   acknowledge,
-  addReply,
+  sendReply,
   markRead,
   userById,
   reachOf,
@@ -40,7 +40,7 @@ import {
   confirmDelete,
   connectionError,
   replyDraft,
-  clearDraft,
+  loggedOut,
   setNotify,
   withPreviews,
   applyUpdate,
@@ -89,10 +89,11 @@ async function load() {
     if (seenBefore.value === undefined) seenBefore.value = t.lastVisit
     markRead(t)
   } catch (e) {
-    if (thread.value && !e?.exc_type) return void (loading.value = false)
+    const denied = ['PermissionError', 'DoesNotExistError'].includes(e?.exc_type) && !(e.status === 403 && loggedOut())
+    if (thread.value?.replies && !denied) return void (loading.value = false)
     thread.value = null
-    failed.value = !e?.exc_type
-    removed.value = e?.exc_type === 'DoesNotExistError'
+    failed.value = !denied
+    removed.value = denied && e.exc_type === 'DoesNotExistError'
   }
   loading.value = false
 }
@@ -127,17 +128,18 @@ async function startWriting() {
 }
 watch(() => thread.value?.canReply, (canReply) => canReply && startWriting(), { immediate: true })
 const sending = ref(false)
+const mediaBusy = ref(false)
 const scroller = ref<HTMLElement>()
 async function send() {
   if (replyEmpty.value || sending.value) return
   sending.value = true
   const id = props.id
   try {
-    await addReply(thread.value, reply.value)
-    clearDraft(id)
+    await sendReply(thread.value, reply)
     nextTick(() => scroller.value?.scrollTo({ top: scroller.value.scrollHeight, behavior: 'smooth' }))
   } catch (e) {
     toast.error(errorText(e, __('Could not send your reply')))
+    if (['PermissionError', 'DoesNotExistError'].includes(e?.exc_type) && id === props.id) load()
   } finally {
     sending.value = false
   }
@@ -222,7 +224,11 @@ function confirmClose() {
     message: __('Nobody can vote or change their vote after this. Results stay visible.'),
     confirmLabel: __('Close poll'),
     onConfirm: async () => {
-      await closePoll(thread.value)
+      try {
+        await closePoll(thread.value)
+      } catch (e) {
+        throw new Error(errorText(e, __('Could not close the poll. Try again.')))
+      }
       toast.success(__('Poll closed'))
     },
   })
@@ -290,7 +296,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
       <div class="flex min-w-0 flex-1 flex-col">
         <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto">
           <div class="mx-auto max-w-[770px] px-4 pt-5 pb-12 sm:px-6 md:pt-10">
-            <TextInput v-if="editing" v-model="editing.title" size="lg" :aria-label="__('Topic')" />
+            <TextInput v-if="editing" v-model="editing.title" size="lg" maxlength="140" :aria-label="__('Topic')" />
             <h1 v-else class="text-2xl font-semibold text-ink-gray-9 md:text-3xl">{{ thread.title }}</h1>
             <div class="mt-4 flex min-h-7 items-center gap-2.5">
               <Avatar :label="author.name" :image="author.image" size="xl" />
@@ -325,7 +331,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               </div>
               <div class="mt-2 flex justify-end gap-2">
                 <Button :label="__('Cancel')" @click="editing = null" />
-                <Button variant="solid" theme="gray" :label="__('Save')" :disabled="!editing.title.trim() || isBlank(editing.body)" :loading="saving" @click="saveEdit" />
+                <Button variant="solid" theme="gray" :label="__('Save')" :disabled="!editing.title.trim()" :loading="saving" @click="saveEdit" />
               </div>
             </div>
             <div v-else class="rich mt-6 text-p-md md:mt-8 text-ink-gray-8" v-html="withPreviews(thread.body)" />
@@ -410,8 +416,8 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                   content-class="rich max-h-60 min-h-[2.5rem] overflow-y-auto px-3 py-2 text-p-base text-ink-gray-8 sm:min-h-[3.5rem]"
                 >
                   <div class="flex items-center px-1 pb-1">
-                    <MediaButtons :editor="editor" />
-                    <Button class="ml-auto" variant="solid" theme="gray" icon="lucide-send-horizontal" :aria-label="__('Send reply')" :disabled="replyEmpty" :loading="sending" @click="send" />
+                    <MediaButtons v-model:busy="mediaBusy" :editor="editor" />
+                    <Button class="ml-auto" variant="solid" theme="gray" icon="lucide-send-horizontal" :aria-label="__('Send reply')" :disabled="replyEmpty || mediaBusy" :loading="sending" @click="send" />
                   </div>
                 </RichEditor>
                 <div v-else role="textbox" tabindex="0" :inert="partial" :aria-label="replyHint" class="cursor-text" @focus="tapped = true; startWriting()">
