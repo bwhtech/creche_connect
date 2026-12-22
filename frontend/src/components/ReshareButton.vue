@@ -81,7 +81,7 @@ async function toggle() {
         <Switch v-model="toTeam" :label="__('Also send to a selected audience')" :description="__('Pick places and designations in your area')" />
         <GeoPicker v-if="toTeam" v-model="geo" class="mt-3" />
         <p v-if="toTeam && geo.places.length" class="mt-2 text-p-sm" :class="reach ? 'text-ink-gray-7' : 'text-ink-red-4'" aria-live="polite">
-          {{ reach ? __('{0} people match this selection', reach) : __('No one matches this audience. Change the place or designation.') }}
+          {{ reach === 1 ? __('1 person matches this selection') : reach ? __('{0} people match this selection', reach) : __('No one matches this audience. Change the place or designation.') }}
         </p>
       </div>
       <div class="sticky bottom-0 flex flex-wrap justify-end gap-2 bg-surface-elevation-1 pt-2">

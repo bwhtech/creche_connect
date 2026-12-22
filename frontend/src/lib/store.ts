@@ -7,6 +7,7 @@ import { __ } from './translate'
 const COLORS = {
   blue: { dot: 'bg-surface-blue-7', soft: 'bg-surface-blue-2', ink: 'text-ink-blue-6' },
   green: { dot: 'bg-surface-green-7', soft: 'bg-surface-green-2', ink: 'text-ink-green-6' },
+  amber: { dot: 'bg-surface-amber-7', soft: 'bg-surface-amber-2', ink: 'text-ink-amber-6' },
   gray: { dot: 'bg-surface-gray-7', soft: 'bg-surface-gray-2', ink: 'text-ink-gray-6' },
   violet: { dot: 'bg-surface-violet-7', soft: 'bg-surface-violet-2', ink: 'text-ink-violet-6' },
   red: { dot: 'bg-surface-red-7', soft: 'bg-surface-red-2', ink: 'text-ink-red-6' },
@@ -368,7 +369,7 @@ export async function confirm(options) {
 export function confirmDelete(t, reply = null, onDone?: () => void) {
   confirm({
     title: reply ? __('Delete this reply?') : __('Delete this thread?'),
-    message: reply ? __('The reply and its reactions will be removed.') : __('All replies, reactions and acknowledgements in it will be removed too.'),
+    message: reply ? __('The reply and its reactions will be removed.') : __('All replies, reactions and acknowledgments in it will be removed too.'),
     icon: 'lucide-trash-2',
     theme: 'red',
     confirmLabel: __('Delete'),
