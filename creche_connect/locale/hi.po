@@ -2135,3 +2135,15 @@ msgstr "{1} में से {0} दिख रहे हैं। छाँट�
 #: frontend/src/components/ReshareButton.vue
 msgid "{0} characters left"
 msgstr "{0} अक्षर बाकी"
+
+#: frontend/src/components/ReshareButton.vue
+msgid "1 character left"
+msgstr "1 अक्षर बाकी"
+
+#: frontend/src/components/ReshareButton.vue
+msgid "1 person matches this selection"
+msgstr "इस चयन से 1 व्यक्ति मेल खाता है"
+
+#: frontend/src/pages/Search.vue
+msgid "Showing the first {0} matches. Add words to narrow it down."
+msgstr "पहले {0} नतीजे दिख रहे हैं। छाँटने के लिए और शब्द जोड़ें।"

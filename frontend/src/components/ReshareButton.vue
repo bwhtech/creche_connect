@@ -74,7 +74,7 @@ async function toggle() {
     </div>
   </BottomSheet>
   <component :is="isMobile ? BottomSheet : Dialog" v-if="open" v-model:open="open" :title="__('Reshare')">
-    <div class="max-h-[70dvh] space-y-4 overflow-y-auto overscroll-contain" :class="isMobile ? 'px-4' : '-mx-4 px-4 sm:-mx-6 sm:px-6'">
+    <div class="space-y-4" :class="isMobile ? 'px-4' : '-mx-4 max-h-[70dvh] overflow-y-auto overscroll-contain px-4 sm:-mx-6 sm:px-6'">
       <div class="rounded-4 bg-surface-gray-1 px-3 py-2.5">
         <p class="truncate text-sm font-medium text-ink-gray-9">{{ thread.title }}</p>
         <p class="mt-0.5 text-p-sm text-ink-gray-6">{{ __('Moves this thread back to the top of the feed. People in your area who can already see it will see your note.') }}</p>
@@ -89,12 +89,12 @@ async function toggle() {
         :aria-label="__('Your thoughts')"
         :autofocus="!isMobile"
       />
-      <p v-if="note.length > MAX_NOTE - 50" class="-mt-2 text-right text-xs text-ink-gray-6 tabular-nums" aria-live="polite">{{ __('{0} characters left', MAX_NOTE - note.length) }}</p>
+      <p v-if="note.length > MAX_NOTE - 50" class="!-mt-2 text-right text-xs text-ink-gray-6 tabular-nums" aria-live="polite">{{ MAX_NOTE - note.length === 1 ? __('1 character left') : __('{0} characters left', MAX_NOTE - note.length) }}</p>
       <div>
         <Switch v-model="toTeam" :label="__('Also send to a selected audience')" :description="__('Pick places and designations in your area')" />
         <GeoPicker v-if="toTeam" v-model="geo" class="mt-3" />
         <p v-if="toTeam && geo.places.length" class="mt-2 text-p-sm" :class="reach ? 'text-ink-gray-7' : 'text-ink-red-6'" aria-live="polite">
-          {{ reach ? __('{0} people match this selection', reach) : __('No one matches this audience. Change the place or designation.') }}
+          {{ reach === 1 ? __('1 person matches this selection') : reach ? __('{0} people match this selection', reach) : __('No one matches this audience. Change the place or designation.') }}
         </p>
       </div>
       <div class="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-2 px-4 pt-2" :class="[toTeam && 'border-t border-outline-gray-1 pt-3', isMobile ? 'bg-surface-base pb-[max(1rem,env(safe-area-inset-bottom))]' : 'bg-surface-elevation-1 sm:-mx-6 sm:px-6']">

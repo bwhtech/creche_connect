@@ -104,7 +104,7 @@ function toggle() {
         </div>
       </div>
 
-      <RouterLink :to="to" class="mt-1.5 block text-lg line-clamp-2 max-md:mt-2.5" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
+      <RouterLink :to="to" class="mt-1.5 block text-lg line-clamp-2 [overflow-wrap:anywhere] max-md:mt-2.5" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
         <template v-if="thread.unread"><span class="mr-1.5 inline-block size-2 rounded-full bg-surface-blue-7 align-middle" aria-hidden="true" /><span class="sr-only">{{ __('Unread') }}: </span></template>{{ thread.title }}
       </RouterLink>
       <div v-if="parts.text" ref="body" class="rich mt-1 line-clamp-5 text-p-base text-ink-gray-7 max-md:text-p-md" v-html="parts.text" />
@@ -129,7 +129,7 @@ function toggle() {
         </p>
       </Transition>
     </div>
-    <fieldset :disabled="!online" class="card-actions flex items-center px-2.5 pb-2 disabled:opacity-50 max-md:grid max-md:auto-cols-fr max-md:grid-flow-col max-md:justify-items-center md:justify-start md:pl-[3.75rem] md:gap-4">
+    <fieldset :disabled="!online" class="card-actions flex items-center px-2.5 pb-2 disabled:opacity-50 max-md:grid max-md:grid-flow-col max-md:[grid-auto-columns:minmax(max-content,1fr)] max-md:justify-items-center md:justify-start md:pl-[3.75rem] md:gap-4">
       <Reactions class="max-md:justify-self-start" :target="thread" doctype="CrecheConnect Thread" />
       <Button
         v-if="thread.replyCount || thread.canReply"

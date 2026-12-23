@@ -13,7 +13,7 @@ const tags = computed(() => [
   { id: undefined, name: __('All posts'), dot: 'bg-surface-gray-5', count: state.counts.total },
   ...state.tags
     .map((t) => ({ id: t.id, name: t.name, dot: colorOf(t.color).dot, count: state.counts.tags[t.id] ?? 0 }))
-    .filter((t) => t.count),
+    .filter((t) => t.count || t.id === active.value),
 ])
 const setTag = (id?: string) => router.push({ path: '/', query: { ...route.query, tag: id } })
 
@@ -52,7 +52,7 @@ watch(
         <span class="lucide-badge-check mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
         <span class="min-w-0">
           <span class="line-clamp-2 text-p-sm text-ink-gray-8">{{ t.title }}</span>
-          <span class="text-xs text-ink-gray-6">{{ userById(t.authorId).name }} · {{ when(t.lastActivity).fromNow() }}</span>
+          <span class="block truncate text-xs text-ink-gray-6">{{ userById(t.authorId).name }} · {{ when(t.lastActivity).fromNow() }}</span>
         </span>
       </RouterLink>
     </section>

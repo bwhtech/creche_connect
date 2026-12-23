@@ -126,7 +126,7 @@ async function post() {
     else toast.success(one ? __('Thread sent to {0} person', sentTo) : __('Thread sent to {0} people', sentTo))
     kind.value = 'discussion'
     poll.value = blankPoll()
-    router.replace(`/threads/${id}`)
+    if (router.currentRoute.value.path === '/new') router.replace(`/threads/${id}`)
   } catch (e) {
     toast.error(errorText(e, __('Could not start the thread')))
   } finally {
@@ -155,7 +155,7 @@ async function post() {
       <Button :label="__('Back to feed')" route="/" class="mt-2" />
     </StatusPage>
 
-    <div v-else class="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+    <div v-else class="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden" :inert="posting">
       <div class="min-w-0 flex-1 lg:overflow-y-auto">
         <div class="mx-auto max-w-[770px] space-y-6 px-4 md:space-y-12 pt-6 pb-20 sm:px-6 md:pt-10">
           <section class="space-y-5">
@@ -169,7 +169,7 @@ async function post() {
                 :options="KINDS"
               />
             </div>
-            <p class="-mt-2 text-p-sm text-ink-red-6 empty:sr-only" aria-live="polite">{{ triedPosting ? todo : '' }}</p>
+            <p class="!-mt-2 text-p-sm text-ink-red-6 empty:sr-only" aria-live="polite">{{ triedPosting ? todo : '' }}</p>
             <FormControl id="compose-topic" v-model="text.title" variant="outline" :size="isMobile ? 'lg' : 'sm'" :label="isPoll ? __('Question') : __('Topic')" :placeholder="isPoll ? __('e.g. Which day suits you for training?') : __('e.g. Attendance register due Friday')" required />
             <div v-if="isPoll">
               <div class="mb-1.5 flex items-baseline text-sm text-ink-gray-6">
@@ -281,7 +281,7 @@ async function post() {
         </div>
       </div>
 
-      <aside v-if="!isMobile" class="shrink-0 border-t border-outline-gray-1 lg:w-[22rem] lg:overflow-y-auto lg:border-t-0 lg:border-l">
+      <aside v-if="!isMobile" class="shrink-0 border-t border-outline-gray-1 lg:w-[20rem] lg:overflow-y-auto lg:border-t-0 lg:border-l">
         <div class="space-y-8 p-6">
           <section>
             <h2 class="text-sm text-ink-gray-6">{{ __('Reach') }}</h2>
@@ -305,7 +305,7 @@ async function post() {
     </div>
 
     <template v-if="isMobile && canStart(me)">
-      <div class="flex shrink-0 items-center justify-between gap-2 border-t border-outline-gray-1 px-1">
+      <div class="flex shrink-0 items-center justify-between gap-2 border-t border-outline-gray-1 px-1" :inert="posting">
         <Button variant="ghost" size="md" :theme="!geo ? (triedPosting ? 'red' : 'blue') : reach ? 'gray' : 'red'" class="!h-12 min-w-0 !shrink" :class="!geo && !triedPosting && '!text-ink-blue-7'" icon-left="lucide-map-pin" @click="choosingAudience = true">
           {{ audienceLabel }}
           <template v-if="geo" #suffix><span class="-ml-1 shrink-0 tabular-nums">{{ draft.places.length > 1 ? `+${draft.places.length - 1} ` : '' }}· {{ people }}</span></template>

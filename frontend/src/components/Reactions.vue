@@ -94,7 +94,7 @@ function pick(emoji: string) {
         </button>
       </div>
       <div v-if="entries.length" class="-mt-2 border-t border-outline-gray-1">
-        <div class="flex overflow-x-auto border-b border-outline-gray-1">
+        <div class="sticky top-0 z-10 flex overflow-x-auto border-b border-outline-gray-1 bg-surface-base">
           <button
             v-for="[id, label] in tabs"
             :key="id"

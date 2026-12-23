@@ -161,3 +161,9 @@
 .card-actions svg.text-ink-gray-7 {
 	color: var(--ink-gray-5);
 }
+.rich {
+	overflow-wrap: anywhere;
+}
+.zoomable .rich:not([contenteditable='true']) img:not(a img) {
+	cursor: zoom-in;
+}

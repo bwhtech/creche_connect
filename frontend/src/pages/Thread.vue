@@ -13,6 +13,7 @@ import EditHistory from '../components/EditHistory.vue'
 import Poll from '../components/Poll.vue'
 import ThreadInfo from '../components/ThreadInfo.vue'
 import StatusPage from '../components/StatusPage.vue'
+import FileViewer from '../components/FileViewer.vue'
 import { __ } from '../lib/translate'
 import {
   useMe,
@@ -128,6 +129,11 @@ async function startWriting() {
 watch(() => thread.value?.canReply, (canReply) => canReply && startWriting(), { immediate: true })
 const sending = ref(false)
 const scroller = ref<HTMLElement>()
+const viewing = ref<{ url: string; name: string } | null>(null)
+const openImage = (e: MouseEvent) => {
+  const img = e.target
+  if (img instanceof HTMLImageElement && img.closest('.rich') && !img.closest('a, [contenteditable=true]')) viewing.value = { url: img.src, name: img.alt || thread.value.title }
+}
 async function send() {
   if (replyEmpty.value || sending.value) return
   sending.value = true
@@ -287,7 +293,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
 
     <div v-else class="flex min-h-0 flex-1">
       <div class="flex min-w-0 flex-1 flex-col">
-        <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto">
+        <div ref="scroller" class="zoomable min-h-0 flex-1 overflow-y-auto" @click="openImage">
           <div class="mx-auto max-w-[770px] px-4 pt-5 pb-12 sm:px-6 md:pt-10">
             <TextInput v-if="editing" v-model="editing.title" size="lg" :aria-label="__('Topic')" />
             <h1 v-else class="text-2xl font-semibold break-words text-ink-gray-9 md:text-3xl md:font-semibold">{{ thread.title }}</h1>
@@ -436,5 +442,6 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
       <ThreadInfo :thread="thread" :reach="reach" class="pb-[max(1.5rem,env(safe-area-inset-bottom))]" />
     </BottomSheet>
     <EditHistory v-if="showHistory" v-model:open="showHistory" doctype="CrecheConnect Thread" :name="thread.id" />
+    <FileViewer v-if="viewing" :file="viewing" @close="viewing = null" />
   </div>
 </template>

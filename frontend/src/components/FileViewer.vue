@@ -44,10 +44,17 @@ onKeyStroke('Escape', () => props.file && emit('close'))
 
 const closeButton = ref()
 let opener: HTMLElement | null = null
+let back: { destroy: () => void; onclose: () => void } | undefined
 const trap = async (open: boolean) => {
+  if (open) opener = document.activeElement as HTMLElement
   document.getElementById('app')!.inert = open
+  back?.destroy()
+  back = undefined
   if (!open) return opener?.focus()
-  opener = document.activeElement as HTMLElement
+  if ('CloseWatcher' in window) {
+    back = new (window as any).CloseWatcher()
+    back!.onclose = () => emit('close')
+  }
   await nextTick()
   closeButton.value?.$el?.focus()
 }
