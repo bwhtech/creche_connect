@@ -45,3 +45,19 @@ test('a tag typed but not confirmed is kept when posting', async ({ page }) => {
   await api(page, 'creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name })
   expect(thread.tags.length).toBe(1)
 })
+
+test('Post waits for an attachment to finish uploading', async ({ page }) => {
+  let release: () => void
+  const held = new Promise<void>((r) => (release = r))
+  await page.route('**/api/method/upload_file', async (route) => {
+    await held
+    await route.abort()
+  })
+  await page.goto('/c/new')
+  await page.getByLabel('Topic').fill('Upload in progress')
+  await page.locator('input[type=file][accept^="application/pdf"]').setInputFiles({ name: 'plan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF') })
+  const post = page.getByRole('button', { name: 'Post', exact: true })
+  await expect(post).toBeDisabled()
+  release!()
+  await expect(post).toBeEnabled()
+})

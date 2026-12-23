@@ -11,7 +11,19 @@ const picker = ref<HTMLInputElement>()
 const uploading = ref(false)
 const recorder = ref<MediaRecorder | null>(null)
 const seconds = ref(0)
-watchEffect(() => (busy.value = uploading.value || !!recorder.value))
+const inserting = ref(false)
+watchEffect((onCleanup) => {
+  const editor = props.editor
+  if (!editor?.on) return
+  const check = () => {
+    let found = false
+    editor.state.doc.descendants((n) => !(found ||= !!n.attrs.loading))
+    inserting.value = found
+  }
+  editor.on('transaction', check)
+  onCleanup(() => editor.off('transaction', check))
+})
+watchEffect(() => (busy.value = uploading.value || inserting.value || !!recorder.value))
 let timer: ReturnType<typeof setInterval>
 let keep = false
 
