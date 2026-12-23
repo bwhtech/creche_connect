@@ -126,7 +126,7 @@ async function post() {
     else toast.success(one ? __('Thread sent to {0} person', sentTo) : __('Thread sent to {0} people', sentTo))
     kind.value = 'discussion'
     poll.value = blankPoll()
-    router.push(`/threads/${id}`)
+    router.replace(`/threads/${id}`)
   } catch (e) {
     toast.error(errorText(e, __('Could not start the thread')))
   } finally {
@@ -215,7 +215,7 @@ async function post() {
               <div class="rounded-4 border border-outline-gray-2 bg-surface-base">
                 <Editor v-slot="{ editor }" v-model="text.body" :extensions="kit">
                   <div class="flex items-center gap-1 border-b border-outline-gray-1 px-1 py-1 max-md:gap-4">
-                    <EditorFixedMenu class="max-md:gap-4" size="sm" :items="[...minimalToolbar, InsertImage]" />
+                    <EditorFixedMenu class="max-md:gap-4" size="sm" :items="[...minimalToolbar.map((i) => ({ ...i, isDisabled: undefined })), InsertImage]" />
                     <MediaButtons :editor="editor" />
                   </div>
                   <EditorContent aria-labelledby="compose-message-label" class="rich min-h-[6rem] px-3 py-2 md:min-h-[10rem] text-p-base text-ink-gray-8" />
@@ -305,7 +305,7 @@ async function post() {
     </div>
 
     <template v-if="isMobile && canStart(me)">
-      <div class="flex shrink-0 items-center justify-between gap-2 border-t border-outline-gray-1 px-2">
+      <div class="flex shrink-0 items-center justify-between gap-2 border-t border-outline-gray-1 px-1">
         <Button variant="ghost" size="md" :theme="!geo ? (triedPosting ? 'red' : 'blue') : reach ? 'gray' : 'red'" class="!h-12 min-w-0 !shrink" :class="!geo && !triedPosting && '!text-ink-blue-7'" icon-left="lucide-map-pin" @click="choosingAudience = true">
           {{ audienceLabel }}
           <template v-if="geo" #suffix><span class="-ml-1 shrink-0 tabular-nums">{{ draft.places.length > 1 ? `+${draft.places.length - 1} ` : '' }}· {{ people }}</span></template>

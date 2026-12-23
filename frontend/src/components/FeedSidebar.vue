@@ -48,7 +48,7 @@ watch(
       <div v-if="acksLoading && !acks.length" class="space-y-2 px-2 py-1.5">
         <Skeleton v-for="i in Math.min(state.counts.ack, 3)" :key="i" class="h-8 w-full" />
       </div>
-      <RouterLink v-for="t in acks" :key="t.id" :to="`/threads/${t.id}`" class="flex gap-2.5 rounded-4 px-2 py-1.5 hover:bg-surface-gray-1">
+      <RouterLink v-for="t in acks" :key="t.id" :to="`/threads/${t.id}`" class="flex gap-2.5 rounded-4 px-2 py-1.5 hover:bg-surface-gray-1 active:bg-surface-gray-2">
         <span class="lucide-badge-check mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
         <span class="min-w-0">
           <span class="line-clamp-2 text-p-sm text-ink-gray-8">{{ t.title }}</span>
@@ -63,7 +63,7 @@ watch(
         :key="t.id ?? ''"
         type="button"
         class="flex h-8 w-full items-center gap-2.5 rounded-4 px-2 text-left text-base"
-        :class="active === t.id ? 'bg-surface-gray-2 text-ink-gray-9' : 'text-ink-gray-7 hover:bg-surface-gray-1'"
+        :class="active === t.id ? 'bg-surface-gray-2 text-ink-gray-9' : 'text-ink-gray-7 hover:bg-surface-gray-1 active:bg-surface-gray-2'"
         :aria-pressed="active === t.id"
         @click="setTag(t.id)"
       >

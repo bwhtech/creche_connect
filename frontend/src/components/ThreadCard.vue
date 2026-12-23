@@ -129,8 +129,8 @@ function toggle() {
         </p>
       </Transition>
     </div>
-    <fieldset :disabled="!online" class="card-actions flex items-center px-2.5 pb-2 disabled:opacity-50 justify-between md:justify-start md:pl-[3.75rem] md:gap-4">
-      <Reactions class="max-md:min-w-24" :target="thread" doctype="CrecheConnect Thread" />
+    <fieldset :disabled="!online" class="card-actions flex items-center px-2.5 pb-2 disabled:opacity-50 max-md:grid max-md:auto-cols-fr max-md:grid-flow-col max-md:justify-items-center md:justify-start md:pl-[3.75rem] md:gap-4">
+      <Reactions class="max-md:justify-self-start" :target="thread" doctype="CrecheConnect Thread" />
       <Button
         v-if="thread.replyCount || thread.canReply"
         variant="ghost"
@@ -147,7 +147,7 @@ function toggle() {
       </Button>
       <ReshareButton :thread="thread" />
       <Button variant="ghost" size="sm" icon="lucide-share-2" :label="__('Share')" :tooltip="isMobile ? undefined : __('Share link')" @click="shareThread(thread)" />
-      <SaveButton :thread="thread" class="md:ml-auto" />
+      <SaveButton :thread="thread" class="max-md:justify-self-end md:ml-auto" />
     </fieldset>
     <ReplyPreview v-if="expanded" :thread="thread" :replies="replies" @failed="(expanded = false), (repliesAt = -1)" />
     <FileViewer v-if="viewing" :file="viewing" @close="viewing = null" />

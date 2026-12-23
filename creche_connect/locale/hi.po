@@ -2127,3 +2127,11 @@ msgstr "2. पद (वैकल्पिक)"
 #: frontend/src/components/GeoPicker.vue
 msgid "Everyone is included unless you pick some."
 msgstr "जब तक आप कुछ पद नहीं चुनते, सभी शामिल हैं।"
+
+#: frontend/src/components/GeoPicker.vue
+msgid "Showing {0} of {1}. Type more to narrow it down."
+msgstr "{1} में से {0} दिख रहे हैं। छाँटने के लिए और लिखें।"
+
+#: frontend/src/components/ReshareButton.vue
+msgid "{0} characters left"
+msgstr "{0} अक्षर बाकी"

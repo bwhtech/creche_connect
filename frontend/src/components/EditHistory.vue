@@ -92,6 +92,6 @@ fetchEditHistory(props.doctype, props.name)
 }
 .diff :deep(del) {
   all: unset;
-  @apply bg-surface-red-2;
+  @apply bg-surface-red-2 line-through;
 }
 </style>

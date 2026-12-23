@@ -20,8 +20,9 @@ const toggleExpand = (id: string) => (expanded.value = toggleIn(expanded.value, 
 const shown = (p) => !scopeIds.value.has(p.parentId) || (expanded.value.includes(p.parentId) && shown(placeById(p.parentId)))
 const results = computed(() => {
   const q = query.value.trim().toLowerCase()
-  return (q ? scope.value.filter((p) => p.name.toLowerCase().includes(q)) : scope.value.filter(shown)).slice(0, 80)
+  return q ? scope.value.filter((p) => p.name.toLowerCase().includes(q)) : scope.value.filter(shown)
 })
+const shownResults = computed(() => (query.value.trim() ? results.value.slice(0, 80) : results.value))
 const childCounts = computed(() => {
   const counts = {}
   for (const p of scope.value) counts[p.parentId] = (counts[p.parentId] ?? 0) + 1
@@ -66,6 +67,7 @@ const designationCounts = computed(() => {
         <div class="border-b border-outline-gray-1 p-2">
           <TextInput v-model="query" :size="isMobile ? 'lg' : 'sm'" :placeholder="__('Search places…')" :aria-label="__('Search places')">
             <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
+            <template v-if="query" #suffix><button type="button" class="-my-2 -mr-2 flex size-9 items-center justify-center rounded-full text-ink-gray-6 hover:text-ink-gray-8 active:opacity-70" :aria-label="__('Clear')" @mousedown.prevent @click="query = ''"><span class="lucide-x size-4" aria-hidden="true" /></button></template>
           </TextInput>
         </div>
         <label v-if="!query" class="flex cursor-pointer items-center gap-3 border-b border-outline-gray-1 bg-surface-gray-1 py-3 pr-4 pl-4 select-none hover:bg-surface-gray-2 active:bg-surface-gray-3">
@@ -75,12 +77,13 @@ const designationCounts = computed(() => {
           </span>
           <div class="min-w-0">
             <div class="truncate text-sm-semibold text-ink-gray-9">{{ isCountry ? root.name : __('All of {0}', root.name) }}</div>
-            <div v-if="isCountry" class="truncate text-xs text-ink-gray-6">{{ __('Every state, district and block') }}</div>
+            <div v-if="isCountry" class="truncate text-xs text-ink-gray-6">{{ __('Every state, district and block') }}<span class="md:hidden"> · {{ peopleLabel(root.id) }}</span></div>
+            <div v-else class="truncate text-xs text-ink-gray-6 md:hidden">{{ peopleLabel(root.id) }}</div>
           </div>
-          <span class="ml-auto text-xs text-ink-gray-6 tabular-nums md:mr-[7.25rem]">{{ peopleLabel(root.id) }}</span>
+          <span class="ml-auto text-xs text-ink-gray-6 tabular-nums max-md:hidden md:mr-[7.25rem]">{{ peopleLabel(root.id) }}</span>
         </label>
         <div class="divide-y divide-outline-gray-1 md:max-h-72 md:overflow-y-auto" :class="allPlaces && 'pointer-events-none opacity-50'">
-          <div v-for="p in results" :key="p.id" class="flex items-center gap-1 pr-2 hover:bg-surface-gray-1 active:bg-surface-gray-2" :class="indent(p.kind)">
+          <div v-for="p in shownResults" :key="p.id" class="flex items-center gap-1 pr-2 hover:bg-surface-gray-1 active:bg-surface-gray-2" :class="indent(p.kind)">
             <label class="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 py-1.5">
               <Checkbox :model-value="covered(p.id) || draft.places.includes(p.id)" :disabled="covered(p.id)" :aria-label="__('Send to {0}', p.name)" @update:model-value="togglePlace(p.id)" />
               <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-4" :class="[colorOf(p.color).soft, colorOf(p.color).ink]">
@@ -107,6 +110,7 @@ const designationCounts = computed(() => {
             </button>
             <span v-else-if="!query" class="shrink-0 md:w-28" aria-hidden="true" />
           </div>
+          <p v-if="results.length > shownResults.length" class="px-4 py-3 text-center text-sm text-ink-gray-6">{{ __('Showing {0} of {1}. Type more to narrow it down.', shownResults.length, results.length) }}</p>
           <p v-if="!results.length" class="px-4 py-6 text-center text-sm text-ink-gray-6">{{ __('No place matches “{0}”', query) }}</p>
         </div>
       </div>

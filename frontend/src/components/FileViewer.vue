@@ -7,7 +7,7 @@ export const canView = (url: string) => !['other', isMobile.value && 'pdf'].incl
 </script>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { Button, LoadingIndicator } from 'frappe-ui'
 
@@ -41,6 +41,18 @@ watch(docxEl, async (el) => {
 })
 
 onKeyStroke('Escape', () => props.file && emit('close'))
+
+const closeButton = ref()
+let opener: HTMLElement | null = null
+const trap = async (open: boolean) => {
+  document.getElementById('app')!.inert = open
+  if (!open) return opener?.focus()
+  opener = document.activeElement as HTMLElement
+  await nextTick()
+  closeButton.value?.$el?.focus()
+}
+watch(() => !!props.file, trap, { immediate: true })
+onBeforeUnmount(() => props.file && trap(false))
 </script>
 
 <template>
@@ -48,7 +60,7 @@ onKeyStroke('Escape', () => props.file && emit('close'))
     <Transition enter-active-class="transition-opacity duration-200 ease-out" leave-active-class="transition-opacity duration-150 ease-out" enter-from-class="opacity-0" leave-to-class="opacity-0">
     <div v-if="file" class="fixed inset-0 z-50 flex flex-col bg-surface-gray-2" role="dialog" aria-modal="true" :aria-label="file.name">
       <div class="flex shrink-0 items-center gap-2 border-b border-outline-gray-1 bg-surface-base px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <Button variant="ghost" icon="lucide-x" class="-ml-2" :aria-label="__('Close')" @click="emit('close')" />
+        <Button ref="closeButton" variant="ghost" icon="lucide-x" class="-ml-2" :aria-label="__('Close')" @click="emit('close')" />
         <span class="min-w-0 flex-1 truncate text-base font-medium text-ink-gray-8">{{ file.name }}</span>
         <Button :href="file.url" :download="file.name" icon-left="lucide-download" :label="__('Download')" />
       </div>

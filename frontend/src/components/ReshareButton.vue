@@ -89,6 +89,7 @@ async function toggle() {
         :aria-label="__('Your thoughts')"
         :autofocus="!isMobile"
       />
+      <p v-if="note.length > MAX_NOTE - 50" class="-mt-2 text-right text-xs text-ink-gray-6 tabular-nums" aria-live="polite">{{ __('{0} characters left', MAX_NOTE - note.length) }}</p>
       <div>
         <Switch v-model="toTeam" :label="__('Also send to a selected audience')" :description="__('Pick places and designations in your area')" />
         <GeoPicker v-if="toTeam" v-model="geo" class="mt-3" />
@@ -96,7 +97,7 @@ async function toggle() {
           {{ reach ? __('{0} people match this selection', reach) : __('No one matches this audience. Change the place or designation.') }}
         </p>
       </div>
-      <div class="sticky bottom-0 flex flex-wrap justify-end gap-2 pt-2" :class="[toTeam && 'border-t border-outline-gray-1 pt-3', isMobile ? 'bg-surface-base pb-[max(1rem,env(safe-area-inset-bottom))]' : 'bg-surface-elevation-1']">
+      <div class="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-2 px-4 pt-2" :class="[toTeam && 'border-t border-outline-gray-1 pt-3', isMobile ? 'bg-surface-base pb-[max(1rem,env(safe-area-inset-bottom))]' : 'bg-surface-elevation-1 sm:-mx-6 sm:px-6']">
         <p v-if="toTeam && !geo.places.length" class="mr-auto self-center text-p-sm text-ink-gray-6 max-sm:basis-full">{{ __('Pick at least one place') }}</p>
         <Button v-if="!isMobile" variant="ghost" :label="__('Cancel')" @click="open = false" />
         <Button variant="solid" theme="gray" :size="isMobile ? 'lg' : 'sm'" :class="isMobile && 'w-full'" :label="__('Reshare')" :disabled="toTeam && !reach" :loading="busy" @click="toggle" />

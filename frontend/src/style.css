@@ -154,6 +154,9 @@
 [data-slot='mobile-nav-item'][data-state='inactive'] .text-ink-gray-5 {
 	color: var(--ink-gray-6);
 }
+[data-slot='mobile-nav-item'][data-state='active'] > span:last-child {
+	font-weight: 600;
+}
 .card-actions .text-ink-gray-8:not([class*='green']) [class*='lucide-'],
 .card-actions svg.text-ink-gray-7 {
 	color: var(--ink-gray-5);

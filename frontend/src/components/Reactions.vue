@@ -18,6 +18,7 @@ const people = computed(() =>
   entries.value.flatMap(([emoji, uids]) => (tab.value === 'all' || tab.value === emoji ? uids.map((uid) => ({ uid, emoji })) : [])),
 )
 watch(open, () => (tab.value = 'all'))
+watch(entries, (e) => tab.value !== 'all' && !e.some(([k]) => k === tab.value) && (tab.value = 'all'))
 const pillClass = (mine: boolean) => [
   'inline-flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-xs tabular-nums transition first:ml-1.5 active:scale-[0.97]',
   mine ? 'border-outline-blue-2 bg-surface-blue-2 text-ink-blue-8' : 'border-outline-gray-1 bg-surface-gray-1 text-ink-gray-7 hover:bg-surface-gray-2',
@@ -106,9 +107,9 @@ function pick(emoji: string) {
             {{ label }}
           </button>
         </div>
-        <ul class="max-h-[50dvh] divide-y divide-outline-gray-1 overflow-y-auto overscroll-contain px-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
+        <ul class="divide-y divide-outline-gray-1 px-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
           <li v-for="p in people" :key="p.uid">
-            <RouterLink :to="`/people/${p.uid}`" class="flex items-center gap-3 py-3 active:bg-surface-gray-2" @click="open = false">
+            <RouterLink :to="`/people/${p.uid}`" class="-mx-4 flex items-center gap-3 px-4 py-3 active:bg-surface-gray-2" @click="open = false">
             <span class="relative shrink-0">
               <Avatar :label="userById(p.uid).name" :image="userById(p.uid).image" size="2xl" />
               <span class="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full bg-surface-base text-sm leading-none">{{ p.emoji }}</span>
