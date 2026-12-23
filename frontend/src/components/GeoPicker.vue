@@ -62,19 +62,19 @@ const designationCounts = computed(() => {
   <div class="space-y-8">
     <div>
       <p class="text-base-semibold text-ink-gray-8">{{ __('1. Where') }} <span class="text-ink-red-6" aria-hidden="true">*</span></p>
-      <p v-if="scope.length" class="mt-1 text-p-sm text-ink-gray-6">{{ __('Tap a count to pick smaller areas.') }}</p>
+      <p v-if="!searching && results.some((p) => childCounts[p.id])" class="mt-1 text-p-sm text-ink-gray-6">{{ __('Tap a count to pick smaller areas.') }}</p>
 
-      <div class="mt-3 rounded-5 border border-outline-gray-1">
+      <div class="mt-3 overflow-hidden rounded-5 border border-outline-gray-1">
         <div v-if="scope.length" class="border-b border-outline-gray-1 p-2">
           <TextInput v-model="query" :size="isMobile ? 'lg' : 'sm'" :placeholder="__('Search places…')" :aria-label="__('Search places')">
             <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
             <template v-if="query" #suffix><button type="button" class="-my-2 -mr-2 flex size-9 items-center justify-center rounded-full text-ink-gray-6 hover:text-ink-gray-8 active:opacity-70" :aria-label="__('Clear')" @mousedown.prevent @click="query = ''"><span class="lucide-x size-4" aria-hidden="true" /></button></template>
           </TextInput>
         </div>
-        <label v-if="!searching || allPlaces" class="flex cursor-pointer items-center gap-3 border-b border-outline-gray-1 bg-surface-gray-1 py-3 pr-4 pl-4 select-none hover:bg-surface-gray-2 active:bg-surface-gray-3">
+        <label v-if="!searching || allPlaces" :class="scope.length && 'border-b'" class="flex cursor-pointer items-center gap-3 border-outline-gray-1 bg-surface-gray-1 py-3 pr-4 pl-4 select-none hover:bg-surface-gray-2 active:bg-surface-gray-3">
           <Checkbox :model-value="allPlaces" @update:model-value="toggleAllPlaces" />
           <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-4" :class="[colorOf(root.color).soft, colorOf(root.color).ink]">
-            <span class="lucide-globe size-3.5" aria-hidden="true" />
+            <span :class="placeIcon(root.kind)" class="size-3.5" aria-hidden="true" />
           </span>
           <div class="min-w-0">
             <div class="truncate text-sm-semibold text-ink-gray-9">{{ isCountry ? root.name : __('All of {0}', root.name) }}</div>

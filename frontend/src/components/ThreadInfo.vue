@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Avatar, Progress } from 'frappe-ui'
-import { userById, placeById, colorOf } from '../lib/store'
+import { userById, placeById, colorOf, placeIcon } from '../lib/store'
 
 const props = defineProps<{ thread: any; reach: number }>()
 const geoPlaces = computed(() => (props.thread.geo?.places ?? []).map(placeById).filter(Boolean))
@@ -16,7 +16,7 @@ const seenPct = computed(() => (props.reach ? Math.min(100, Math.round((props.th
       <div class="mt-3 space-y-2">
         <div v-for="p in geoPlaces" :key="p.id" class="flex items-center gap-2.5 py-1">
           <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-4" :class="[colorOf(p.color).soft, colorOf(p.color).ink]">
-            <span class="lucide-map-pin size-3.5" aria-hidden="true" />
+            <span :class="placeIcon(p.kind)" class="size-3.5" aria-hidden="true" />
           </span>
           <div class="min-w-0">
             <div class="truncate text-sm text-ink-gray-8">{{ p.name }}</div>

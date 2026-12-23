@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { BottomSheet, Button, Dialog, Dropdown, Switch, Textarea, Tooltip, toast } from 'frappe-ui'
 import { __ } from '../lib/translate'
 import { errorText, isMobile, namesOf, reachOf, state, toggleReshare } from '../lib/store'
@@ -35,19 +35,13 @@ const menu = computed(() =>
       ],
 )
 
-watch(open, (isOpen) => {
-  if (isOpen) return
-  note.value = ''
-  toTeam.value = false
-  geo.value = { places: [], designations: [] }
-})
-
-async function toggle() {
+async function toggle(withNote = false) {
   busy.value = true
   try {
-    await toggleReshare(props.thread, note.value, toTeam.value ? geo.value : undefined)
+    await toggleReshare(props.thread, withNote ? note.value : '', withNote && toTeam.value ? geo.value : undefined)
     if (mine.value) toast.success(__('Reshared'))
     open.value = false
+    if (withNote) (note.value = ''), (toTeam.value = false), (geo.value = { places: [], designations: [] })
   } catch (e) {
     toast.error(errorText(e, __('Could not reshare')))
   } finally {
@@ -95,11 +89,11 @@ async function toggle() {
         <GeoPicker v-if="toTeam" v-model="geo" class="mt-3" />
       </div>
       <div class="sticky bottom-0 z-10 -mx-4 flex flex-wrap justify-end gap-2 px-4 pt-2" :class="[toTeam && 'border-t border-outline-gray-1 pt-3', isMobile ? 'bg-surface-base pb-[max(1rem,env(safe-area-inset-bottom))]' : 'bg-surface-elevation-1 sm:-mx-6 sm:px-6']">
-        <p v-if="toTeam" class="mr-auto self-center text-p-sm max-sm:basis-full" :class="!geo.places.length ? 'text-ink-gray-6' : reach ? 'text-ink-gray-7' : 'text-ink-red-6'" aria-live="polite">
+        <p v-if="toTeam" class="mr-auto self-center text-p-sm max-md:basis-full md:min-w-0 md:flex-1" :class="!geo.places.length ? 'text-ink-gray-6' : reach ? 'text-ink-gray-7' : 'text-ink-red-6'" aria-live="polite">
           {{ !geo.places.length ? __('Pick at least one place') : reach === 1 ? __('1 person matches this selection') : reach ? __('{0} people match this selection', reach) : __('No one matches this audience. Change the place or designation.') }}
         </p>
         <Button v-if="!isMobile" variant="ghost" :label="__('Cancel')" @click="open = false" />
-        <Button variant="solid" theme="gray" :size="isMobile ? 'lg' : 'sm'" :class="isMobile && 'w-full'" :label="__('Reshare')" :disabled="toTeam && !reach" :loading="busy" @click="toggle" />
+        <Button variant="solid" theme="gray" :size="isMobile ? 'lg' : 'sm'" :class="isMobile && 'w-full'" :label="__('Reshare')" :disabled="toTeam && !reach" :loading="busy" @click="toggle(true)" />
       </div>
     </div>
   </component>

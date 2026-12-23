@@ -98,7 +98,7 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
           <Button v-if="filtered" :label="__('Clear filters')" class="mt-2" @click="clearFilters" />
         </StatusPage>
 
-        <p v-if="query.trim() && !typed" id="search-hint" class="mt-2 text-sm text-ink-gray-6">{{ __('Type at least two letters.') }}</p>
+        <p v-if="(query.trim() || filtered) && !typed" id="search-hint" class="mt-2 text-sm text-ink-gray-6">{{ __('Type at least two letters.') }}</p>
         <StatusPage v-if="!typed && !recent.length" class="mt-16" icon="lucide-search" :title="__('Find a thread or reply')" :text="__('For example, try “attendance register”.')" />
         <div v-if="!typed && recent.length" class="mt-4">
           <div class="flex items-center pb-1 text-sm text-ink-gray-6">

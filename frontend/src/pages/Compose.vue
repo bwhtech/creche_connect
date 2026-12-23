@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStorage } from '@vueuse/core'
 import { BottomSheet, Breadcrumbs, Button, DateTimePicker, FormControl, PageHeader, PageHeaderBackButton, PageHeaderMobile, Switch, TabButtons, TextInput, toast } from 'frappe-ui'
@@ -56,6 +56,8 @@ function setDeadline(on: boolean) {
 const newTag = ref('')
 const tags = computed(() => [...state.tags, ...addedTags.value])
 const posting = ref(false)
+let mounted = true
+onBeforeUnmount(() => (mounted = false))
 const triedPosting = ref(false)
 const choosingAudience = ref(false)
 const choosingReplies = ref(false)
@@ -103,9 +105,10 @@ async function post() {
   if (!reach.value) return askAudience(__('No one matches this audience. Change the place or designation.'))
   const sentTo = reach.value
   posting.value = true
+  const title = text.value.title.trim()
   try {
     const id = await createThread({
-      title: text.value.title.trim(),
+      title,
       body: text.value.body || '<p></p>',
       geo: geo.value,
       tags: picked.value,
@@ -126,8 +129,8 @@ async function post() {
     else toast.success(one ? __('Thread sent to {0} person', sentTo) : __('Thread sent to {0} people', sentTo))
     kind.value = 'discussion'
     poll.value = blankPoll()
-    for (const k of Object.keys(localStorage)) if (k === key || k.startsWith(`${key}:`)) localStorage.removeItem(k)
-    if (router.currentRoute.value.path === '/new') router.replace(`/threads/${id}`)
+    if (JSON.parse(localStorage.getItem(key) ?? '{}').title?.trim() === title) for (const k of Object.keys(localStorage)) if (k === key || k.startsWith(`${key}:`)) localStorage.removeItem(k)
+    if (mounted && router.currentRoute.value.path === '/new') router.replace(`/threads/${id}`)
   } catch (e) {
     toast.error(errorText(e, __('Could not start the thread')))
   } finally {
@@ -177,7 +180,7 @@ async function post() {
                 {{ __('Options') }}
                 <span class="ml-auto text-ink-gray-6 tabular-nums">{{ __('At least 2, up to {0}', MAX_OPTIONS) }}</span>
               </div>
-              <div id="compose-options" class="divide-y divide-outline-gray-2 rounded-4 border border-outline-gray-2 bg-surface-base">
+              <div id="compose-options" class="divide-y divide-outline-gray-2 overflow-hidden rounded-4 border border-outline-gray-2 bg-surface-base">
                 <div v-for="(o, i) in poll.options" :key="i" class="group flex items-center gap-2 pr-1.5 pl-3 focus-within:bg-surface-gray-1">
                   <span class="size-4 shrink-0 text-ink-gray-6" :class="poll.multiple ? 'lucide-square' : 'lucide-circle'" aria-hidden="true" />
                   <TextInput

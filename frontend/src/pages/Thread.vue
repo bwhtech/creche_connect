@@ -442,6 +442,6 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
       <ThreadInfo :thread="thread" :reach="reach" class="pb-[max(1.5rem,env(safe-area-inset-bottom))]" />
     </BottomSheet>
     <EditHistory v-if="showHistory" v-model:open="showHistory" doctype="CrecheConnect Thread" :name="thread.id" />
-    <FileViewer v-if="viewing" :file="viewing" @close="viewing = null" />
+    <FileViewer :file="viewing" @close="viewing = null" />
   </div>
 </template>
