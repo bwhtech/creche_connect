@@ -6,7 +6,7 @@ import { errorText, online, reachOf, remindPoll, userById, vote, when } from '..
 
 const props = defineProps<{ thread: any }>()
 const poll = computed(() => props.thread.poll)
-const reach = computed(() => reachOf(props.thread))
+const reach = computed(() => reachOf({ ...props.thread, authorId: null }))
 const showResults = computed(() => poll.value.closed || poll.value.voted || poll.value.canManage)
 const top = computed(() => Math.max(0, ...poll.value.options.map((o) => o.count)))
 const leaders = computed(() => (top.value ? poll.value.options.filter((o) => o.count === top.value) : []))
