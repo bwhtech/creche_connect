@@ -16,21 +16,18 @@ const NOTHING = { icon: 'lucide-inbox', title: __('Nothing here'), text: __('No 
 </script>
 
 <template>
-  <div v-if="loading" class="border-outline-gray-1 max-md:border-t">
-    <div v-for="i in 4" :key="i" class="border-b border-outline-gray-1 p-4 md:flex md:gap-2.5">
-      <div class="flex items-center gap-2.5 md:contents">
-        <Skeleton class="size-10 shrink-0 rounded-full" />
-        <Skeleton class="h-3 w-1/3 md:hidden" />
-      </div>
-      <div class="flex-1 space-y-2.5 max-md:mt-3">
-        <Skeleton class="h-3 w-1/3 max-md:hidden" />
+  <div v-if="loading" class="border-t border-outline-gray-1">
+    <div v-for="i in 4" :key="i" class="flex gap-2.5 border-b border-outline-gray-1 p-4">
+      <Skeleton class="size-10 rounded-full" />
+      <div class="flex-1 space-y-2.5">
+        <Skeleton class="h-3 w-1/3" />
         <Skeleton class="h-4 w-2/3" />
         <Skeleton class="h-3 w-full" />
       </div>
     </div>
   </div>
 
-  <div v-else-if="rows.length" class="border-outline-gray-1 max-md:border-t">
+  <div v-else-if="rows.length" class="border-t border-outline-gray-1">
     <div v-for="(t, index) in rows" :key="t.id" class="border-b border-outline-gray-1 md:py-1">
       <ThreadCard :thread="t" :first="index === 0" />
     </div>
