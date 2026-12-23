@@ -129,10 +129,10 @@ async function startWriting() {
 watch(() => thread.value?.canReply, (canReply) => canReply && startWriting(), { immediate: true })
 const sending = ref(false)
 const scroller = ref<HTMLElement>()
-const viewing = ref<{ url: string; name: string } | null>(null)
+const viewing = ref<{ url: string; name: string; kind?: 'image' } | null>(null)
 const openImage = (e: MouseEvent) => {
   const img = e.target
-  if (img instanceof HTMLImageElement && img.closest('.rich') && !img.closest('a, [contenteditable=true]')) viewing.value = { url: img.src, name: img.alt || thread.value.title }
+  if (img instanceof HTMLImageElement && img.closest('.rich') && !img.closest('a, [contenteditable=true]')) viewing.value = { url: img.src, name: img.alt || thread.value.title, kind: 'image' }
 }
 async function send() {
   if (replyEmpty.value || sending.value) return

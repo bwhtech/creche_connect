@@ -11,10 +11,15 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { Button, LoadingIndicator } from 'frappe-ui'
 
-const props = defineProps<{ file: { url: string; name: string } | null }>()
+const props = defineProps<{ file: { url: string; name: string; kind?: 'image' } | null }>()
 const emit = defineEmits<{ close: [] }>()
 
-const kind = computed(() => props.file && fileKind(props.file.url))
+const sameOrigin = (url: string) => new URL(url, location.href).origin === location.origin
+const kind = computed(() => {
+  if (!props.file) return null
+  const k = props.file.kind ?? fileKind(props.file.url)
+  return ['pdf', 'docx'].includes(k) && !sameOrigin(props.file.url) ? 'other' : k
+})
 
 const docxEl = ref<HTMLElement | null>(null)
 const loading = ref(false)

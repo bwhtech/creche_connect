@@ -39,11 +39,11 @@ const body = ref<HTMLElement>()
 const clipped = ref(false)
 useResizeObserver(body, () => body.value!.isConnected && (clipped.value = body.value!.scrollHeight > body.value!.clientHeight + 1))
 
-const viewing = ref<{ url: string; name: string } | null>(null)
+const viewing = ref<{ url: string; name: string; kind?: 'image' } | null>(null)
 onDeactivated(() => (viewing.value = null))
 function open(e: MouseEvent) {
   if (e.target instanceof HTMLImageElement && e.target.closest('.card-media')) {
-    viewing.value = { url: e.target.src, name: e.target.alt || props.thread.title }
+    viewing.value = { url: e.target.src, name: e.target.alt || props.thread.title, kind: 'image' }
     return
   }
   const controls = 'a, button, input, audio, video, [role=button]'
