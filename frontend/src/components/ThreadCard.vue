@@ -85,17 +85,17 @@ function toggle() {
     class="thread-card relative cursor-pointer overflow-hidden bg-surface-base transition-colors md:rounded-5 md:hover:bg-surface-gray-1"
     @click="open"
   >
-    <div class="px-4 pt-3.5 pb-2 md:pl-[4.125rem]">
-      <p v-if="thread.resharedBy" class="mb-1.5 flex items-center gap-1.5 text-xs text-ink-gray-6 md:-ml-5">
+    <div class="px-4 pt-3.5 pb-2 min-[360px]:pl-[4.125rem]">
+      <p v-if="thread.resharedBy" class="mb-1.5 flex items-center gap-1.5 text-xs text-ink-gray-6 min-[360px]:-ml-5">
         <span class="lucide-repeat-2 size-3.5" aria-hidden="true" />{{ __('{0} reshared', userById(thread.resharedBy).name) }}
       </p>
-      <div class="flex items-center gap-2.5 md:-ml-[3.125rem]">
-        <RouterLink :to="`/people/${thread.authorId}`" class="shrink-0 rounded-full active:opacity-70" tabindex="-1" aria-hidden="true">
+      <div class="flex items-center gap-2.5 min-[360px]:-ml-[3.125rem]">
+        <RouterLink :to="`/people/${thread.authorId}`" class="shrink-0 rounded-full" tabindex="-1" aria-hidden="true">
           <Avatar :label="userById(thread.authorId).name" :image="userById(thread.authorId).image" size="2xl" />
         </RouterLink>
         <div class="min-w-0 flex-1">
           <div class="flex items-baseline gap-1">
-            <RouterLink :to="`/people/${thread.authorId}`" class="truncate text-sm font-medium text-ink-gray-8 hover:underline active:opacity-70 max-md:font-semibold">{{ userById(thread.authorId).name }}</RouterLink>
+            <RouterLink :to="`/people/${thread.authorId}`" class="truncate text-sm font-medium text-ink-gray-8 hover:underline max-md:font-semibold">{{ userById(thread.authorId).name }}</RouterLink>
             <span v-if="isMobile" class="shrink-0 text-xs text-ink-gray-6">· {{ when(thread.createdAt).fromNow() }}</span>
           </div>
           <div class="flex items-center gap-1 text-xs text-ink-gray-6">
@@ -106,12 +106,12 @@ function toggle() {
         </div>
       </div>
 
-      <RouterLink :to="to" class="mt-1.5 block text-lg line-clamp-2 [overflow-wrap:anywhere] max-md:mt-2.5" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
-        <template v-if="thread.unread"><span class="mr-1.5 inline-block size-2 rounded-full bg-surface-blue-7 align-middle" aria-hidden="true" /><span class="sr-only">{{ __('Unread') }}: </span></template>{{ thread.title }}
+      <RouterLink :to="to" class="mt-1.5 block text-lg max-md:line-clamp-2 md:truncate" :class="thread.unread ? 'font-semibold text-ink-gray-9' : 'font-medium text-ink-gray-8'">
+        <span v-if="thread.unread" class="sr-only">{{ __('Unread') }}: </span>{{ thread.title }}
       </RouterLink>
-      <div v-if="parts.text" ref="body" class="rich mt-1 line-clamp-5 text-p-base text-ink-gray-7 max-md:text-p-md" v-html="parts.text" />
+      <div v-if="parts.text" ref="body" class="rich mt-1 line-clamp-5 text-p-sm text-ink-gray-7" v-html="parts.text" />
       <div v-if="parts.media" class="rich card-media" v-html="parts.media" />
-      <RouterLink v-if="clipped || parts.more" :to="to" class="inline-block py-1 text-sm text-ink-blue-7 active:opacity-70 max-md:-my-1.5 max-md:py-2.5">{{ __('Show more') }}</RouterLink>
+      <RouterLink v-if="clipped || parts.more" :to="to" class="text-sm text-ink-blue-link">{{ __('Show more') }}</RouterLink>
       <Poll v-if="thread.poll" :thread="thread" class="mt-3 cursor-auto" @click.stop />
 
       <div v-if="thread.policy !== 'everyone' || thread.tags.length" class="mt-4 flex flex-wrap items-center gap-2">
@@ -131,8 +131,8 @@ function toggle() {
         </p>
       </Transition>
     </div>
-    <fieldset :disabled="!online" class="card-actions flex items-center px-2.5 pb-2 disabled:opacity-50 max-md:grid max-md:grid-flow-col max-md:[grid-auto-columns:minmax(max-content,1fr)] max-md:justify-items-center md:justify-start md:pl-[3.75rem] md:gap-4">
-      <Reactions class="max-md:justify-self-start" :target="thread" doctype="CrecheConnect Thread" />
+    <fieldset :disabled="!online" class="card-actions flex items-center px-2.5 pb-2 disabled:opacity-50 justify-between min-[360px]:pl-[3.75rem] md:justify-start md:gap-4">
+      <Reactions :target="thread" doctype="CrecheConnect Thread" />
       <Button
         v-if="thread.replyCount || thread.canReply"
         variant="ghost"
@@ -141,15 +141,14 @@ function toggle() {
         :icon-left="thread.replyCount ? 'lucide-message-square' : undefined"
         :class="expanded && '!bg-surface-gray-3'"
         :aria-label="replyLabel"
-        :tooltip="isMobile ? undefined : replyLabel"
         :aria-expanded="expanded"
         @click="toggle"
       >
         {{ thread.replyCount || replyLabel }}
       </Button>
       <ReshareButton :thread="thread" />
-      <Button variant="ghost" size="sm" icon="lucide-share-2" :label="__('Share')" :tooltip="isMobile ? undefined : __('Share link')" @click="shareThread(thread)" />
-      <SaveButton :thread="thread" class="max-md:justify-self-end md:ml-auto" />
+      <Button variant="ghost" size="sm" icon="lucide-share-2" :label="__('Share')" @click="shareThread(thread)" />
+      <SaveButton :thread="thread" class="md:ml-auto" />
     </fieldset>
     <ReplyPreview v-if="expanded" :thread="thread" :replies="replies" @failed="(expanded = false), (repliesAt = -1)" />
     <FileViewer v-if="viewing" :file="viewing" @close="viewing = null" />

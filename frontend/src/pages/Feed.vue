@@ -148,7 +148,7 @@ const title = computed(
           />
           <span class="mb-3 leading-5">{{ refreshing ? __('Refreshing') : pull >= 60 ? __('Release to refresh') : __('Pull to refresh') }}</span>
         </div>
-        <div v-if="isMobile" data-testid="feed-top-bar" class="sticky top-0 z-10 bg-surface-base px-4 pb-2 transition-transform duration-200 motion-reduce:transition-none sm:px-6" :class="barsHidden && '-translate-y-full'">
+        <div v-if="isMobile" data-testid="feed-top-bar" class="sticky top-0 z-10 bg-surface-base px-3 pb-2 transition-transform duration-200 motion-reduce:transition-none sm:px-6" :class="barsHidden && '-translate-y-full'">
           <div v-if="filter === 'saved'" class="flex h-12 items-center gap-1">
             <Button variant="ghost" icon="lucide-chevron-left" :aria-label="__('Back')" route="/you" />
             <span class="text-lg font-semibold text-ink-gray-9">{{ __('Saved') }}</span>
@@ -156,7 +156,7 @@ const title = computed(
           <template v-else>
             <div class="relative flex h-12 items-center justify-center gap-2">
               <img :src="'/assets/creche_connect/logo-small.png'" alt="" class="size-7 rounded-4" />
-              <span class="text-2xl font-semibold text-ink-gray-9">CrecheConnect</span>
+              <span class="text-2xl font-semibold text-ink-gray-9">Creche</span>
               <Dropdown :options="moreFilters" align="end">
                 <Button :variant="applied.length ? 'subtle' : 'ghost'" size="lg" class="!absolute -right-2" icon="lucide-list-filter" :aria-label="__('More filters')" />
               </Dropdown>
