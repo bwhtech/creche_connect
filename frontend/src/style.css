@@ -164,6 +164,7 @@
 .rich {
 	overflow-wrap: anywhere;
 }
-.zoomable .rich:not([contenteditable='true']) img:not(a img) {
+.zoomable .rich:not([contenteditable='true']) img:not(a img),
+.reply-preview .rich:not([contenteditable='true']) img:not(a img) {
 	cursor: zoom-in;
 }

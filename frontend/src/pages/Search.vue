@@ -54,7 +54,11 @@ async function run() {
     if (key === current) loading.value = false
   }
 }
-watch([query, filters], () => (query.value.trim().length < 2 ? (found.value = null) : (loading.value = true)), { deep: true })
+watch([query, filters], () => {
+  current = ''
+  if (query.value.trim().length < 2) (found.value = null), (loading.value = false)
+  else loading.value = true
+}, { deep: true })
 watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: true })
 </script>
 
@@ -113,7 +117,7 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
           </button>
         </div>
 
-        <div class="mt-4 transition-opacity" :class="loading && 'pointer-events-none opacity-50'">
+        <div class="mt-4 transition-opacity" :class="loading && 'opacity-50'" :inert="loading">
           <RouterLink
             v-for="r in found?.results ?? []"
             :key="r.id"

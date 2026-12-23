@@ -351,7 +351,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               <fieldset :disabled="!online" class="-mx-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 disabled:opacity-50 md:gap-x-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><Button v-if="thread.canReply" variant="ghost" size="sm" icon-left="lucide-message-square" :label="__('Reply')" @click="focusReply" /><ReshareButton :thread="thread" /><Button variant="ghost" size="sm" :icon="isMobile ? 'lucide-share-2' : undefined" :icon-left="isMobile ? undefined : 'lucide-share-2'" :label="__('Share')" @click="shareThread(thread)" /><SaveButton :thread="thread" class="ml-auto" /></fieldset>
               <div v-for="r in thread.reshareNotes" :key="r.user" class="flex gap-2.5">
                 <span class="lucide-repeat-2 mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
-                <p class="text-p-sm text-ink-gray-8">
+                <p class="min-w-0 text-p-sm text-ink-gray-8 [overflow-wrap:anywhere]">
                   <span class="font-medium text-ink-gray-9">{{ userById(r.user).name }}</span> reshared:
                   <span class="whitespace-pre-line">{{ r.note }}</span>
                 </p>

@@ -69,7 +69,7 @@ onBeforeUnmount(() => props.file && trap(false))
 
 <template>
   <Teleport to="body">
-    <Transition enter-active-class="transition-opacity duration-200 ease-out" leave-active-class="transition-opacity duration-150 ease-out" enter-from-class="opacity-0" leave-to-class="opacity-0">
+    <Transition appear enter-active-class="transition-opacity duration-200 ease-out" leave-active-class="transition-opacity duration-150 ease-out" enter-from-class="opacity-0" leave-to-class="opacity-0">
     <div v-if="file" class="fixed inset-0 z-50 flex flex-col bg-surface-gray-2" role="dialog" aria-modal="true" :aria-label="file.name">
       <div class="flex shrink-0 items-center gap-2 border-b border-outline-gray-1 bg-surface-base px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <Button ref="closeButton" variant="ghost" icon="lucide-x" class="-ml-2" :aria-label="__('Close')" @click="emit('close')" />

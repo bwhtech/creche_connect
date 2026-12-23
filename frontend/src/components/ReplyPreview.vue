@@ -55,7 +55,7 @@ function onKey(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="cursor-auto bg-surface-gray-1 px-2 pt-1 pb-3 reply-preview md:pr-5 md:pl-[3.75rem]" @click.stop>
+  <div class="cursor-auto bg-surface-gray-1 px-2 pt-1 pb-3 reply-preview md:pr-5 md:pl-[3.75rem]">
     <LoadingIndicator v-if="!latest" class="mx-auto my-4 size-5 text-ink-gray-6" />
     <template v-else>
       <RouterLink v-if="thread.replyCount > shown.length" :to="to" class="mx-2 block py-1 text-sm font-medium text-ink-gray-6 hover:text-ink-gray-8 max-md:py-3">

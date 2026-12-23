@@ -62,10 +62,10 @@ const designationCounts = computed(() => {
   <div class="space-y-8">
     <div>
       <p class="text-base-semibold text-ink-gray-8">{{ __('1. Where') }} <span class="text-ink-red-6" aria-hidden="true">*</span></p>
-      <p class="mt-1 text-p-sm text-ink-gray-6">{{ __('Tap a count to pick smaller areas.') }}</p>
+      <p v-if="scope.length" class="mt-1 text-p-sm text-ink-gray-6">{{ __('Tap a count to pick smaller areas.') }}</p>
 
       <div class="mt-3 rounded-5 border border-outline-gray-1">
-        <div class="border-b border-outline-gray-1 p-2">
+        <div v-if="scope.length" class="border-b border-outline-gray-1 p-2">
           <TextInput v-model="query" :size="isMobile ? 'lg' : 'sm'" :placeholder="__('Search places…')" :aria-label="__('Search places')">
             <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
             <template v-if="query" #suffix><button type="button" class="-my-2 -mr-2 flex size-9 items-center justify-center rounded-full text-ink-gray-6 hover:text-ink-gray-8 active:opacity-70" :aria-label="__('Clear')" @mousedown.prevent @click="query = ''"><span class="lucide-x size-4" aria-hidden="true" /></button></template>
@@ -112,7 +112,7 @@ const designationCounts = computed(() => {
             <span v-else-if="!searching" class="shrink-0 md:w-28" aria-hidden="true" />
           </div>
           <p v-if="results.length > shownResults.length" class="px-4 py-3 text-center text-sm text-ink-gray-6">{{ __('Showing {0} of {1}. Type more to narrow it down.', shownResults.length, results.length) }}</p>
-          <p v-if="!results.length" class="px-4 py-6 text-center text-sm text-ink-gray-6">{{ __('No place matches “{0}”', query) }}</p>
+          <p v-if="searching && !results.length" class="px-4 py-6 text-center text-sm text-ink-gray-6">{{ __('No place matches “{0}”', query) }}</p>
         </div>
       </div>
 

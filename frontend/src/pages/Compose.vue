@@ -126,6 +126,7 @@ async function post() {
     else toast.success(one ? __('Thread sent to {0} person', sentTo) : __('Thread sent to {0} people', sentTo))
     kind.value = 'discussion'
     poll.value = blankPoll()
+    for (const k of Object.keys(localStorage)) if (k === key || k.startsWith(`${key}:`)) localStorage.removeItem(k)
     if (router.currentRoute.value.path === '/new') router.replace(`/threads/${id}`)
   } catch (e) {
     toast.error(errorText(e, __('Could not start the thread')))
@@ -169,7 +170,7 @@ async function post() {
                 :options="KINDS"
               />
             </div>
-            <p class="!-mt-2 text-p-sm text-ink-red-6 empty:sr-only" aria-live="polite">{{ triedPosting ? todo : '' }}</p>
+            <p class="!mt-2 text-p-sm text-ink-red-6 empty:sr-only" aria-live="polite">{{ triedPosting ? todo : '' }}</p>
             <FormControl id="compose-topic" v-model="text.title" variant="outline" :size="isMobile ? 'lg' : 'sm'" :label="isPoll ? __('Question') : __('Topic')" :placeholder="isPoll ? __('e.g. Which day suits you for training?') : __('e.g. Attendance register due Friday')" required />
             <div v-if="isPoll">
               <div class="mb-1.5 flex items-baseline text-sm text-ink-gray-6">
