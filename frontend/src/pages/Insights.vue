@@ -180,7 +180,7 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
               <TabButtons v-model="metric" class="shrink-0 sm:ml-auto" :options="METRICS" />
             </div>
 
-            <div class="mt-6 grid grid-cols-8 gap-1.5" role="group" :aria-label="__('Map of program states')">
+            <div class="mt-6 grid grid-cols-8 gap-1.5" role="group" :aria-label="__('Map of programme states')">
               <template v-for="[code, name, col, row] in TILES" :key="code">
                 <Tooltip
                   v-if="stateByCode[code]"
@@ -212,7 +212,7 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
                   v-else
                   class="flex aspect-square items-center justify-center rounded-4 border border-dashed border-outline-gray-2 text-2xs text-ink-gray-4"
                   :style="{ gridColumnStart: col + 1, gridRowStart: row + 1 }"
-                  :title="__('{0}: not in the program', name)"
+                  :title="__('{0}: not in the programme', name)"
                 >
                   {{ code }}
                 </div>
@@ -226,7 +226,7 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
                 <span class="tabular-nums">{{ legendStops[1] }}</span>
               </span>
               <span class="flex items-center gap-1.5"><span class="size-3 rounded-1 border border-outline-gray-3 bg-surface-gray-2" />{{ __('{0} or no reach', metricDef.fmt(0)) }}</span>
-              <span class="flex items-center gap-1.5"><span class="size-3 rounded-1 border border-dashed border-outline-gray-2" />{{ __('Not in the program') }}</span>
+              <span class="flex items-center gap-1.5"><span class="size-3 rounded-1 border border-dashed border-outline-gray-2" />{{ __('Not in the programme') }}</span>
             </div>
           </section>
 

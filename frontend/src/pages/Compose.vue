@@ -151,7 +151,7 @@ async function post() {
       </div>
     </PageHeader>
 
-    <StatusPage v-if="!canStart(me)" icon="lucide-lock" :title="__('You can\'t start threads')" :text="__('An admin can turn on “Can start threads” for you on the Users page.')">
+    <StatusPage v-if="!canStart(me)" icon="lucide-lock" :title="__('You can’t start threads')" :text="__('An admin can turn on “Can start threads” for you on the Users page.')">
       <Button :label="__('Back to feed')" route="/" class="mt-2" />
     </StatusPage>
 

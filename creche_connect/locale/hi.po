@@ -118,7 +118,7 @@ msgid "All of {0}"
 msgstr "पूरा {0}"
 
 #: frontend/src/lib/store.ts:296
-msgid "All replies, reactions and acknowledgments in it will be removed too."
+msgid "All replies, reactions and acknowledgements in it will be removed too."
 msgstr "इसके सभी जवाब, प्रतिक्रियाएँ और पुष्टियाँ भी हट जाएँगी।"
 
 #: frontend/src/App.vue:136
@@ -1448,7 +1448,7 @@ msgid "One tile per state. Pick a state to see its districts."
 msgstr "हर खाने में एक राज्य है। ज़िले देखने के लिए राज्य चुनें।"
 
 #: frontend/src/pages/Insights.vue
-msgid "Map of program states"
+msgid "Map of programme states"
 msgstr "कार्यक्रम में शामिल राज्यों का नक्शा"
 
 #: frontend/src/pages/Insights.vue
@@ -1460,7 +1460,7 @@ msgid "No reach"
 msgstr "पहुँच नहीं"
 
 #: frontend/src/pages/Insights.vue
-msgid "{0}: not in the program"
+msgid "{0}: not in the programme"
 msgstr "{0}: कार्यक्रम में शामिल नहीं"
 
 #: frontend/src/pages/Insights.vue
@@ -1472,7 +1472,7 @@ msgid "{0} or no reach"
 msgstr "{0} या किसी तक पोस्ट नहीं पहुँची"
 
 #: frontend/src/pages/Insights.vue
-msgid "Not in the program"
+msgid "Not in the programme"
 msgstr "कार्यक्रम में शामिल नहीं"
 
 #: frontend/src/pages/Insights.vue
@@ -2182,6 +2182,10 @@ msgid "You can't see this thread"
 msgstr "आप यह पोस्ट नहीं देख सकते"
 
 #: creche_connect/api.py:793 frontend/src/pages/Compose.vue:154
+msgid "You can’t start threads"
+msgstr "आप पोस्ट शुरू नहीं कर सकते"
+
+#: creche_connect/api.py
 msgid "You can't start threads"
 msgstr "आप पोस्ट शुरू नहीं कर सकते"
 
