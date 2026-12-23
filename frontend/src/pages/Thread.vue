@@ -195,6 +195,7 @@ async function revealReply() {
     await loadOlder()
     if (thread.value.replies.length === count) return
   }
+  if (!loaded()) return toast.info(__('That reply is no longer available'))
   highlighted.value = id
   await nextTick()
   document.getElementById(`reply-${id}`)?.scrollIntoView({ block: 'center' })

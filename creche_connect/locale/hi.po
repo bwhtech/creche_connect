@@ -2155,3 +2155,11 @@ msgstr "{0} अपलोड नहीं हो सका"
 #: frontend/src/pages/Profile.vue
 msgid "Could not load posts"
 msgstr "पोस्ट लोड नहीं हो सकीं"
+
+#: frontend/src/lib/store.ts
+msgid "Could not copy the link"
+msgstr "लिंक कॉपी नहीं हो सका"
+
+#: frontend/src/pages/Thread.vue
+msgid "That reply is no longer available"
+msgstr "यह जवाब अब उपलब्ध नहीं है"

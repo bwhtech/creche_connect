@@ -1,4 +1,4 @@
-import { reactive, computed, ref, watch, type Ref } from 'vue'
+import { reactive, computed, effectScope, ref, watch, type Ref } from 'vue'
 import { call, frappeRequest, dayjs, dayjsLocal, upload, toast } from 'frappe-ui'
 import { breakpointsTailwind, createEventHook, useBreakpoints, useDocumentVisibility, useOnline, useStorage } from '@vueuse/core'
 import { checkPush, disablePush, enablePush, pushBusy, pushOn, pushSupported } from './push'
@@ -161,9 +161,19 @@ export const policyOf = (v: string) => POLICIES.find((p) => p.value === v)!
 export const excerpt = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 export async function shareThread(t) {
   const url = `${location.origin}/c/threads/${t.id}`
-  if (navigator.share) return navigator.share({ title: t.title, url }).catch(() => {})
-  await navigator.clipboard.writeText(url)
-  toast.success(__('Link copied'))
+  if (navigator.share) {
+    try {
+      return await navigator.share({ title: t.title, url })
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url)
+    toast.success(__('Link copied'))
+  } catch {
+    toast.error(__('Could not copy the link'))
+  }
 }
 export const isBlank = (html: string) => !excerpt(html) && !/<(img|audio|video)/.test(html)
 export const withPreviews = (html: string, first = false) =>
@@ -393,7 +403,7 @@ export function confirmDelete(t, reply = null, onDone?: () => void) {
 
 let drafts: Ref<Record<string, string>>
 export function replyDraft(id: () => string) {
-  drafts ??= useStorage(`crecheconnect:reply-drafts:${state.me.id}`, {})
+  drafts ??= effectScope(true).run(() => useStorage(`crecheconnect:reply-drafts:${state.me.id}`, {}))!
   return computed({ get: () => drafts.value[id()] ?? '', set: (v) => (drafts.value[id()] = v) })
 }
 export const clearDraft = (id: string) => delete drafts.value[id]
