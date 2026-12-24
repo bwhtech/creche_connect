@@ -66,6 +66,8 @@ async function more() {
   loadingMore.value = true
   try {
     await loadThreads('more')
+  } catch {
+    connectionError()
   } finally {
     loadingMore.value = false
   }

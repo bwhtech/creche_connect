@@ -238,7 +238,11 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		frappe.set_user(self.coordinator)
 		api.toggle_reshare(name, places=[self.block], designations=["Test volunteer"])
 		self.assertIn(name, self.visible_to(self.volunteer))
-		self.assertEqual(api.get_thread(name)["resharedBy"], self.coordinator)
+		thread = api.get_thread(name)
+		self.assertEqual(thread["resharedBy"], self.coordinator)
+		self.assertEqual(
+			thread["reshareGeos"], [{"places": [self.block], "designations": ["Test volunteer"]}]
+		)
 		self.assertNotIn(name, self.visible_to(self.outsider))
 
 		frappe.set_user(self.coordinator)
@@ -390,6 +394,10 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		frappe.set_user(self.volunteer)
 		api.mark_read(name)
 		frappe.set_user(self.coordinator)
+		api.set_saved(name, True)
+		row = next(t for t in api.get_threads()["threads"] if t["id"] == name)
+		self.assertEqual(row["seenCount"], 1)
+		self.assertEqual(api.get_thread(name)["seenBy"], [self.volunteer])
 		api.mark_read(name)
 		row = next(t for t in api.get_threads()["threads"] if t["id"] == name)
 		self.assertEqual(row["seenCount"], 2)
@@ -471,6 +479,10 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertEqual(
 			api.update_message("CrecheConnect Thread", name, "<p>new</p>", " New title ")["title"],
 			"New title",
+		)
+		frappe.set_user(self.outsider)
+		self.assertRaises(
+			frappe.PermissionError, api.update_message, "CrecheConnect Thread", name, "<p>new</p>"
 		)
 		frappe.set_user(self.lead)
 		self.assertRaises(
@@ -622,6 +634,14 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		frappe.set_user(self.lead)
 		self.assertRaises(frappe.PermissionError, self.set_enabled, self.lead, False)
 		self.assertRaises(frappe.PermissionError, self.set_enabled, self.coordinator, False)
+		self.assertRaises(
+			frappe.PermissionError,
+			api.save_member,
+			"coordinator@crecheconnect.test",
+			"Renamed",
+			"Test coordinator",
+			self.district,
+		)
 		self.set_enabled(self.outsider, False)
 		self.assertFalse(api.get_member(self.outsider).enabled)
 		frappe.set_user(self.coordinator)
@@ -762,6 +782,8 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		frappe.set_user(self.volunteer)
 		self.assertRaises(frappe.PermissionError, api.remind_poll, thread)
 		frappe.set_user(self.lead)
+		with patch.object(frappe, "sendmail", side_effect=frappe.OutgoingEmailError):
+			self.assertRaises(frappe.OutgoingEmailError, api.remind_poll, thread)
 		with patch.object(frappe, "sendmail") as sendmail:
 			api.remind_poll(thread)
 			self.assertRaises(frappe.ValidationError, api.remind_poll, thread)

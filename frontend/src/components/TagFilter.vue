@@ -10,7 +10,7 @@ const active = computed(() => route.query.tag as string | undefined)
 const options = computed(() =>
   state.tags
     .map((t) => ({ ...t, count: state.counts.tags[t.id] ?? 0 }))
-    .filter((t) => t.count),
+    .filter((t) => t.count || t.id === active.value),
 )
 const setTag = (id?: string) => router.push({ path: '/', query: { ...route.query, tag: id === active.value ? undefined : id } })
 </script>

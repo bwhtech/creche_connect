@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import { Avatar, Progress } from 'frappe-ui'
-import { userById, placeById, colorOf } from '../lib/store'
+import { userById, placeById, colorOf, placeIcon } from '../lib/store'
 
 const props = defineProps<{ thread: any; reach: number }>()
 const geoPlaces = computed(() => (props.thread.geo?.places ?? []).map(placeById).filter(Boolean))
@@ -9,13 +10,13 @@ const seenPct = computed(() => (props.reach ? Math.min(100, Math.round((props.th
 </script>
 
 <template>
-  <div class="space-y-8 p-6">
+  <div class="space-y-8 p-6 max-md:px-4 max-md:pt-2">
     <section>
       <h2 class="text-sm text-ink-gray-6">{{ __('Audience') }}</h2>
       <div class="mt-3 space-y-2">
         <div v-for="p in geoPlaces" :key="p.id" class="flex items-center gap-2.5 py-1">
           <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-4" :class="[colorOf(p.color).soft, colorOf(p.color).ink]">
-            <span class="lucide-map-pin size-3.5" aria-hidden="true" />
+            <span :class="placeIcon(p.kind)" class="size-3.5" aria-hidden="true" />
           </span>
           <div class="min-w-0">
             <div class="truncate text-sm text-ink-gray-8">{{ p.name }}</div>
@@ -47,13 +48,15 @@ const seenPct = computed(() => (props.reach ? Math.min(100, Math.round((props.th
         <h2 class="text-sm text-ink-gray-6">{{ __('Acknowledged') }}</h2>
         <span class="text-xs text-ink-gray-6 tabular-nums">{{ __('{0} of {1}', thread.acks.length, reach) }}</span>
       </div>
-      <ul class="mt-2.5 max-h-52 space-y-1 overflow-y-auto lg:max-h-72">
-        <li v-for="uid in thread.acks" :key="uid" class="flex items-center gap-2.5 py-1">
-          <Avatar :label="userById(uid).name" :image="userById(uid).image" size="sm" />
-          <div class="min-w-0">
-            <div class="truncate text-sm text-ink-gray-8">{{ userById(uid).name }}</div>
-            <div v-if="userById(uid).designation" class="truncate text-xs text-ink-gray-6">{{ __(userById(uid).designation) }}</div>
-          </div>
+      <ul class="mt-2.5 max-h-52 space-y-1 overflow-y-auto max-md:max-h-none lg:max-h-72">
+        <li v-for="uid in thread.acks" :key="uid">
+          <RouterLink :to="`/people/${uid}`" class="-mx-2 flex items-center gap-2.5 rounded-4 px-2 py-1 hover:bg-surface-gray-1 active:bg-surface-gray-2 max-md:min-h-11">
+            <Avatar :label="userById(uid).name" :image="userById(uid).image" size="sm" />
+            <div class="min-w-0">
+              <div class="truncate text-sm text-ink-gray-8">{{ userById(uid).name }}</div>
+              <div v-if="userById(uid).designation" class="truncate text-xs text-ink-gray-6">{{ __(userById(uid).designation) }}</div>
+            </div>
+          </RouterLink>
         </li>
       </ul>
     </section>

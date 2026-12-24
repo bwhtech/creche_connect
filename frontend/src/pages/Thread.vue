@@ -13,13 +13,14 @@ import EditHistory from '../components/EditHistory.vue'
 import Poll from '../components/Poll.vue'
 import ThreadInfo from '../components/ThreadInfo.vue'
 import StatusPage from '../components/StatusPage.vue'
+import FileViewer from '../components/FileViewer.vue'
 import { __ } from '../lib/translate'
 import {
   useMe,
   fetchThread,
   fetchOlderReplies,
   acknowledge,
-  addReply,
+  sendReply,
   markRead,
   userById,
   reachOf,
@@ -40,7 +41,7 @@ import {
   confirmDelete,
   connectionError,
   replyDraft,
-  clearDraft,
+  loggedOut,
   setNotify,
   withPreviews,
   applyUpdate,
@@ -89,10 +90,11 @@ async function load() {
     if (seenBefore.value === undefined) seenBefore.value = t.lastVisit
     markRead(t)
   } catch (e) {
-    if (thread.value && !e?.exc_type) return void (loading.value = false)
+    const denied = ['PermissionError', 'DoesNotExistError'].includes(e?.exc_type) && !(e.status === 403 && loggedOut())
+    if (thread.value?.replies && !denied) return void (loading.value = false)
     thread.value = null
-    failed.value = !e?.exc_type
-    removed.value = e?.exc_type === 'DoesNotExistError'
+    failed.value = !denied
+    removed.value = denied && e.exc_type === 'DoesNotExistError'
   }
   loading.value = false
 }
@@ -127,24 +129,31 @@ async function startWriting() {
 }
 watch(() => thread.value?.canReply, (canReply) => canReply && startWriting(), { immediate: true })
 const sending = ref(false)
+const mediaBusy = ref(false)
 const scroller = ref<HTMLElement>()
+const composer = ref<HTMLElement>()
+const viewing = ref<{ url: string; name: string; kind?: 'image' } | null>(null)
+const openImage = (e: MouseEvent) => {
+  const img = e.target
+  if (img instanceof HTMLImageElement && img.closest('.rich') && !img.closest('a, [contenteditable=true]')) viewing.value = { url: img.src, name: img.alt || thread.value.title, kind: 'image' }
+}
 async function send() {
-  if (replyEmpty.value || sending.value) return
+  if (replyEmpty.value || mediaBusy.value || sending.value) return
   sending.value = true
   const id = props.id
   try {
-    await addReply(thread.value, reply.value)
-    clearDraft(id)
+    await sendReply(thread.value)
     nextTick(() => scroller.value?.scrollTo({ top: scroller.value.scrollHeight, behavior: 'smooth' }))
   } catch (e) {
     toast.error(errorText(e, __('Could not send your reply')))
+    if (['PermissionError', 'DoesNotExistError'].includes(e?.exc_type) && id === props.id) load()
   } finally {
     sending.value = false
   }
 }
 function focusReply() {
   tapped.value = true
-  if (writing.value) document.querySelector<HTMLElement>('[contenteditable=true]')?.focus()
+  if (writing.value) composer.value?.querySelector<HTMLElement>('[contenteditable=true]')?.focus()
   else startWriting()
 }
 function onKey(e: KeyboardEvent) {
@@ -192,6 +201,7 @@ async function revealReply() {
     await loadOlder()
     if (thread.value.replies.length === count) return
   }
+  if (!loaded()) return toast.info(__('That reply is no longer available'))
   highlighted.value = id
   await nextTick()
   document.getElementById(`reply-${id}`)?.scrollIntoView({ block: 'center' })
@@ -203,18 +213,18 @@ const editing = ref<{ title: string; body: string } | null>(null)
 const saving = ref(false)
 const showHistory = ref(false)
 const threadMenu = computed(() => [
-  { label: __('Share'), icon: 'lucide-share-2', onClick: () => shareThread(thread.value) },
+  { label: __('Share'), icon: 'lucide-share-2', disabled: !online.value, onClick: () => shareThread(thread.value) },
   !isAuthor(thread.value.authorId) && thread.value.notify !== 'Mute' && notifyItem('Follow', __('Follow replies'), __('Unfollow'), 'lucide-bell-plus'),
   thread.value.notify !== 'Follow' && notifyItem('Mute', __('Mute'), __('Unmute'), 'lucide-bell-off'),
-  isAuthor(thread.value.authorId) && { label: __('Edit'), icon: 'lucide-pencil', onClick: () => (editing.value = { title: thread.value.title, body: thread.value.body }) },
+  isAuthor(thread.value.authorId) && { label: __('Edit'), icon: 'lucide-pencil', disabled: !online.value, onClick: () => (editing.value = { title: thread.value.title, body: thread.value.body }) },
   thread.value.editedAt && { label: __('Edit history'), icon: 'lucide-history', onClick: () => (showHistory.value = true) },
-  thread.value.poll?.canManage && !thread.value.poll.closed && { label: __('Close poll'), icon: 'lucide-lock', onClick: confirmClose },
-  canDelete(thread.value.authorId) && { label: __('Delete'), icon: 'lucide-trash-2', theme: 'red', onClick: () => confirmDelete(thread.value, null, () => router.push('/')) },
+  thread.value.poll?.canManage && !thread.value.poll.closed && { label: __('Close poll'), icon: 'lucide-lock', disabled: !online.value, onClick: confirmClose },
+  canDelete(thread.value.authorId) && { label: __('Delete'), icon: 'lucide-trash-2', theme: 'red', disabled: !online.value, onClick: () => confirmDelete(thread.value, null, () => router.push('/')) },
 ].filter(Boolean))
 function notifyItem(value: 'Follow' | 'Mute', on: string, off: string, icon: string) {
   const active = thread.value.notify === value
   const onClick = () => setNotify(thread.value, active ? '' : value).catch((e) => toast.error(errorText(e, __('Could not change notifications'))))
-  return { label: active ? off : on, icon, onClick }
+  return { label: active ? off : on, icon, disabled: !online.value, onClick }
 }
 function confirmClose() {
   confirm({
@@ -222,7 +232,11 @@ function confirmClose() {
     message: __('Nobody can vote or change their vote after this. Results stay visible.'),
     confirmLabel: __('Close poll'),
     onConfirm: async () => {
-      await closePoll(thread.value)
+      try {
+        await closePoll(thread.value)
+      } catch (e) {
+        throw new Error(errorText(e, __('Could not close the poll. Try again.')))
+      }
       toast.success(__('Poll closed'))
     },
   })
@@ -239,13 +253,13 @@ async function saveEdit() {
   }
 }
 
-const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId === thread.value.replies[i].authorId
+const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId === thread.value.replies[i].authorId && when(thread.value.replies[i - 1].at).isSame(when(thread.value.replies[i].at), 'day')
 </script>
 
 <template>
   <div class="flex h-full flex-col">
-    <PageHeaderMobile v-if="isMobile" :title="__('Thread')">
-      <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
+    <PageHeaderMobile v-if="isMobile" class="!px-4" :title="__('Thread')">
+      <template #prefix><PageHeaderBackButton class="-ml-3" :fallback-route="{ path: '/' }" /></template>
     </PageHeaderMobile>
     <PageHeader v-else>
       <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: __('Thread') }]" />
@@ -254,10 +268,9 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
 
     <div v-if="loading" data-testid="thread-loading-skeleton" class="min-h-0 flex-1 overflow-y-auto">
       <div class="mx-auto max-w-[770px] space-y-6 px-4 pt-5 pb-12 sm:px-6 md:pt-10">
-        <Skeleton class="h-5 w-36" />
-        <Skeleton class="h-9 w-3/4" />
+        <Skeleton class="h-7 w-3/4 md:h-9" />
         <div class="flex items-center gap-2.5">
-          <Skeleton class="size-10 rounded-full" />
+          <Skeleton class="size-8 rounded-full" />
           <div class="space-y-2">
             <Skeleton class="h-3 w-28" />
             <Skeleton class="h-3 w-44" />
@@ -288,14 +301,14 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
 
     <div v-else class="flex min-h-0 flex-1">
       <div class="flex min-w-0 flex-1 flex-col">
-        <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto">
+        <div ref="scroller" class="zoomable min-h-0 flex-1 overflow-y-auto" @click="openImage">
           <div class="mx-auto max-w-[770px] px-4 pt-5 pb-12 sm:px-6 md:pt-10">
-            <TextInput v-if="editing" v-model="editing.title" size="lg" :aria-label="__('Topic')" />
-            <h1 v-else class="text-2xl font-semibold text-ink-gray-9 md:text-3xl">{{ thread.title }}</h1>
+            <TextInput v-if="editing" v-model="editing.title" size="lg" maxlength="140" :aria-label="__('Topic')" />
+            <h1 v-else class="text-2xl font-semibold break-words text-ink-gray-9 md:text-3xl md:font-semibold">{{ thread.title }}</h1>
             <div class="mt-4 flex min-h-7 items-center gap-2.5">
-              <Avatar :label="author.name" :image="author.image" size="xl" />
+              <RouterLink :to="`/people/${thread.authorId}`" class="shrink-0 rounded-full active:opacity-70" tabindex="-1" aria-hidden="true"><Avatar :label="author.name" :image="author.image" size="xl" /></RouterLink>
               <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-medium text-ink-gray-8">{{ author.name }}</p>
+                <RouterLink :to="`/people/${thread.authorId}`" class="block w-fit max-w-full truncate text-sm font-medium text-ink-gray-8 hover:underline active:opacity-70">{{ author.name }}</RouterLink>
                 <div class="flex flex-wrap items-center gap-x-1 text-xs text-ink-gray-6">
                   <span v-if="author.title">{{ author.title }} ·</span>
                   <span>{{ when(thread.createdAt).fromNow() }}</span>
@@ -307,25 +320,21 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               </div>
               <Dropdown
                 v-if="!partial && threadMenu.length && !editing"
-                class="ml-auto shrink-0"
+                class="-mr-1.5 ml-auto shrink-0"
                 align="end"
                 :options="threadMenu"
                 :button="{ icon: 'lucide-ellipsis', variant: 'ghost', 'aria-label': __('Thread actions') }"
               />
-              <span v-else-if="partial && !editing" class="size-7 shrink-0" aria-hidden="true" />
+              <span v-else-if="partial && !editing" class="-mr-1.5 size-7 shrink-0" aria-hidden="true" />
             </div>
 
-            <button v-if="isMobile && !partial" type="button" class="mt-1 -mb-3 flex min-h-11 items-center gap-1.5 text-sm text-ink-gray-7" @click="showInfo = true">
-              <span class="lucide-eye size-4" aria-hidden="true" />{{ __('Seen by {0} of {1}', thread.seenBy.length, reach) }}
-              <span class="lucide-chevron-right size-4" aria-hidden="true" />
-            </button>
             <div v-if="editing" class="mt-6 md:mt-8">
               <div class="rounded-4 border border-outline-gray-2 bg-surface-base">
                 <RichEditor v-model="editing.body" :people="people" content-class="rich min-h-[10rem] px-3 py-2 text-p-md text-ink-gray-8" />
               </div>
               <div class="mt-2 flex justify-end gap-2">
                 <Button :label="__('Cancel')" @click="editing = null" />
-                <Button variant="solid" theme="gray" :label="__('Save')" :disabled="!editing.title.trim() || isBlank(editing.body)" :loading="saving" @click="saveEdit" />
+                <Button variant="solid" theme="gray" :label="__('Save')" :disabled="!editing.title.trim() || !online" :loading="saving" @click="saveEdit" />
               </div>
             </div>
             <div v-else class="rich mt-6 text-p-md md:mt-8 text-ink-gray-8" v-html="withPreviews(thread.body)" />
@@ -340,13 +349,17 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             <p v-else-if="thread.ackRequired && thread.acks.includes(me.id)" class="mt-6 flex items-center gap-2 text-sm text-ink-gray-6 md:mt-8">
               <span class="lucide-badge-check size-4 shrink-0 text-ink-green-6" aria-hidden="true" />{{ __('You acknowledged this') }}
             </p>
+            <button v-if="isMobile && !partial" type="button" class="mt-3 -mb-2 flex min-h-11 items-center gap-1.5 text-sm text-ink-gray-6 active:opacity-70" @click="showInfo = true">
+              <span class="lucide-eye size-4" aria-hidden="true" />{{ __('Seen by {0} of {1}', thread.seenBy.length, reach) }}<template v-if="thread.ackRequired"> · {{ __('{0} acknowledged', thread.acks.length) }}</template>
+              <span class="lucide-chevron-right size-4" aria-hidden="true" />
+            </button>
 
             <div class="mt-5 space-y-4 md:mt-8 md:space-y-6">
               <TagChips v-if="thread.tags.length" :tags="thread.tags" />
-              <fieldset :disabled="!online" class="-ml-2 flex items-center gap-1 disabled:opacity-50 md:gap-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><ReshareButton :thread="thread" /><Button v-if="thread.canReply && online" variant="ghost" size="sm" icon-left="lucide-message-square" :label="__('Reply')" @click="focusReply" /><Button variant="ghost" size="sm" :icon="isMobile ? 'lucide-share-2' : undefined" :icon-left="isMobile ? undefined : 'lucide-share-2'" :label="__('Share')" @click="shareThread(thread)" /><SaveButton :thread="thread" class="ml-auto" /></fieldset>
+              <fieldset :disabled="!online" class="-mx-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 disabled:opacity-50 md:gap-x-2"><Reactions :target="thread" doctype="CrecheConnect Thread" /><Button v-if="thread.canReply" variant="ghost" size="sm" icon-left="lucide-message-square" :label="__('Reply')" @click="focusReply" /><ReshareButton :thread="thread" /><Button variant="ghost" size="sm" :icon="isMobile ? 'lucide-share-2' : undefined" :icon-left="isMobile ? undefined : 'lucide-share-2'" :label="__('Share')" @click="shareThread(thread)" /><SaveButton :thread="thread" class="ml-auto" /></fieldset>
               <div v-for="r in thread.reshareNotes" :key="r.user" class="flex gap-2.5">
                 <span class="lucide-repeat-2 mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
-                <p class="text-p-sm text-ink-gray-8">
+                <p class="min-w-0 text-p-sm text-ink-gray-8 [overflow-wrap:anywhere]">
                   <span class="font-medium text-ink-gray-9">{{ __('{0} reshared', userById(r.user).name) }}:</span>
                   <span class="whitespace-pre-line">{{ r.note }}</span>
                 </p>
@@ -375,7 +388,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
             >
               <Button v-if="thread.hasOlder" key="older" class="mx-2 mb-2" variant="ghost" :label="__('Load older replies')" :loading="loadingOlder" @click="loadOlder" />
               <div v-for="(m, i) in thread.replies" :key="m.id" class="space-y-1">
-                <div v-if="i === firstNew" id="new-replies" class="flex items-center gap-2 px-2 py-1 text-xs font-medium text-ink-blue-6">
+                <div v-if="i === firstNew" id="new-replies" class="flex items-center gap-2 px-2 py-1 text-xs font-medium text-ink-blue-7">
                   <span class="h-px flex-1 bg-surface-blue-4" aria-hidden="true" />{{ __('New') }}
                 </div>
                 <MessageItem
@@ -388,18 +401,18 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                   @delete="confirmDelete(thread, m)"
                 />
               </div>
-              <p v-if="!thread.replies.length" key="empty" class="mt-4 px-2 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
+              <p v-if="!thread.replies.length && thread.policy !== 'none'" key="empty" class="mx-2 mt-4 border-t border-outline-gray-1 pt-4 text-sm text-ink-gray-6">{{ __('No replies yet.') }}</p>
             </TransitionGroup>
           </div>
         </div>
 
         <div class="border-t border-outline-gray-1 bg-surface-base">
-          <div class="mx-auto max-w-[770px] px-3 py-2 sm:px-6 sm:py-4">
+          <div class="mx-auto max-w-[770px] px-4 py-2 sm:px-6 sm:py-4">
             <div v-if="!online && thread.canReply" class="flex items-center gap-2 rounded-4 bg-surface-gray-2 px-3 py-3 text-sm text-ink-gray-6">
               <span class="lucide-wifi-off size-4 shrink-0" aria-hidden="true" />{{ __('You can reply once you are back online.') }}
             </div>
             <template v-else-if="thread.canReply">
-              <div class="rounded-4 border border-outline-gray-2 bg-surface-base" @keydown="onKey">
+              <div ref="composer" class="rounded-4 border border-outline-gray-2 bg-surface-base" @keydown="onKey">
                 <RichEditor
                   v-if="writing && !partial"
                   v-slot="{ editor }"
@@ -410,8 +423,8 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                   content-class="rich max-h-60 min-h-[2.5rem] overflow-y-auto px-3 py-2 text-p-base text-ink-gray-8 sm:min-h-[3.5rem]"
                 >
                   <div class="flex items-center px-1 pb-1">
-                    <MediaButtons :editor="editor" />
-                    <Button class="ml-auto" variant="solid" theme="gray" icon="lucide-send-horizontal" :aria-label="__('Send reply')" :disabled="replyEmpty" :loading="sending" @click="send" />
+                    <MediaButtons v-model:busy="mediaBusy" :editor="editor" />
+                    <Button class="ml-auto" variant="solid" theme="gray" icon="lucide-send-horizontal" :aria-label="__('Send reply')" :disabled="replyEmpty || mediaBusy" :loading="sending" @click="send" />
                   </div>
                 </RichEditor>
                 <div v-else role="textbox" tabindex="0" :inert="partial" :aria-label="replyHint" class="cursor-text" @focus="tapped = true; startWriting()">
@@ -434,8 +447,9 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
     </div>
 
     <BottomSheet v-if="visible && !partial" v-model:open="showInfo" :title="__('Thread details')">
-      <ThreadInfo :thread="thread" :reach="reach" class="pb-[env(safe-area-inset-bottom)]" />
+      <ThreadInfo :thread="thread" :reach="reach" class="pb-[max(1.5rem,env(safe-area-inset-bottom))]" />
     </BottomSheet>
     <EditHistory v-if="showHistory" v-model:open="showHistory" doctype="CrecheConnect Thread" :name="thread.id" />
+    <FileViewer :file="viewing" @close="viewing = null" />
   </div>
 </template>

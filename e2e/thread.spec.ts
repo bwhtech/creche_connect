@@ -84,3 +84,41 @@ test.describe.serial('a thread reaches its audience', () => {
     })
   })
 })
+
+test.describe('replying on a slow connection', () => {
+  test.use({ ...as('anita'), serviceWorkers: 'block' })
+
+  test('text typed while a reply is sending is kept', async ({ page }) => {
+    await page.goto('/c/')
+    const { name } = await api(page, 'creche_connect.api.create_thread', { title: `Slow reply ${Date.now()}`, content: '', places: ['BR-GAY-BDG'] })
+    await page.goto(`/c/threads/${name}`)
+    await page.route('**/api/method/creche_connect.api.add_reply', async (route) => {
+      await new Promise((r) => setTimeout(r, 1500))
+      await route.continue()
+    })
+    const box = page.locator('.ProseMirror').last()
+    await box.click()
+    await box.fill('First reply')
+    await page.getByRole('button', { name: 'Send reply' }).click()
+    await expect(box).toHaveText('')
+    await box.fill('Second thought')
+    await expect(page.getByText('First reply')).toBeVisible()
+    await expect(box).toHaveText('Second thought')
+    await api(page, 'creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name })
+  })
+})
+
+test.describe('replying while editing', () => {
+  test.use(as('anita'))
+
+  test('Reply moves the cursor to the reply box, not the post being edited', async ({ page }) => {
+    await page.goto('/c/')
+    const { name } = await api(page, 'creche_connect.api.create_thread', { title: `Edit then reply ${Date.now()}`, content: '<p>Original</p>', places: ['BR-GAY-BDG'] })
+    await page.goto(`/c/threads/${name}`)
+    await page.getByRole('button', { name: 'Thread actions' }).click()
+    await page.getByRole('menuitem', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Reply', exact: true }).click()
+    await expect(page.locator('.ProseMirror').last()).toBeFocused()
+    await api(page, 'creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name })
+  })
+})

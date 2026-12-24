@@ -1,4 +1,4 @@
-import { reactive, computed, ref, watch, type Ref } from 'vue'
+import { reactive, computed, effectScope, ref, watch, type Ref } from 'vue'
 import { call, frappeRequest, dayjs, dayjsLocal, upload, toast } from 'frappe-ui'
 import { breakpointsTailwind, createEventHook, useBreakpoints, useDocumentVisibility, useOnline, useStorage } from '@vueuse/core'
 import { checkPush, disablePush, enablePush, pushBusy, pushOn, pushSupported } from './push'
@@ -36,8 +36,15 @@ export const when = (s: string) => dayjsLocal(s)
 dayjs.updateLocale('en', {
   relativeTime: { future: 'in %s', past: '%s', s: 'now', m: '1m', mm: '%dm', h: '1h', hh: '%dh', d: '1d', dd: '%dd', M: '1mo', MM: '%dmo', y: '1y', yy: '%dy' },
 })
-export const errorText = (e, fallback: string) =>
-  e?.status === 429 ? __('Too many requests. Wait a minute and try again.') : (e?.messages?.find((m) => m !== 'Internal Server Error') ?? fallback)
+export const loggedOut = () => !/(^|;\s*)user_id=(?!Guest)/.test(document.cookie)
+export function errorText(e, fallback: string): string {
+  if (e?.status === 429) return __('Too many requests. Wait a minute and try again.')
+  if (e?.status === 403 && loggedOut()) return __("You've been logged out. Reload CrecheConnect to log in again.")
+  const server = e?.status < 500 && e?.messages?.find((m) => m !== 'Internal Server Error')
+  const tooBig = e?.kind === 'file-size' || (e?.kind === 'server' && e.status === 413)
+  const own = (tooBig || (e?.constructor === Error && !e.messages)) && e.message
+  return (server || own || fallback).replace(/<[^>]+>/g, '')
+}
 
 const BUSY = ['QueryDeadlockError', 'QueryTimeoutError']
 async function post(method: string, params = {}, tries = 5) {
@@ -129,7 +136,7 @@ export const matchesGeo = (u, geo) =>
   geo.places.some((p) => inPlace(u.place, p)) &&
   (!geo.designations.length || geo.designations.includes(u.designation))
 export const audienceOf = (geo, authorId?: string) => activeUsers.value.filter((u) => u.id === authorId || matchesGeo(u, geo))
-export const reachOf = (a) => audienceOf(a.geo).length
+export const reachOf = (a) => activeUsers.value.filter((u) => u.id !== a.authorId && [a.geo, ...(a.reshareGeos ?? [])].some((g) => matchesGeo(u, g))).length
 const reachById = computed(() => Object.fromEntries(state.threads.map((t) => [t.id, reachOf(t)])))
 export const threadReach = (t) => reachById.value[t.id] ?? reachOf(t)
 export const allowedPlaces = (u) =>
@@ -155,9 +162,19 @@ export const policyOf = (v: string) => POLICIES.find((p) => p.value === v)!
 export const excerpt = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 export async function shareThread(t) {
   const url = `${location.origin}/c/threads/${t.id}`
-  if (navigator.share) return navigator.share({ title: t.title, url }).catch(() => {})
-  await navigator.clipboard.writeText(url)
-  toast.success(__('Link copied'))
+  if (navigator.share) {
+    try {
+      return await navigator.share({ title: t.title, url })
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url)
+    toast.success(__('Link copied'))
+  } catch {
+    toast.error(__('Could not copy the link'))
+  }
 }
 export const isBlank = (html: string) => !excerpt(html) && !/<(img|audio|video)/.test(html)
 export const withPreviews = (html: string, first = false) =>
@@ -165,12 +182,13 @@ export const withPreviews = (html: string, first = false) =>
     .replace(/<img (?!fetchpriority)/g, '<img loading="lazy" ')
     .replace(/<video src="([^"#]+)"/g, '<video preload="metadata" src="$1#t=0.1"')
 const feedRow = (id: string) => state.threads.find((x) => x.id === id)
+const dropRow = (id: string) => (state.threads = state.threads.filter((x) => x.id !== id))
 const copies = (t) => [...new Set([t, feedRow(t.id)])].filter(Boolean)
 
 export async function loadBoot() {
   try {
     const b: any = await get('creche_connect.api.get_boot').catch((e) => {
-      state.unreachable = e instanceof TypeError
+      state.unreachable = e instanceof TypeError || e?.name === 'TimeoutError'
       throw e
     })
     const places = b.places.map((r) => ({ id: r.name, name: __(r.place_name), kind: r.kind, parentId: r.parent_place, color: PLACE_COLORS[r.kind] }))
@@ -187,7 +205,7 @@ export async function loadBoot() {
     state.ready = true
     checkPush()
   } catch (e) {
-    state.error = errorText(e, e?.message ?? __('Could not load CrecheConnect'))
+    state.error = errorText(e, __('Could not load CrecheConnect. Try again in a minute.'))
   }
 }
 
@@ -283,6 +301,7 @@ export async function reloadIfUpdated() {
 
 export const fetchThread = latest((id: string) => get('creche_connect.api.get_thread', { name: id }))
 export async function logout() {
+  if (!online.value) return toast.error(__("You're offline. Log out once you're back online."))
   await disablePush().catch(() => {})
   if ('caches' in window) for (const key of await caches.keys()) await (key.startsWith('crecheconnect-api:') ? caches.delete(key) : caches.open(key).then((c) => c.delete('/c')))
   await call('logout')
@@ -297,6 +316,7 @@ export async function markRead(t) {
   if (t.unread) loadCounts()
   const row = feedRow(t.id)
   for (const x of [t, row]) if (x) x.unread = false
+  if (row && state.feed.filter === 'unread') dropRow(t.id)
   if (t.authorId !== state.me.id && !t.seenBy.includes(state.me.id)) {
     t.seenBy.push(state.me.id)
     if (row) row.seenCount += 1
@@ -326,6 +346,7 @@ export async function createThread({ title, body, geo, tags, policy, ackRequired
 export async function addReply(t, body: string) {
   const reply: any = await post('creche_connect.api.add_reply', { thread: t.id, content: body })
   t.replies.push(reply)
+  if (copies(t).some((x) => x.unread)) loadCounts()
   for (const x of copies(t)) Object.assign(x, { replyCount: x.replyCount + 1, lastActivity: reply.at, unread: false })
 }
 
@@ -386,10 +407,21 @@ export function confirmDelete(t, reply = null, onDone?: () => void) {
 
 let drafts: Ref<Record<string, string>>
 export function replyDraft(id: () => string) {
-  drafts ??= useStorage(`crecheconnect:reply-drafts:${state.me.id}`, {})
+  drafts ??= effectScope(true).run(() => useStorage(`crecheconnect:reply-drafts:${state.me.id}`, {}))!
   return computed({ get: () => drafts.value[id()] ?? '', set: (v) => (drafts.value[id()] = v) })
 }
-export const clearDraft = (id: string) => delete drafts.value[id]
+export async function sendReply(t) {
+  const { id } = t
+  const body = drafts.value[id]
+  drafts.value[id] = ''
+  try {
+    await addReply(t, body)
+  } catch (e) {
+    const typed = drafts.value[id]
+    drafts.value[id] = isBlank(typed) ? body : body + typed
+    throw e
+  }
+}
 
 export async function deleteThread(t) {
   await post('creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name: t.id })
@@ -404,6 +436,7 @@ export async function acknowledge(t) {
   }
   loadCounts()
   for (const x of copies(t)) Object.assign(x, { needsAck: false, acks: [...x.acks, state.me.id] })
+  if (state.feed.filter === 'ack') dropRow(t.id)
 }
 
 export async function toggleReshare(t, note = '', geo?: { places: string[]; designations: string[] }) {
@@ -502,9 +535,17 @@ export async function setNotify(t, notify: '' | 'Follow' | 'Mute') {
 }
 
 export async function setSaved(t, saved: boolean) {
-  await post('creche_connect.api.set_saved', { name: t.id, saved })
   for (const x of copies(t)) x.saved = saved
-  if (!saved && state.feed.filter === 'saved') state.threads = state.threads.filter((x) => x.id !== t.id)
+  try {
+    await post('creche_connect.api.set_saved', { name: t.id, saved })
+  } catch (e) {
+    for (const x of copies(t)) x.saved = !saved
+    throw e
+  }
+  if (!saved && state.feed.filter === 'saved') {
+    dropRow(t.id)
+    loadCounts()
+  }
   if (saved) toast.success(__('Saved'))
 }
 
@@ -583,7 +624,7 @@ export async function togglePush() {
     await (pushOn.value ? disablePush() : enablePush())
     toast.success(pushOn.value ? __('Notifications are on for this device') : __('Notifications are off for this device'))
   } catch (e) {
-    toast.error(errorText(e, e?.message || __('Could not change notifications')))
+    toast.error(errorText(e, __('Could not change notifications')))
   } finally {
     pushBusy.value = false
   }

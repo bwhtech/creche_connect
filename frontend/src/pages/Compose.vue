@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStorage } from '@vueuse/core'
 import { BottomSheet, Breadcrumbs, Button, DateTimePicker, FormControl, PageHeader, PageHeaderBackButton, PageHeaderMobile, Switch, TabButtons, TextInput, toast } from 'frappe-ui'
@@ -11,7 +11,7 @@ import StatusPage from '../components/StatusPage.vue'
 import { __ } from '../lib/translate'
 import dayjs from 'dayjs'
 import { editorKit } from '../lib/editor'
-import { state, audienceOf, useMe, canStart, createThread, reachOf, toggleIn, colorOf, errorText, placeById, POLICIES, isMobile } from '../lib/store'
+import { state, audienceOf, useMe, canStart, createThread, reachOf, toggleIn, colorOf, errorText, placeById, POLICIES, isMobile, online } from '../lib/store'
 
 const me = useMe()
 const router = useRouter()
@@ -43,7 +43,7 @@ function addOptionAfter(i: number) {
   else if (poll.value.options.length < MAX_OPTIONS) insertOptions(i, [poll.value.options[i], ''])
 }
 function pasteOptions(i: number, e: ClipboardEvent) {
-  const lines = (e.clipboardData?.getData('text') ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+  const lines = (e.clipboardData?.getData('text') ?? '').split('\n').map((l) => l.trim().slice(0, 140)).filter(Boolean)
   if (lines.length < 2) return
   e.preventDefault()
   poll.value.options = [...poll.value.options.slice(0, i + 1), ...poll.value.options.slice(i + 1).filter((o) => o.trim())]
@@ -56,11 +56,14 @@ function setDeadline(on: boolean) {
 const newTag = ref('')
 const tags = computed(() => [...state.tags, ...addedTags.value])
 const posting = ref(false)
+const mediaBusy = ref(false)
+let mounted = true
+onBeforeUnmount(() => (mounted = false))
 const triedPosting = ref(false)
 const choosingAudience = ref(false)
 const choosingReplies = ref(false)
 const replyPolicies = POLICIES.filter((p) => p.value !== 'posters')
-const audienceLabel = computed(() => (draft.value.places[0] ? placeById(draft.value.places[0]).name : __('Choose a place')))
+const audienceLabel = computed(() => (draft.value.places[0] ? placeById(draft.value.places[0]).name : __('Who is this for?')))
 const people = computed(() => (reach.value === 1 ? __('{0} person', 1) : __('{0} people', reach.value)))
 function askAudience(message?: string) {
   if (isMobile.value) return (choosingAudience.value = true)
@@ -91,6 +94,7 @@ function addTag() {
 
 async function post() {
   triedPosting.value = true
+  addTag()
   if (!text.value.title.trim()) {
     document.querySelector<HTMLInputElement>('#compose-topic input, input#compose-topic')?.focus()
     return
@@ -103,9 +107,10 @@ async function post() {
   if (!reach.value) return askAudience(__('No one matches this audience. Change the place or designation.'))
   const sentTo = reach.value
   posting.value = true
+  const title = text.value.title.trim()
   try {
     const id = await createThread({
-      title: text.value.title.trim(),
+      title,
       body: text.value.body || '<p></p>',
       geo: geo.value,
       tags: picked.value,
@@ -126,7 +131,8 @@ async function post() {
     else toast.success(one ? __('Thread sent to {0} person', sentTo) : __('Thread sent to {0} people', sentTo))
     kind.value = 'discussion'
     poll.value = blankPoll()
-    router.push(`/threads/${id}`)
+    if (JSON.parse(localStorage.getItem(key) ?? '{}').title?.trim() === title) for (const k of Object.keys(localStorage)) if (k === key || k.startsWith(`${key}:`)) localStorage.removeItem(k)
+    if (mounted && router.currentRoute.value.path === '/new') router.replace(`/threads/${id}`)
   } catch (e) {
     toast.error(errorText(e, __('Could not start the thread')))
   } finally {
@@ -137,17 +143,17 @@ async function post() {
 
 <template>
   <div class="flex h-full flex-col">
-    <PageHeaderMobile v-if="isMobile" :title="isPoll ? __('New poll') : __('New thread')">
-      <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
+    <PageHeaderMobile v-if="isMobile" class="!px-4" :title="isPoll ? __('New poll') : __('New thread')">
+      <template #prefix><PageHeaderBackButton class="-ml-3" :fallback-route="{ path: '/' }" /></template>
       <template v-if="canStart(me)" #suffix>
-        <Button class="shrink-0 max-[359px]:!px-1.5" variant="solid" theme="gray" :label="__('Post')" :loading="posting" @click="post" />
+        <Button class="shrink-0 max-[359px]:!px-1.5" variant="solid" theme="gray" :label="__('Post')" :loading="posting" :disabled="mediaBusy || !online" @click="post" />
       </template>
     </PageHeaderMobile>
     <PageHeader v-else>
       <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: isPoll ? __('New poll') : __('New thread') }]" />
       <div v-if="canStart(me)" class="ml-auto flex items-center gap-2">
         <Button variant="ghost" :label="__('Cancel')" route="/" />
-        <Button variant="solid" theme="gray" icon-left="lucide-send" :label="__('Post')" :loading="posting" @click="post" />
+        <Button variant="solid" theme="gray" icon-left="lucide-send" :label="__('Post')" :loading="posting" :disabled="mediaBusy || !online" @click="post" />
       </div>
     </PageHeader>
 
@@ -155,9 +161,9 @@ async function post() {
       <Button :label="__('Back to feed')" route="/" class="mt-2" />
     </StatusPage>
 
-    <div v-else class="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+    <div v-else class="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden" :inert="posting">
       <div class="min-w-0 flex-1 lg:overflow-y-auto">
-        <div class="mx-auto max-w-[770px] space-y-6 px-3 md:space-y-12 pt-6 pb-20 sm:px-6 md:pt-10">
+        <div class="mx-auto max-w-[770px] space-y-6 px-4 md:space-y-12 pt-6 pb-20 sm:px-6 md:pt-10">
           <section class="space-y-5">
             <div class="flex items-center gap-3">
               <h2 v-if="!isMobile" class="text-xl font-semibold text-ink-gray-9">{{ __("What's it about?") }}</h2>
@@ -169,20 +175,21 @@ async function post() {
                 :options="KINDS"
               />
             </div>
-            <p class="-mt-2 text-p-sm text-ink-red-6 empty:sr-only" aria-live="polite">{{ triedPosting ? todo : '' }}</p>
-            <FormControl id="compose-topic" v-model="text.title" variant="outline" :label="isPoll ? __('Question') : __('Topic')" :placeholder="isPoll ? __('e.g. Which day suits you for training?') : __('e.g. Attendance register due Friday')" required />
+            <p class="!mt-2 text-p-sm text-ink-red-6 empty:sr-only" aria-live="polite">{{ triedPosting ? todo : '' }}</p>
+            <FormControl id="compose-topic" v-model="text.title" maxlength="140" variant="outline" :size="isMobile ? 'lg' : 'sm'" :label="isPoll ? __('Question') : __('Topic')" :placeholder="isPoll ? __('e.g. Which day suits you for training?') : __('e.g. Attendance register due Friday')" required />
             <div v-if="isPoll">
               <div class="mb-1.5 flex items-baseline text-sm text-ink-gray-6">
                 {{ __('Options') }}
                 <span class="ml-auto text-ink-gray-6 tabular-nums">{{ __('At least 2, up to {0}', MAX_OPTIONS) }}</span>
               </div>
-              <div id="compose-options" class="divide-y divide-outline-gray-2 rounded-4 border border-outline-gray-2 bg-surface-base">
+              <div id="compose-options" class="divide-y divide-outline-gray-2 overflow-hidden rounded-4 border border-outline-gray-2 bg-surface-base">
                 <div v-for="(o, i) in poll.options" :key="i" class="group flex items-center gap-2 pr-1.5 pl-3 focus-within:bg-surface-gray-1">
                   <span class="size-4 shrink-0 text-ink-gray-6" :class="poll.multiple ? 'lucide-square' : 'lucide-circle'" aria-hidden="true" />
                   <TextInput
                     v-model="poll.options[i]"
                     variant="ghost"
                     class="flex-1 py-1"
+                    maxlength="140"
                     :placeholder="__('Option {0}', i + 1)"
                     :id="`compose-option-${i + 1}`"
                     :aria-label="__('Option {0}', i + 1)"
@@ -214,9 +221,9 @@ async function post() {
               <div id="compose-message-label" class="mb-1.5 text-sm text-ink-gray-6">{{ __('Message (optional)') }}</div>
               <div class="rounded-4 border border-outline-gray-2 bg-surface-base">
                 <Editor v-slot="{ editor }" v-model="text.body" :extensions="kit">
-                  <div class="flex items-center gap-1 border-b border-outline-gray-1 px-1 py-1">
-                    <EditorFixedMenu :items="[...minimalToolbar, InsertImage]" />
-                    <MediaButtons :editor="editor" />
+                  <div class="flex items-center gap-1 border-b border-outline-gray-1 px-1 py-1 max-md:gap-4" @mousedown.prevent>
+                    <EditorFixedMenu class="max-md:gap-4" size="sm" :items="[...minimalToolbar.map((i) => ({ ...i, isDisabled: undefined })), InsertImage]" />
+                    <MediaButtons v-model:busy="mediaBusy" :editor="editor" />
                   </div>
                   <EditorContent aria-labelledby="compose-message-label" class="rich min-h-[6rem] px-3 py-2 md:min-h-[10rem] text-p-base text-ink-gray-8" />
                 </Editor>
@@ -236,12 +243,12 @@ async function post() {
             </div>
             <div>
               <div class="mb-2 text-sm text-ink-gray-6">{{ __('Tags (optional)') }}</div>
-              <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-2 md:gap-1.5">
                 <button
                   v-for="t in tags"
                   :key="t.id"
                   type="button"
-                  class="inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-sm transition active:scale-[0.97]"
+                  class="inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition active:scale-[0.97] md:h-7 md:px-2.5"
                   :class="
                     picked.includes(t.id)
                       ? [colorOf(t.color).soft, 'border-transparent text-ink-gray-9']
@@ -253,7 +260,7 @@ async function post() {
                   <span class="size-2 rounded-full" :class="colorOf(t.color).dot" aria-hidden="true" />
                   {{ t.name }}
                 </button>
-                <label class="inline-flex h-7 cursor-text items-center gap-1 rounded-full border border-dashed border-outline-gray-3 px-2.5 text-ink-gray-6 focus-within:border-solid">
+                <label class="inline-flex h-9 cursor-text items-center gap-1 rounded-full md:h-7 border border-dashed border-outline-gray-3 px-2.5 text-ink-gray-6 focus-within:border-solid">
                   <span class="lucide-plus size-3.5" aria-hidden="true" />
                   <input
                     v-model="newTag"
@@ -281,16 +288,16 @@ async function post() {
         </div>
       </div>
 
-      <aside v-if="!isMobile" class="shrink-0 border-t border-outline-gray-1 lg:w-[22rem] lg:overflow-y-auto lg:border-t-0 lg:border-l">
+      <aside v-if="!isMobile" class="shrink-0 border-t border-outline-gray-1 lg:w-[20rem] lg:overflow-y-auto lg:border-t-0 lg:border-l">
         <div class="space-y-8 p-6">
           <section>
             <h2 class="text-sm text-ink-gray-6">{{ __('Reach') }}</h2>
-            <div class="mt-1.5 flex items-baseline gap-1.5">
-              <template v-if="geo"><span class="text-3xl font-semibold text-ink-gray-9 tabular-nums">{{ reach }}</span>
-              <span class="text-sm text-ink-gray-6">{{ reach === 1 ? __('person') : __('people') }}</span></template>
+            <div v-if="geo" class="mt-1.5 flex items-baseline gap-1.5">
+              <span class="text-3xl font-semibold text-ink-gray-9 tabular-nums">{{ reach }}</span>
+              <span class="text-sm text-ink-gray-6">{{ reach === 1 ? __('person') : __('people') }}</span>
             </div>
             <AudienceChips v-if="geo" :geo="geo" class="mt-4 text-sm text-ink-gray-6" />
-            <Button v-else variant="subtle" theme="blue" class="mt-3" icon-left="lucide-map-pin" :label="__('Choose a place')" @click="askAudience()" />
+            <Button v-else variant="subtle" theme="blue" class="mt-3 !text-ink-blue-8" icon-left="lucide-map-pin" :label="__('Who is this for?')" @click="askAudience()" />
             <p v-if="draft.places.length" class="mt-4 text-p-xs text-ink-gray-6">
               {{ draft.designations.length ? __('Only the ticked designations in these places.') : __('Everyone in these places, any designation.') }}
             </p>
@@ -305,14 +312,14 @@ async function post() {
     </div>
 
     <template v-if="isMobile && canStart(me)">
-      <div class="flex shrink-0 items-center justify-between gap-2 border-t border-outline-gray-1 px-1">
-        <Button variant="ghost" size="md" :theme="!geo ? (triedPosting ? 'red' : 'blue') : reach ? 'gray' : 'red'" class="!h-12 min-w-0 !shrink" icon-left="lucide-map-pin" @click="choosingAudience = true">
+      <div class="flex shrink-0 items-center justify-between gap-2 border-t border-outline-gray-1 px-1" :inert="posting">
+        <Button variant="ghost" size="md" :theme="!geo ? (triedPosting ? 'red' : 'blue') : reach ? 'gray' : 'red'" class="!h-12 min-w-0 !shrink" :class="!geo && !triedPosting && '!text-ink-blue-7'" icon-left="lucide-map-pin" @click="choosingAudience = true">
           {{ audienceLabel }}
           <template v-if="geo" #suffix><span class="-ml-1 shrink-0 tabular-nums">{{ draft.places.length > 1 ? `+${draft.places.length - 1} ` : '' }}· {{ people }}</span></template>
         </Button>
-        <Button variant="ghost" size="md" class="!h-12 shrink-0" :icon-left="policy === 'none' ? 'lucide-megaphone' : 'lucide-globe'" @click="choosingReplies = true">
+        <Button variant="ghost" size="md" class="!h-12 shrink-0" :icon-left="policy === 'none' ? 'lucide-megaphone' : ackRequired ? 'lucide-globe' : 'lucide-settings-2'" @click="choosingReplies = true">
           <template v-if="ackRequired" #prefix><span class="lucide-badge-check size-4 shrink-0 text-ink-blue-6" aria-hidden="true" /></template>
-          {{ policy === 'none' ? __('Replies off') : __('Replies on') }}<template v-if="ackRequired"><span class="max-[379px]:hidden" aria-hidden="true"> · </span><span class="max-[379px]:hidden" aria-hidden="true">{{ __('Ack') }}</span><span class="sr-only">{{ __('Ask for acknowledgment') }}</span></template>
+          {{ policy === 'none' ? __('Replies off') : ackRequired ? __('Replies on') : __('Thread rules') }}<template v-if="ackRequired"><span class="max-[379px]:hidden" aria-hidden="true"> · </span><span class="max-[379px]:hidden" aria-hidden="true">{{ __('Ack') }}</span><span class="sr-only">{{ __('Ask for acknowledgment') }}</span></template>
         </Button>
       </div>
 

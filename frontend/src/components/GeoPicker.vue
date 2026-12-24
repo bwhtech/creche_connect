@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Button, Checkbox, TextInput } from 'frappe-ui'
 import { __ } from '../lib/translate'
-import { activeUsers, useMe, allowedPlaces, inPlace, rootPlace, peopleByPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS, toggleIn, colorOf, placeById, placeIcon } from '../lib/store'
+import { activeUsers, useMe, allowedPlaces, inPlace, rootPlace, peopleByPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS, toggleIn, colorOf, placeById, placeIcon, isMobile } from '../lib/store'
 
 const draft = defineModel<{ places: string[]; designations: string[] }>({ required: true })
 
@@ -20,8 +20,10 @@ const toggleExpand = (id: string) => (expanded.value = toggleIn(expanded.value, 
 const shown = (p) => !scopeIds.value.has(p.parentId) || (expanded.value.includes(p.parentId) && shown(placeById(p.parentId)))
 const results = computed(() => {
   const q = query.value.trim().toLowerCase()
-  return (q ? scope.value.filter((p) => p.name.toLowerCase().includes(q)) : scope.value.filter(shown)).slice(0, 80)
+  return q ? scope.value.filter((p) => p.name.toLowerCase().includes(q)) : scope.value.filter(shown)
 })
+const searching = computed(() => !!query.value.trim())
+const shownResults = computed(() => (searching.value ? results.value.slice(0, 80) : results.value))
 const childCounts = computed(() => {
   const counts = {}
   for (const p of scope.value) counts[p.parentId] = (counts[p.parentId] ?? 0) + 1
@@ -36,12 +38,17 @@ const childLabel = (p) => {
   if (p.kind === 'State') return n === 1 ? __('{0} district', n) : __('{0} districts', n)
   return n === 1 ? __('{0} block', n) : __('{0} blocks', n)
 }
-const indent = (kind: string) => (query.value ? 'pl-4' : ({ Country: 'pl-4', State: 'pl-4', District: 'pl-10', Block: 'pl-16' })[kind])
+const indent = (kind: string) => (searching.value ? 'pl-4' : ({ Country: 'pl-4', State: 'pl-4', District: 'pl-10', Block: 'pl-16' })[kind])
 const covered = (id: string) => draft.value.places.some((a) => a !== id && inPlace(id, a))
 const togglePlace = (id: string) =>
   (draft.value.places = draft.value.places.includes(id)
     ? draft.value.places.filter((x) => x !== id)
     : [...draft.value.places.filter((x) => !inPlace(x, id)), id])
+
+watch(
+  () => draft.value.places.includes(rootPlace.value?.id),
+  (national) => !national && (draft.value.designations = draft.value.designations.filter((d) => !NATIONAL_DESIGNATIONS.value.includes(d))),
+)
 
 const inSelected = computed(() => activeUsers.value.filter((u) => draft.value.places.some((p) => inPlace(u.place, p))))
 const designations = computed(() =>
@@ -59,28 +66,30 @@ const designationCounts = computed(() => {
 <template>
   <div class="space-y-8">
     <div>
-      <p class="text-base-semibold text-ink-gray-8">{{ __('1. Where') }} <span class="text-ink-red-4" aria-hidden="true">*</span></p>
-      <p class="mt-1 text-p-sm text-ink-gray-6">{{ __('Tap a count to pick smaller areas.') }}</p>
+      <p class="text-base-semibold text-ink-gray-8">{{ __('1. Where') }} <span class="text-ink-red-6" aria-hidden="true">*</span></p>
+      <p v-if="!searching && results.some((p) => childCounts[p.id])" class="mt-1 text-p-sm text-ink-gray-6">{{ __('Tap a count to pick smaller areas.') }}</p>
 
-      <div class="mt-3 rounded-5 border border-outline-gray-1">
-        <div class="border-b border-outline-gray-1 p-2">
-          <TextInput v-model="query" :placeholder="__('Search places…')" :aria-label="__('Search places')">
+      <div class="mt-3 overflow-hidden rounded-5 border border-outline-gray-1">
+        <div v-if="scope.length" class="border-b border-outline-gray-1 p-2">
+          <TextInput v-model="query" :size="isMobile ? 'lg' : 'sm'" :placeholder="__('Search places…')" :aria-label="__('Search places')">
             <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
+            <template v-if="query" #suffix><button type="button" class="-my-2 -mr-2 flex size-9 items-center justify-center rounded-full text-ink-gray-6 hover:text-ink-gray-8 active:opacity-70" :aria-label="__('Clear')" @mousedown.prevent @click="query = ''"><span class="lucide-x size-4" aria-hidden="true" /></button></template>
           </TextInput>
         </div>
-        <label v-if="!query" class="flex cursor-pointer items-center gap-3 border-b border-outline-gray-1 bg-surface-gray-1 py-3 pr-4 pl-4 hover:bg-surface-gray-2">
+        <label v-if="!searching || allPlaces" :class="scope.length && 'border-b'" class="flex cursor-pointer items-center gap-3 border-outline-gray-1 bg-surface-gray-1 py-3 pr-4 pl-4 select-none hover:bg-surface-gray-2 active:bg-surface-gray-3">
           <Checkbox :model-value="allPlaces" @update:model-value="toggleAllPlaces" />
           <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-4" :class="[colorOf(root.color).soft, colorOf(root.color).ink]">
-            <span class="lucide-globe size-3.5" aria-hidden="true" />
+            <span :class="placeIcon(root.kind)" class="size-3.5" aria-hidden="true" />
           </span>
           <div class="min-w-0">
             <div class="truncate text-sm-semibold text-ink-gray-9">{{ isCountry ? root.name : __('All of {0}', root.name) }}</div>
-            <div v-if="isCountry" class="truncate text-xs text-ink-gray-6">{{ __('Every state, district and block') }}</div>
+            <div v-if="isCountry" class="truncate text-xs text-ink-gray-6">{{ __('Every state, district and block') }}<span class="md:hidden"> · {{ peopleLabel(root.id) }}</span></div>
+            <div v-else class="truncate text-xs text-ink-gray-6 md:hidden">{{ peopleLabel(root.id) }}</div>
           </div>
-          <span class="ml-auto text-xs text-ink-gray-6 tabular-nums">{{ peopleLabel(root.id) }}</span>
+          <span class="ml-auto text-xs text-ink-gray-6 tabular-nums max-md:hidden md:mr-[7.25rem]">{{ peopleLabel(root.id) }}</span>
         </label>
-        <div class="divide-y divide-outline-gray-1 md:max-h-72 md:overflow-y-auto" :class="allPlaces && 'pointer-events-none opacity-50'">
-          <div v-for="p in results" :key="p.id" class="flex items-center gap-1 pr-2 hover:bg-surface-gray-1" :class="indent(p.kind)">
+        <div class="divide-y divide-outline-gray-1 md:max-h-72 md:overflow-y-auto" :class="allPlaces && 'pointer-events-none opacity-50'" :inert="allPlaces">
+          <div v-for="p in shownResults" :key="p.id" class="flex items-center gap-1 pr-2 hover:bg-surface-gray-1 active:bg-surface-gray-2" :class="indent(p.kind)">
             <label class="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 py-1.5">
               <Checkbox :model-value="covered(p.id) || draft.places.includes(p.id)" :disabled="covered(p.id)" :aria-label="__('Send to {0}', p.name)" @update:model-value="togglePlace(p.id)" />
               <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-4" :class="[colorOf(p.color).soft, colorOf(p.color).ink]">
@@ -93,7 +102,7 @@ const designationCounts = computed(() => {
               <span class="ml-auto shrink-0 pr-2 text-xs text-ink-gray-6 tabular-nums max-md:hidden">{{ peopleLabel(p.id) }}</span>
             </label>
             <button
-              v-if="childCounts[p.id] && !query"
+              v-if="childCounts[p.id] && !searching"
               type="button"
               class="group flex min-h-11 shrink-0 items-center justify-end md:w-28"
               :aria-expanded="expanded.includes(p.id)"
@@ -105,13 +114,14 @@ const designationCounts = computed(() => {
                 <span class="size-4" :class="expanded.includes(p.id) ? 'lucide-chevron-up' : 'lucide-chevron-down'" aria-hidden="true" />
               </span>
             </button>
-            <span v-else-if="!query" class="shrink-0 md:w-28" aria-hidden="true" />
+            <span v-else-if="!searching" class="shrink-0 md:w-28" aria-hidden="true" />
           </div>
-          <p v-if="!results.length" class="px-4 py-6 text-center text-sm text-ink-gray-6">{{ __('No place matches “{0}”', query) }}</p>
+          <p v-if="results.length > shownResults.length" class="px-4 py-3 text-center text-sm text-ink-gray-6">{{ __('Showing {0} of {1}. Type more to narrow it down.', shownResults.length, results.length) }}</p>
+          <p v-if="searching && !results.length" class="px-4 py-6 text-center text-sm text-ink-gray-6">{{ __('No place matches “{0}”', query) }}</p>
         </div>
       </div>
 
-      <div v-if="draft.places.length" class="mt-3 flex flex-wrap gap-1.5">
+      <div v-if="draft.places.length" class="mt-3 flex flex-wrap gap-1.5 max-md:gap-4">
         <Button
           v-for="id in draft.places"
           :key="id"
@@ -128,13 +138,13 @@ const designationCounts = computed(() => {
     <div>
       <p class="text-base-semibold text-ink-gray-8">{{ __('2. Designations (optional)') }}</p>
       <p class="mt-1 text-p-sm text-ink-gray-6">{{ __('Everyone is included unless you pick some.') }}</p>
-      <div class="mt-3 grid gap-x-6 gap-y-1 rounded-5 border border-outline-gray-1 p-3 max-sm:max-h-[21rem] max-sm:overflow-y-auto sm:grid-cols-2" :class="!draft.places.length && 'opacity-50'">
-        <label class="mb-1 flex cursor-pointer items-center gap-3 rounded-4 bg-surface-gray-1 px-2 py-2 hover:bg-surface-gray-2 sm:col-span-2">
+      <div class="mt-3 grid gap-x-6 gap-y-1 rounded-5 border border-outline-gray-1 p-3 sm:grid-cols-2" :class="!draft.places.length && 'opacity-50'">
+        <label class="mb-1 flex cursor-pointer items-center gap-3 rounded-4 bg-surface-gray-1 px-2 py-2 max-md:min-h-11 select-none hover:bg-surface-gray-2 active:bg-surface-gray-3 sm:col-span-2">
           <Checkbox :model-value="!draft.designations.length" :disabled="!draft.places.length" @update:model-value="draft.designations = []" />
           <span class="truncate text-sm-semibold text-ink-gray-9">{{ __('All designations') }}</span>
           <span class="ml-auto text-xs text-ink-gray-6 tabular-nums">{{ draft.places.length ? inSelected.length : '—' }}</span>
         </label>
-        <label v-for="d in designations" :key="d" class="flex cursor-pointer items-center gap-3 rounded-4 px-2 py-2 hover:bg-surface-gray-1">
+        <label v-for="d in designations" :key="d" class="flex cursor-pointer items-center gap-3 rounded-4 px-2 py-2 max-md:min-h-11 select-none hover:bg-surface-gray-1 active:bg-surface-gray-2">
           <Checkbox
             :model-value="draft.designations.includes(d)"
             :disabled="!draft.places.length"

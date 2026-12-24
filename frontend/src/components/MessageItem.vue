@@ -4,7 +4,7 @@ import { Avatar, Button, Dropdown, Tooltip, toast } from 'frappe-ui'
 import Reactions from './Reactions.vue'
 import EditHistory from './EditHistory.vue'
 import { __ } from '../lib/translate'
-import { canDelete, isAuthor, errorText, isBlank, updateMessage, userById, when, withPreviews } from '../lib/store'
+import { canDelete, isAuthor, errorText, isBlank, online, updateMessage, userById, when, withPreviews } from '../lib/store'
 
 const RichEditor = defineAsyncComponent(() => import('./RichEditor.vue'))
 const props = defineProps<{ message: any; people: () => any[]; compact?: boolean }>()
@@ -15,9 +15,9 @@ const draft = ref<string | null>(null)
 const saving = ref(false)
 const showHistory = ref(false)
 const menu = computed(() => [
-  isAuthor(props.message.authorId) && { label: __('Edit'), icon: 'lucide-pencil', onClick: () => (draft.value = props.message.body) },
+  isAuthor(props.message.authorId) && { label: __('Edit'), icon: 'lucide-pencil', disabled: !online.value, onClick: () => (draft.value = props.message.body) },
   props.message.editedAt && { label: __('Edit history'), icon: 'lucide-history', onClick: () => (showHistory.value = true) },
-  canDelete(props.message.authorId) && { label: __('Delete'), icon: 'lucide-trash-2', theme: 'red', onClick: () => emit('delete') },
+  canDelete(props.message.authorId) && { label: __('Delete'), icon: 'lucide-trash-2', theme: 'red', disabled: !online.value, onClick: () => emit('delete') },
 ].filter(Boolean))
 async function save() {
   saving.value = true
@@ -35,14 +35,14 @@ async function save() {
 <template>
   <div class="group flex gap-3 rounded-4 px-2" :class="compact ? 'py-1' : 'pt-3 pb-1'">
     <div class="w-8 shrink-0">
-      <Avatar v-if="!compact" :label="author.name" :image="author.image" size="lg" />
-      <span v-else class="invisible block pt-0.5 text-2xs text-ink-gray-5 tabular-nums group-hover:visible">
-        {{ when(message.at).format('h:mm') }}
+      <RouterLink v-if="!compact" :to="`/people/${message.authorId}`" class="block rounded-full active:opacity-70" tabindex="-1" aria-hidden="true"><Avatar :label="author.name" :image="author.image" size="lg" /></RouterLink>
+      <span v-else class="invisible block pt-0.5 text-2xs text-ink-gray-6 tabular-nums group-hover:visible max-md:visible">
+        {{ when(message.at).format('HH:mm') }}
       </span>
     </div>
     <div class="min-w-0 flex-1">
       <div v-if="!compact">
-        <p class="truncate text-sm font-medium text-ink-gray-9">{{ author.name }}</p>
+        <RouterLink :to="`/people/${message.authorId}`" class="block w-fit max-w-full truncate text-sm font-medium text-ink-gray-9 hover:underline active:opacity-70">{{ author.name }}</RouterLink>
         <div class="flex min-w-0 items-center gap-1 text-xs text-ink-gray-6">
           <span v-if="author.title" class="truncate">{{ author.title }} ·</span>
           <Tooltip :text="when(message.at).format('DD MMM YYYY, h:mm A')">
@@ -56,25 +56,25 @@ async function save() {
         </div>
         <div class="mt-2 flex justify-end gap-2">
           <Button :label="__('Cancel')" @click="draft = null" />
-          <Button variant="solid" theme="gray" :label="__('Save')" :disabled="isBlank(draft)" :loading="saving" @click="save" />
+          <Button variant="solid" theme="gray" :label="__('Save')" :disabled="isBlank(draft) || !online" :loading="saving" @click="save" />
         </div>
       </div>
       <template v-else>
-        <div class="rich mt-0.5 text-p-base text-ink-gray-8" v-html="body" />
+        <div class="rich mt-0.5 text-p-base text-ink-gray-8 max-md:text-p-md" v-html="body" />
         <Tooltip v-if="message.editedAt" :text="__('Edited {0}', when(message.editedAt).format('DD MMM YYYY, h:mm A'))">
           <span class="text-xs text-ink-gray-6">{{ __('(edited)') }}</span>
         </Tooltip>
       </template>
-      <div class="mt-1.5">
+      <fieldset :disabled="!online" class="mt-1.5 -ml-1.5 disabled:opacity-50">
         <Reactions :target="message" doctype="CrecheConnect Reply" />
-      </div>
+      </fieldset>
     </div>
     <Dropdown
       v-if="menu.length && draft === null"
       :options="menu"
       align="end"
       :button="{ icon: 'lucide-ellipsis', variant: 'ghost', size: 'sm', 'aria-label': __('Reply actions') }"
-      class="shrink-0 self-start"
+      class="-mr-1.5 shrink-0 self-start"
     />
     <EditHistory v-if="showHistory" v-model:open="showHistory" doctype="CrecheConnect Reply" :name="message.id" />
   </div>

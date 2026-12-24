@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Avatar, Button, Dialog, toast } from 'frappe-ui'
+import { Avatar, BottomSheet, Button, Dialog, toast } from 'frappe-ui'
 import { __ } from '../lib/translate'
-import { errorText, setAvatar, state, uploadFunction } from '../lib/store'
+import { errorText, isMobile, setAvatar, state, uploadFunction } from '../lib/store'
 
 const open = defineModel<boolean>('open')
 const PRESETS = Array.from({ length: 12 }, (_, i) => `/assets/creche_connect/avatars/${i + 1}.svg`)
@@ -15,7 +15,7 @@ async function save(image: () => Promise<string | null>) {
     await setAvatar(await image())
     open.value = false
   } catch (e) {
-    toast.error(errorText(e, e?.message || 'Could not change your photo'))
+    toast.error(errorText(e, __('Could not change your photo')))
   } finally {
     busy.value = false
   }
@@ -28,8 +28,8 @@ function upload(file?: File) {
 </script>
 
 <template>
-  <Dialog v-if="open" v-model:open="open" :title="__('Your photo')">
-    <div class="space-y-5">
+  <component :is="isMobile ? BottomSheet : Dialog" v-if="open" v-model:open="open" :title="__('Your photo')">
+    <div class="space-y-5" :class="isMobile && 'px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]'">
       <div class="flex items-center gap-4">
         <Avatar :label="state.me.name" :image="state.me.image" size="3xl" />
         <div class="flex flex-wrap gap-2">
@@ -56,5 +56,5 @@ function upload(file?: File) {
         </div>
       </div>
     </div>
-  </Dialog>
+  </component>
 </template>

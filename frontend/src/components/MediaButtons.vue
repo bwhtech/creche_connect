@@ -1,15 +1,29 @@
 <script setup lang="ts">
-import { ref, onBeforeUnmount } from 'vue'
+import { ref, onBeforeUnmount, watchEffect } from 'vue'
 import { Button, Tooltip, toast } from 'frappe-ui'
 import { uploadFunction, errorText } from '../lib/store'
 import { __ } from '../lib/translate'
 
 const props = defineProps<{ editor: any }>()
+const busy = defineModel<boolean>('busy', { default: false })
 const MAX_SECONDS = 600
 const picker = ref<HTMLInputElement>()
 const uploading = ref(false)
 const recorder = ref<MediaRecorder | null>(null)
 const seconds = ref(0)
+const inserting = ref(false)
+watchEffect((onCleanup) => {
+  const editor = props.editor
+  if (!editor?.on) return
+  const check = () => {
+    let found = false
+    editor.state.doc.descendants((n) => !(found ||= !!n.attrs.loading))
+    inserting.value = found
+  }
+  editor.on('transaction', check)
+  onCleanup(() => editor.off('transaction', check))
+})
+watchEffect(() => (busy.value = uploading.value || inserting.value || !!recorder.value))
 let timer: ReturnType<typeof setInterval>
 let keep = false
 
@@ -19,7 +33,7 @@ async function addAudio(file: File) {
     const { file_url } = await uploadFunction(file)
     props.editor.chain().focus().insertContent([{ type: 'audio', attrs: { src: file_url } }, { type: 'paragraph' }]).run()
   } catch (e) {
-    toast.error(errorText(e, e?.message || __('Could not upload the audio')))
+    toast.error(errorText(e, __('Could not upload the audio')))
   } finally {
     uploading.value = false
   }
@@ -27,6 +41,7 @@ async function addAudio(file: File) {
 function attach(file?: File) {
   if (!file) return
   if (file.type.startsWith('audio/')) addAudio(file)
+  else if (!/^(image|video)\/|^application\/pdf$/.test(file.type)) toast.error(__('Only photos, PDFs, audio and video can be attached'))
   else props.editor.chain().focus().dropFiles([file]).run()
 }
 function onPick(e: Event) {
@@ -68,9 +83,9 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 </script>
 
 <template>
-  <div class="flex items-center gap-1">
+  <div class="flex items-center gap-1 max-md:gap-4">
     <template v-if="recorder">
-      <span class="flex items-center gap-1.5 px-1 text-sm text-ink-red-4 tabular-nums">
+      <span class="flex items-center gap-1.5 px-1 text-sm text-ink-red-6 tabular-nums">
         <span class="size-2 animate-pulse rounded-full bg-surface-red-5" aria-hidden="true" />{{ clock(seconds) }}
       </span>
       <Tooltip :text="__('Discard')">
