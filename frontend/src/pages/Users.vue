@@ -27,6 +27,11 @@ const rows = computed(() => {
   })
 })
 
+const PAGE_SIZE = 100
+const visibleCount = ref(PAGE_SIZE)
+watch([query, stateFilter], () => (visibleCount.value = PAGE_SIZE))
+const visibleRows = computed(() => rows.value.slice(0, visibleCount.value))
+
 const open = ref(false)
 const saving = ref(false)
 const form = ref(blank())
@@ -120,7 +125,7 @@ async function save() {
             <ListHeaderCell class="max-md:hidden">{{ __('Posting') }}</ListHeaderCell>
             <ListHeaderCell />
           </ListHeader>
-          <ListRows :items="rows" v-slot="{ item }">
+          <ListRows :items="visibleRows" v-slot="{ item }">
             <ListRow>
               <ListCell>
                 <div class="flex min-w-0 items-center gap-3">
@@ -151,6 +156,7 @@ async function save() {
             </ListRow>
           </ListRows>
         </List>
+        <Button v-if="rows.length > visibleCount" class="mt-4 w-full" :label="__('Show more')" @click="visibleCount += PAGE_SIZE" />
         <div v-if="!rows.length" class="flex flex-col items-center gap-2 py-16 text-center">
           <span class="lucide-users size-6 text-ink-gray-5" aria-hidden="true" />
           <p class="text-sm text-ink-gray-6">{{ __('No users match.') }}</p>

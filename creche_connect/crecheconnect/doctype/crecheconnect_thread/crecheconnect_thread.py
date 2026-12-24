@@ -119,6 +119,7 @@ class CrecheConnectThread(Document):
 
 def on_doctype_update():
 	frappe.db.add_index("CrecheConnect Thread", ["owner", "last_activity"])
+	frappe.db.add_index("CrecheConnect Thread", ["last_activity", "name"])
 
 
 def has_permission(doc=None, ptype=None, user=None):

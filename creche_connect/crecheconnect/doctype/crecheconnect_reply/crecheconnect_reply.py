@@ -63,3 +63,7 @@ class CrecheConnectReply(Document):
 			"CrecheConnect Thread", self.thread, "reply_count", reply_count, update_modified=False
 		)
 		refresh_last_activity(self.thread)
+
+
+def on_doctype_update():
+	frappe.db.add_index("CrecheConnect Reply", ["thread", "name"])

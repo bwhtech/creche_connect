@@ -38,5 +38,19 @@ website_redirects = [{"source": "/", "target": "/c"}]
 
 sqlite_search = ["creche_connect.search.CrecheConnectSearch"]
 
-doc_events = {"File": {"before_insert": "creche_connect.files.check_audio_size"}}
+_BOOT_CACHE_EVENTS = {
+	"after_insert": "creche_connect.api.clear_boot_cache",
+	"on_update": "creche_connect.api.clear_boot_cache",
+	"on_trash": "creche_connect.api.clear_boot_cache",
+}
+doc_events = {
+	"File": {"before_insert": "creche_connect.files.check_audio_size"},
+	"CrecheConnect Member": _BOOT_CACHE_EVENTS,
+	"CrecheConnect Place": _BOOT_CACHE_EVENTS,
+	"CrecheConnect Designation": _BOOT_CACHE_EVENTS,
+	"CrecheConnect Tag": _BOOT_CACHE_EVENTS,
+	"CrecheConnect Resource": _BOOT_CACHE_EVENTS,
+	"User": _BOOT_CACHE_EVENTS,
+	"Translation": _BOOT_CACHE_EVENTS,
+}
 after_migrate = ["creche_connect.push.ensure_vapid_key"]

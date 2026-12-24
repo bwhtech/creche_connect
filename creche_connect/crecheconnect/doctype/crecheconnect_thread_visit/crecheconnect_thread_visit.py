@@ -1,6 +1,7 @@
 # Copyright (c) 2026, BWH and contributors
 # For license information, please see license.txt
 
+import frappe
 from frappe.model.document import Document
 
 
@@ -19,3 +20,8 @@ class CrecheConnectThreadVisit(Document):
 	# end: auto-generated types
 
 	_DOCTYPE_NAME = "CrecheConnect Thread Visit"
+
+
+def on_doctype_update():
+	frappe.db.add_index("CrecheConnect Thread Visit", ["user", "thread", "last_visit"])
+	frappe.db.add_index("CrecheConnect Thread Visit", ["thread", "last_visit", "user"])

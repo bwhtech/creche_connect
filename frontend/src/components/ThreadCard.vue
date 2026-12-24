@@ -28,7 +28,9 @@ const props = defineProps<{ thread: any; first?: boolean }>()
 const router = useRouter()
 const to = computed(() => `/threads/${props.thread.id}`)
 const parts = computed(() => {
-  const doc = new DOMParser().parseFromString(withPreviews(props.thread.body, props.first), 'text/html')
+  const html = withPreviews(props.thread.body, props.first)
+  if (!/<(img|video|audio)\b/i.test(html)) return { text: html.trim(), media: undefined, more: false }
+  const doc = new DOMParser().parseFromString(html, 'text/html')
   const nodes = [...doc.body.querySelectorAll('img, video, audio')]
   const media = nodes[0]?.outerHTML
   nodes.forEach((n) => n.remove())

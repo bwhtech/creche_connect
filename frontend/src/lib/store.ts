@@ -137,8 +137,6 @@ export const matchesGeo = (u, geo) =>
   (!geo.designations.length || geo.designations.includes(u.designation))
 export const audienceOf = (geo, authorId?: string) => activeUsers.value.filter((u) => u.id === authorId || matchesGeo(u, geo))
 export const reachOf = (a) => activeUsers.value.filter((u) => u.id !== a.authorId && [a.geo, ...(a.reshareGeos ?? [])].some((g) => matchesGeo(u, g))).length
-const reachById = computed(() => Object.fromEntries(state.threads.map((t) => [t.id, reachOf(t)])))
-export const threadReach = (t) => reachById.value[t.id] ?? reachOf(t)
 export const allowedPlaces = (u) =>
   u.place ? state.places.filter((p) => p.kind !== 'Country' && inPlace(p.id, u.place)) : state.places
 
@@ -185,27 +183,49 @@ const feedRow = (id: string) => state.threads.find((x) => x.id === id)
 const dropRow = (id: string) => (state.threads = state.threads.filter((x) => x.id !== id))
 const copies = (t) => [...new Set([t, feedRow(t.id)])].filter(Boolean)
 
+function applyBoot(b: any) {
+  const places = b.places.map((r) => ({ id: r.name, name: __(r.place_name), kind: r.kind, parentId: r.parent_place, color: PLACE_COLORS[r.kind] }))
+  state.places = places
+  for (const p of state.places) p.parent = chain(p.parentId).map((x) => x.name).join(', ')
+  state.designations = b.designations
+  state.tags = b.tags.map(shapeTag)
+  state.resources = b.resources.map((r) => ({ ...r, id: r.name, pinned: !!r.pinned }))
+  state.emojis = b.emojis
+  state.languages = b.languages
+  state.users = b.members.map(shapeUser)
+  state.me = shapeUser(b.me)
+  window.csrf_token = b.csrf_token
+  state.ready = true
+}
+
 export async function loadBoot() {
   try {
     const b: any = await get('creche_connect.api.get_boot').catch((e) => {
       state.unreachable = e instanceof TypeError || e?.name === 'TimeoutError'
       throw e
     })
-    const places = b.places.map((r) => ({ id: r.name, name: __(r.place_name), kind: r.kind, parentId: r.parent_place, color: PLACE_COLORS[r.kind] }))
-    state.places = places
-    for (const p of state.places) p.parent = chain(p.parentId).map((x) => x.name).join(', ')
-    state.designations = b.designations
-    state.tags = b.tags.map(shapeTag)
-    state.resources = b.resources.map((r) => ({ ...r, id: r.name, pinned: !!r.pinned }))
-    state.emojis = b.emojis
-    state.languages = b.languages
-    state.users = b.members.map(shapeUser)
-    state.me = shapeUser(b.me)
-    window.csrf_token = b.csrf_token
-    state.ready = true
+    applyBoot(b)
     checkPush()
   } catch (e) {
     state.error = errorText(e, __('Could not load CrecheConnect. Try again in a minute.'))
+  }
+}
+
+export function applySwUpdate(url: string, data: any) {
+  if (!data) return
+  const u = new URL(url)
+  if (u.pathname.endsWith('.get_boot')) {
+    applyBoot(data)
+  } else if (u.pathname.endsWith('.get_counts')) {
+    if ((u.searchParams.get('filter') ?? undefined) === state.feed.filter) state.counts = data
+  } else if (u.pathname.endsWith('.get_threads') && !u.searchParams.has('cursor')) {
+    const filter = u.searchParams.get('filter') ?? undefined
+    const tag = u.searchParams.get('tag') ?? undefined
+    if (filter === state.feed.filter && tag === state.feed.tag) {
+      state.threads = data.threads
+      state.cursor = data.cursor
+      state.threadsLoaded = true
+    }
   }
 }
 

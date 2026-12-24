@@ -1,6 +1,7 @@
 # Copyright (c) 2026, BWH and contributors
 # For license information, please see license.txt
 
+import frappe
 from frappe.model.document import Document
 
 
@@ -18,3 +19,8 @@ class CrecheConnectAcknowledgement(Document):
 	# end: auto-generated types
 
 	_DOCTYPE_NAME = "CrecheConnect Acknowledgement"
+
+
+def on_doctype_update():
+	frappe.db.add_index("CrecheConnect Acknowledgement", ["user", "thread"])
+	frappe.db.add_index("CrecheConnect Acknowledgement", ["thread", "user"])

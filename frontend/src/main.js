@@ -1,11 +1,10 @@
 import { createApp, defineAsyncComponent, h } from 'vue'
-import { useDebounceFn } from '@vueuse/core'
 import { ToastProvider, dayjs, setConfig } from 'frappe-ui'
 import App from './App.vue'
 import router from './router'
 import 'dayjs/esm/locale/hi'
 import { __, lang } from './lib/translate'
-import { resync, showDialogs } from './lib/store'
+import { applySwUpdate, showDialogs } from './lib/store'
 import './style.css'
 
 dayjs.locale(lang)
@@ -21,7 +20,6 @@ app.config.globalProperties.__ = __
 app.use(router).mount('#app')
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-	const resyncSoon = useDebounceFn(resync, 500)
-	navigator.serviceWorker.addEventListener('message', (e) => e.data === 'crecheconnect-api' && resyncSoon())
+	navigator.serviceWorker.addEventListener('message', (e) => e.data?.type === 'crecheconnect-api' && applySwUpdate(e.data.url, e.data.data))
 	navigator.serviceWorker.register(`/crecheconnect-sw.js?build=${new URL(import.meta.url).pathname.split('/').pop()}`, { scope: '/c' })
 }
