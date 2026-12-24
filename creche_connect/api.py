@@ -4,11 +4,12 @@ from typing import Literal
 
 import frappe
 from frappe import _
-from frappe.query_builder import DocType, Order
-from frappe.query_builder.functions import Cast_, Count
+from frappe.query_builder import Case, DocType, Order
+from frappe.query_builder.functions import Cast_, Coalesce, Count, Sum
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, escape_html, get_datetime, get_fullname, get_url, now_datetime
-from frappe.utils.caching import request_cache
+from frappe.utils.caching import redis_cache, request_cache
+from pypika.terms import ExistsCriterion
 
 Thread = DocType("CrecheConnect Thread")
 ThreadPlace = DocType("CrecheConnect Thread Place")
@@ -255,22 +256,38 @@ def load_threads(filters) -> list:
 		)
 		child[field] = group_by(rows, "parent", field)
 	reshares = {}
-	for r in frappe.get_all(
+	reshare_rows = frappe.get_all(
 		"CrecheConnect Reshare",
 		filters={"thread": ["in", names]},
-		fields=[
-			"name",
-			"thread",
-			"user",
-			"place",
-			"note",
-			{"places": ["place"]},
-			{"designations": ["designation"]},
-		],
+		fields=["name", "thread", "user", "place", "note"],
 		order_by="creation asc",
-	):
-		r.update(audience_of(r))
-		reshares.setdefault(r.thread, {})[r.user] = r
+	)
+	if reshare_rows:
+		reshare_names = [r.name for r in reshare_rows]
+		r_places = group_by(
+			frappe.get_all(
+				"CrecheConnect Thread Place",
+				filters={"parenttype": "CrecheConnect Reshare", "parent": ["in", reshare_names]},
+				fields=["parent", "place"],
+				order_by="idx asc",
+			),
+			"parent",
+			"place",
+		)
+		r_designations = group_by(
+			frappe.get_all(
+				"CrecheConnect Thread Designation",
+				filters={"parenttype": "CrecheConnect Reshare", "parent": ["in", reshare_names]},
+				fields=["parent", "designation"],
+				order_by="idx asc",
+			),
+			"parent",
+			"designation",
+		)
+		for r in reshare_rows:
+			r.places = r_places.get(r.name, [])
+			r.designations = r_designations.get(r.name, [])
+			reshares.setdefault(r.thread, {})[r.user] = r
 	for t in threads:
 		t.reshares = reshares.get(t.name, {})
 		t.places = child["place"].get(t.name, [])
@@ -300,15 +317,24 @@ def serialize(threads, me, with_acks: bool = True) -> list:
 	my_visits = {v.thread: v.last_visit for v in visits}
 	my_notify = {v.thread: v.notify for v in visits}
 	my_saved = {v.thread for v in visits if v.saved}
-	seen = dict(
+	seen_total = dict(
 		frappe.qb.from_(Visit)
-		.join(Thread)
-		.on(Thread.name == Visit.thread)
 		.select(Visit.thread, Count("*"))
-		.where(Visit.thread.isin(names) & (Visit.user != Thread.owner) & Visit.last_visit.isnotnull())
+		.where(Visit.thread.isin(names) & Visit.last_visit.isnotnull())
 		.groupby(Visit.thread)
 		.run()
 	)
+	owner_visits = set(
+		frappe.get_all(
+			"CrecheConnect Thread Visit",
+			filters={
+				"name": ["in", [f"{t.name}-{t.owner}" for t in threads]],
+				"last_visit": ["is", "set"],
+			},
+			pluck="thread",
+		)
+	)
+	seen = {name: seen_total.get(name, 0) - (1 if name in owner_visits else 0) for name in names}
 	reactions = reactions_for("CrecheConnect Thread", names)
 	polls = load_polls(names)
 
@@ -520,9 +546,8 @@ def live_totals(thread: str, reply: str | None = None) -> dict:
 	return totals
 
 
-@frappe.whitelist(methods=["GET"])
-def get_boot() -> dict:
-	me = get_me()
+@redis_cache(ttl=300)
+def _boot_static() -> dict:
 	members = frappe.get_all(
 		"CrecheConnect Member",
 		fields=[*MEMBER_FIELDS, "user.creation as joined", "user.email as email"],
@@ -541,8 +566,6 @@ def get_boot() -> dict:
 	for m in members:
 		m.is_admin = m.user in admins
 	return {
-		"me": me,
-		"csrf_token": frappe.sessions.get_csrf_token(),
 		"members": members,
 		"places": frappe.get_all(
 			"CrecheConnect Place",
@@ -553,9 +576,30 @@ def get_boot() -> dict:
 			"CrecheConnect Designation", fields=["name", "seniority", "is_national"], order_by="seniority asc"
 		),
 		"tags": frappe.get_all("CrecheConnect Tag", fields=["name", "color"], order_by="creation asc"),
-		"resources": [r for r in load_resources() if me.is_admin or can_see_resource(me, r)],
-		"emojis": EMOJIS,
+		"resources": load_resources(),
 		"languages": get_languages(),
+	}
+
+
+def clear_boot_cache(doc=None, method=None):
+	_boot_static.clear_cache()
+	get_languages.clear_cache()
+
+
+@frappe.whitelist(methods=["GET"])
+def get_boot() -> dict:
+	me = get_me()
+	static = _boot_static()
+	return {
+		"me": me,
+		"csrf_token": frappe.sessions.get_csrf_token(),
+		"members": static["members"],
+		"places": static["places"],
+		"designations": static["designations"],
+		"tags": static["tags"],
+		"resources": [r for r in static["resources"] if me.is_admin or can_see_resource(me, r)],
+		"emojis": EMOJIS,
+		"languages": static["languages"],
 	}
 
 
@@ -627,22 +671,44 @@ def feed_query(me, filter: str | None = None, tag: str | None = None, author: st
 			.where((Thread.owner != me.user) | (Thread.reply_count > 0))
 		)
 	elif filter == "ack":
-		acked = thread_ids(Acknowledgement, "thread").where(Acknowledgement.user == me.user)
-		query = query.where((Thread.ack_required == 1) & (Thread.owner != me.user) & Thread.name.notin(acked))
+		acked = (
+			frappe.qb.from_(Acknowledgement)
+			.select(1)
+			.where((Acknowledgement.thread == thread_key()) & (Acknowledgement.user == me.user))
+		)
+		query = query.where(
+			(Thread.ack_required == 1) & (Thread.owner != me.user) & ExistsCriterion(acked).negate()
+		)
 	elif filter == "mentions":
 		me_tag, group_tag = f'%data-id="{me.user}"%', f'%data-id="{GROUP_MENTION}{me.designation}"%'
 
 		def mentioned(content):
 			return content.like(me_tag) | content.like(group_tag)
 
-		replies = thread_ids(Reply, "thread").where(mentioned(Reply.content))
-		query = query.where(mentioned(Thread.content) | Thread.name.isin(replies))
+		replies = (
+			frappe.qb.from_(Reply)
+			.select(1)
+			.where((Reply.thread == thread_key()) & mentioned(Reply.content))
+		)
+		query = query.where(mentioned(Thread.content) | ExistsCriterion(replies))
 	elif filter == "saved":
-		saved = thread_ids(Visit, "thread").where((Visit.user == me.user) & (Visit.saved == 1))
-		query = query.where(Thread.name.isin(saved))
+		saved = (
+			frappe.qb.from_(Visit)
+			.select(1)
+			.where((Visit.thread == thread_key()) & (Visit.user == me.user) & (Visit.saved == 1))
+		)
+		query = query.where(ExistsCriterion(saved))
 	if tag:
-		tagged = thread_ids(ThreadTag).where(ThreadTag.tag == tag)
-		query = query.where(Thread.name.isin(tagged))
+		tagged = (
+			frappe.qb.from_(ThreadTag)
+			.select(1)
+			.where(
+				(ThreadTag.parenttype == "CrecheConnect Thread")
+				& (ThreadTag.parent == thread_key())
+				& (ThreadTag.tag == tag)
+			)
+		)
+		query = query.where(ExistsCriterion(tagged))
 	return query
 
 
@@ -659,7 +725,7 @@ def get_threads(
 	author: str | None = None,
 ) -> dict:
 	me = get_me()
-	size = min(max(cint(limit), PAGE_SIZE), MAX_PAGE_SIZE)
+	size = min(max(cint(limit) or PAGE_SIZE, 1), MAX_PAGE_SIZE)
 	query = (
 		feed_query(me, filter, tag, author)
 		.select(Thread.name, Thread.last_activity)
@@ -689,13 +755,35 @@ def get_counts(filter: FeedFilter | None = None) -> dict:
 	tags = (
 		feed_query(me, filter)
 		.join(ThreadTag)
-		.on(ThreadTag.parent == thread_key())
+		.on((ThreadTag.parenttype == "CrecheConnect Thread") & (ThreadTag.parent == thread_key()))
 		.select(ThreadTag.tag, Count("*"))
 		.groupby(ThreadTag.tag)
 		.run()
 	)
-	counts = {"unread": count(feed_query(me, "unread")), "ack": count(feed_query(me, "ack"))}
-	total = counts[filter] if filter in counts else count(feed_query(me, filter))
+	unread_cond = (Visit.last_visit.isnull() | (Thread.last_activity > Visit.last_visit)) & (
+		(Thread.owner != me.user) | (Thread.reply_count > 0)
+	)
+	ack_cond = (Thread.ack_required == 1) & (Thread.owner != me.user) & Acknowledgement.name.isnull()
+	total_all, unread, ack = (
+		feed_query(me)
+		.left_join(Visit)
+		.on((Visit.thread == thread_key()) & (Visit.user == me.user))
+		.left_join(Acknowledgement)
+		.on((Acknowledgement.thread == thread_key()) & (Acknowledgement.user == me.user))
+		.select(
+			Count("*"),
+			Coalesce(Sum(Case().when(unread_cond, 1).else_(0)), 0),
+			Coalesce(Sum(Case().when(ack_cond, 1).else_(0)), 0),
+		)
+		.run()[0]
+	)
+	counts = {"unread": cint(unread), "ack": cint(ack)}
+	if not filter:
+		total = cint(total_all)
+	elif filter in counts:
+		total = counts[filter]
+	else:
+		total = count(feed_query(me, filter))
 	return {**counts, "total": total, "tags": dict(tags)}
 
 
@@ -746,6 +834,7 @@ def set_avatar(image: str | None = None):
 	if image and not preset and not (upload and frappe.db.exists("File", {"file_url": image, "owner": user})):
 		frappe.throw(_("Choose one of the avatars or upload a photo"))
 	frappe.db.set_value("User", user, "user_image", image)
+	clear_boot_cache()
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1044,6 +1133,7 @@ def delete_message(doctype: MessageDoctype, name: str):
 	frappe.delete_doc(doctype, name, ignore_permissions=True)
 
 
+@redis_cache(ttl=300)
 def get_languages() -> list:
 	shipped = {po.stem for po in Path(frappe.get_app_path("creche_connect", "locale")).glob("*.po")}
 	added = frappe.get_all("Translation", pluck="language", distinct=True)

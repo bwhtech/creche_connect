@@ -46,7 +46,12 @@ async function staleWhileRevalidate(event, request) {
 		}
 		const body = await response.clone().text()
 		await cache.put(request.url, response.clone())
-		if (hit && !fresh && body !== served) for (const client of await self.clients.matchAll({ type: 'window' })) client.postMessage('crecheconnect-api')
+		if (hit && !fresh && body !== served) {
+			const data = JSON.parse(body).message
+			for (const client of await self.clients.matchAll({ type: 'window' })) {
+				client.postMessage({ type: 'crecheconnect-api', url: request.url, data })
+			}
+		}
 		return response
 	})
 	if (!hit) return network

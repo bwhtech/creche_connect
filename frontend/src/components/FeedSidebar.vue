@@ -29,9 +29,9 @@ watch(
     let current = true
     onCleanup(() => { current = false })
     acksLoading.value = true
-    const page: any = await get('creche_connect.api.get_threads', { filter: 'ack' }).catch(() => null)
+    const page: any = await get('creche_connect.api.get_threads', { filter: 'ack', limit: 5 }).catch(() => null)
     if (current) acksLoading.value = false
-    if (current && page) acks.value = page.threads.slice(0, 5)
+    if (current && page) acks.value = page.threads
   },
   { immediate: true },
 )

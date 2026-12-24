@@ -5,7 +5,7 @@ import frappe
 from frappe.utils import add_days, get_first_day_of_week, getdate, now_datetime
 from frappe.utils.caching import redis_cache
 
-from creche_connect.api import ACTIVE_USER, ADMIN_ROLES, MEMBER_FIELDS, load_threads, matches
+from creche_connect.api import ACTIVE_USER, ADMIN_ROLES, MEMBER_FIELDS, ancestors, load_threads
 
 PERIODS = {"7d": (7, "day"), "30d": (30, "day"), "90d": (91, "week")}
 
@@ -14,9 +14,29 @@ def rate(part: int, whole: int) -> float:
 	return part / whole if whole else 0
 
 
-def window_stats(start, end, members) -> dict:
+def index_members(members) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+	by_place: dict[str, set[str]] = defaultdict(set)
+	by_designation: dict[str, set[str]] = defaultdict(set)
+	for m in members:
+		for p in ancestors(m.place):
+			by_place[p].add(m.user)
+		if m.designation:
+			by_designation[m.designation].add(m.user)
+	return by_place, by_designation
+
+
+def thread_members(t, by_place: dict[str, set[str]], by_designation: dict[str, set[str]]) -> set[str]:
+	if not t.places:
+		return set()
+	users = set().union(*(by_place.get(p, ()) for p in t.places))
+	if t.designations:
+		users &= set().union(*(by_designation.get(d, ()) for d in t.designations))
+	return users
+
+
+def window_stats(start, end, by_place, by_designation) -> dict:
 	threads = load_threads({"creation": ["between", [start, end]]})
-	audience = {t.name: {m.user for m in members if matches(m, t)} for t in threads}
+	audience = {t.name: thread_members(t, by_place, by_designation) for t in threads}
 	in_threads = {"thread": ["in", list(audience) or [""]]}
 	visits = frappe.get_all(
 		"CrecheConnect Thread Visit", filters=in_threads, fields=["thread", "user", "creation"]
@@ -111,7 +131,8 @@ def compute_insights(period: str) -> dict:
 	end = now_datetime()
 	start = add_days(end, -days)
 	members = frappe.get_all("CrecheConnect Member", filters=ACTIVE_USER, fields=MEMBER_FIELDS)
-	current = window_stats(start, end, members)
+	by_place, by_designation = index_members(members)
+	current = window_stats(start, end, by_place, by_designation)
 
 	districts = defaultdict(list)
 	for code, d in sorted(region_stats(current, members, 2).items(), key=lambda x: (-x[1]["reach"], x[0])):
@@ -150,7 +171,7 @@ def compute_insights(period: str) -> dict:
 
 	return {
 		"kpis": kpis(current),
-		"previous": kpis(window_stats(add_days(start, -days), start, members)),
+		"previous": kpis(window_stats(add_days(start, -days), start, by_place, by_designation)),
 		"states": region_stats(current, members, 1),
 		"districts": districts,
 		"topics": [{"tag": tag, "reactions": n} for tag, n in tags.most_common()],
