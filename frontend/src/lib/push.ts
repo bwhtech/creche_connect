@@ -20,7 +20,9 @@ export async function checkPush() {
 export async function enablePush() {
   if ((await Notification.requestPermission()) !== 'granted') throw new Error(__('Notifications are blocked. Allow them for CrecheConnect in your phone or browser settings.'))
   const key = await frappeRequest({ url: 'creche_connect.push.get_public_key', method: 'GET' })
-  const sub = await (await registration())!.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) })
+  const reg = await registration()
+  if (!reg) throw new Error(__("Notifications aren't ready yet. Reload CrecheConnect and try again."))
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) })
   await call('creche_connect.push.subscribe', { subscription: sub.toJSON() })
   pushOn.value = true
 }

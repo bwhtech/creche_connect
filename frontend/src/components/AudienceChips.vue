@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { BottomSheet, Dialog } from 'frappe-ui'
-import { isMobile, placeById, placeIcon, DESIGNATIONS, NATIONAL_DESIGNATIONS } from '../lib/store'
+import { isMobile, placeById, placeIcon, rootPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS } from '../lib/store'
 import { __, lang } from '../lib/translate'
 
 const props = defineProps<{ geo?: any }>()
@@ -11,7 +11,8 @@ const short = computed(() => (places.value.length > 1 ? `${places.value[0].name}
 const who = computed(() => {
   const g = props.geo
   const plural = (d: string) => (lang !== 'en' ? __(d) : d === 'Head of operations' ? 'Heads of operations' : `${d}s`)
-  const all = DESIGNATIONS.value.filter((d) => !NATIONAL_DESIGNATIONS.value.includes(d)).every((d) => g.designations.includes(d))
+  const national = g.places.includes(rootPlace.value?.id)
+  const all = DESIGNATIONS.value.filter((d) => national || !NATIONAL_DESIGNATIONS.value.includes(d)).every((d) => g.designations.includes(d))
   return g.designations.length && !all ? g.designations.map(plural).join(', ') : __('Everyone')
 })
 </script>

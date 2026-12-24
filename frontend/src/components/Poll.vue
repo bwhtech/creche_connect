@@ -26,19 +26,20 @@ const result = computed(() => {
 const hint = computed(() => {
   if (poll.value.closed) return ''
   if (!online.value) return __('You can vote when you’re back online.')
-  return poll.value.voted ? __('You voted · tap to change') : __('Tap to vote · results show after you vote')
+  if (poll.value.voted) return __('You voted · tap to change')
+  return poll.value.canManage ? __('Tap to vote') : __('Tap to vote · results show after you vote')
 })
 
-let voting = false
+const voting = ref(false)
 async function pick(o) {
-  if (voting) return
-  voting = true
+  if (voting.value) return
+  voting.value = true
   try {
     await vote(props.thread, o.id)
   } catch (e) {
     toast.error(errorText(e, __('Could not save your vote')))
   } finally {
-    voting = false
+    voting.value = false
   }
 }
 
@@ -76,7 +77,7 @@ async function remind() {
         v-for="o in poll.options"
         :key="o.id"
         type="button"
-        :disabled="poll.closed || !online"
+        :disabled="poll.closed || !online || voting"
         :aria-pressed="o.mine"
         :title="o.label"
         class="relative flex min-h-7 w-full items-center gap-2 overflow-hidden rounded-full px-2.5 py-1 text-left max-md:min-h-11 max-md:rounded-4 transition enabled:active:scale-[0.98] [corner-shape:squircle]"

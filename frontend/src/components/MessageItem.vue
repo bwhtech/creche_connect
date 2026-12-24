@@ -56,7 +56,7 @@ async function save() {
         </div>
         <div class="mt-2 flex justify-end gap-2">
           <Button :label="__('Cancel')" @click="draft = null" />
-          <Button variant="solid" theme="gray" :label="__('Save')" :disabled="isBlank(draft)" :loading="saving" @click="save" />
+          <Button variant="solid" theme="gray" :label="__('Save')" :disabled="isBlank(draft) || !online" :loading="saving" @click="save" />
         </div>
       </div>
       <template v-else>

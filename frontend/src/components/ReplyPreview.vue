@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { Avatar, Button, LoadingIndicator, toast } from 'frappe-ui'
 import MessageItem from './MessageItem.vue'
 import { __ } from '../lib/translate'
-import { audienceOf, confirmDelete, connectionError, errorText, addReply, applyUpdate, fetchLatestReplies, isBlank, state, replyDraft, clearDraft } from '../lib/store'
+import { audienceOf, confirmDelete, connectionError, errorText, applyUpdate, fetchLatestReplies, isBlank, online, state, replyDraft, sendReply } from '../lib/store'
 
 const RichEditor = defineAsyncComponent(() => import('./RichEditor.vue'))
 const props = defineProps<{ thread: any; replies: Promise<any> }>()
@@ -46,11 +46,10 @@ const hint = __('Write a reply…')
 const draft = replyDraft(() => props.thread.id)
 const sending = ref(false)
 async function send() {
-  if (isBlank(draft.value) || sending.value) return
+  if (isBlank(draft.value) || !online.value || sending.value) return
   sending.value = true
   try {
-    await addReply(latest.value, draft.value)
-    clearDraft(props.thread.id)
+    await sendReply(latest.value)
   } catch (e) {
     toast.error(errorText(e, __('Could not send your reply')))
   } finally {
@@ -84,7 +83,7 @@ function onKey(e: KeyboardEvent) {
               content-class="rich max-h-40 min-h-[2.25rem] min-w-0 flex-1 overflow-y-auto px-3 py-1.5 text-p-base text-ink-gray-8"
             />
             <p v-else role="textbox" tabindex="0" :aria-label="hint" class="min-h-[2.25rem] flex-1 cursor-text px-3 py-1.5 text-p-base text-ink-gray-4" @focus="(tapped = true), startWriting()">{{ hint }}</p>
-            <Button class="m-1" variant="ghost" icon="lucide-send-horizontal" :aria-label="__('Send reply')" :disabled="!writing || isBlank(draft)" :loading="sending" @click="send" />
+            <Button class="m-1" variant="ghost" icon="lucide-send-horizontal" :aria-label="__('Send reply')" :disabled="!writing || isBlank(draft) || !online" :loading="sending" @click="send" />
           </div>
         </div>
       </div>
