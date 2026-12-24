@@ -305,7 +305,7 @@ def serialize(threads, me, with_acks: bool = True) -> list:
 		.join(Thread)
 		.on(Thread.name == Visit.thread)
 		.select(Visit.thread, Count("*"))
-		.where(Visit.thread.isin(names) & (Visit.user != Thread.owner))
+		.where(Visit.thread.isin(names) & (Visit.user != Thread.owner) & Visit.last_visit.isnotnull())
 		.groupby(Visit.thread)
 		.run()
 	)
@@ -329,6 +329,9 @@ def serialize(threads, me, with_acks: bool = True) -> list:
 			"authorId": t.owner,
 			"geo": {"places": t.places, "designations": t.designations},
 			"reshares": list(t.reshares),
+			"reshareGeos": [
+				{"places": r.places, "designations": r.designations} for r in t.reshares.values()
+			],
 			"resharedBy": reshared_to(me, t),
 			"reshareNotes": [{"user": u, "note": r.note} for u, r in visible_reshares(me, t) if r.note],
 			"canReshare": can_reshare(me, t),
@@ -722,7 +725,7 @@ def get_thread(name: str) -> dict:
 	thread = serialize([doc], me)[0]
 	thread["seenBy"] = frappe.get_all(
 		"CrecheConnect Thread Visit",
-		filters={"thread": name, "user": ["!=", doc.owner], **ACTIVE_USER},
+		filters={"thread": name, "user": ["!=", doc.owner], "last_visit": ["is", "set"], **ACTIVE_USER},
 		pluck="user",
 	)
 	thread.update(load_replies(name))
@@ -941,7 +944,9 @@ def remind_poll(thread: str) -> int:
 		frappe.throw(_("A reminder was already sent in the last hour"))
 	voted = set(frappe.get_all("CrecheConnect Poll Vote", filters={"thread": thread}, pluck="user"))
 	pending = sorted(set(audience_users(doc.places, doc.designations)) - voted - {doc.owner})
-	if pending:
+	if not pending:
+		return 0
+	try:
 		frappe.sendmail(
 			recipients=pending,
 			subject=_("Your vote is needed: {0}").format(doc.title),
@@ -955,6 +960,9 @@ def remind_poll(thread: str) -> int:
 			reference_doctype="CrecheConnect Thread",
 			reference_name=thread,
 		)
+	except Exception:
+		frappe.cache.delete_value(f"crecheconnect:poll-reminder:{thread}")
+		raise
 	return len(pending)
 
 
@@ -989,6 +997,8 @@ def update_message(
 ) -> dict:
 	get_me()
 	doc = frappe.get_doc(doctype, name)
+	if doc.owner != frappe.session.user:
+		frappe.throw(_("Only the author can edit this message"), frappe.PermissionError)
 	doc.content = content
 	if doctype == "CrecheConnect Thread" and title is not None:
 		doc.title = title.strip()
@@ -1055,8 +1065,6 @@ def set_language(language: str):
 def check_can_set_enabled(user: str):
 	if user == frappe.session.user:
 		frappe.throw(_("You can't disable yourself"), frappe.PermissionError)
-	if "System Manager" in frappe.get_roles(user):
-		frappe.only_for("System Manager")
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1074,6 +1082,8 @@ def save_member(
 		"User", {"email": email}, ["name", "first_name", "last_name", "enabled"], as_dict=True
 	)
 	user = current and current.name
+	if user and "System Manager" in frappe.get_roles(user):
+		frappe.only_for("System Manager")
 	exists = user and frappe.db.exists("CrecheConnect Member", user)
 	if is_new and exists:
 		frappe.throw(_("{0} is already a member").format(frappe.bold(email)), frappe.DuplicateEntryError)
