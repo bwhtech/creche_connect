@@ -38,9 +38,11 @@
 		touch-action: manipulation;
 	}
 	button,
-	[role='button'] {
+	[role='button'],
+	[data-slot='mobile-nav-item'] {
 		user-select: none;
 		-webkit-user-select: none;
+		-webkit-touch-callout: none;
 	}
 	@media (pointer: coarse) {
 		input,
@@ -53,6 +55,9 @@
 		:is(button, a, [role='button']):is(.h-6, .h-7),
 		[role='switch'] {
 			position: relative;
+		}
+		.menu-content [data-slot='item-list-row'] {
+			min-height: 44px;
 		}
 		:is(button, a, [role='button']):is(.h-6, .h-7)::after,
 		[role='switch']::after {
@@ -132,7 +137,7 @@
 		height: 0;
 	}
 	.mention {
-		@apply text-ink-blue-6;
+		@apply text-ink-blue-7;
 	}
 }
 
@@ -146,7 +151,20 @@
 .card-actions .text-ink-gray-8 {
 	color: var(--ink-gray-6);
 }
+[data-slot='mobile-nav-item'][data-state='inactive'] .text-ink-gray-5 {
+	color: var(--ink-gray-6);
+}
+[data-slot='mobile-nav-item'][data-state='active'] > span:last-child {
+	font-weight: 600;
+}
 .card-actions .text-ink-gray-8:not([class*='green']) [class*='lucide-'],
 .card-actions svg.text-ink-gray-7 {
 	color: var(--ink-gray-5);
+}
+.rich {
+	overflow-wrap: anywhere;
+}
+.zoomable .rich:not([contenteditable='true']) img:not(a img),
+.reply-preview .rich:not([contenteditable='true']) img:not(a img) {
+	cursor: zoom-in;
 }

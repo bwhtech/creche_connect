@@ -39,13 +39,15 @@ const body = ref<HTMLElement>()
 const clipped = ref(false)
 useResizeObserver(body, () => body.value!.isConnected && (clipped.value = body.value!.scrollHeight > body.value!.clientHeight + 1))
 
-const viewing = ref<{ url: string; name: string } | null>(null)
+const viewing = ref<{ url: string; name: string; kind?: 'image' } | null>(null)
 onDeactivated(() => (viewing.value = null))
 function open(e: MouseEvent) {
-  if (e.target instanceof HTMLImageElement && e.target.closest('.card-media')) {
-    viewing.value = { url: e.target.src, name: e.target.alt || props.thread.title }
+  const img = e.target
+  if (img instanceof HTMLImageElement && (img.closest('.card-media') || (img.closest('.reply-preview .rich') && !img.closest('a, [contenteditable=true]')))) {
+    viewing.value = { url: img.src, name: img.alt || props.thread.title, kind: 'image' }
     return
   }
+  if ((e.target as Element).closest('.reply-preview')) return
   const controls = 'a, button, input, audio, video, [role=button]'
   if (e.composedPath().some((el) => el instanceof Element && el.matches(controls)) || getSelection()?.toString()) return
   router.push(to.value)
