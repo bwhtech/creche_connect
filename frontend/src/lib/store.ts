@@ -165,6 +165,7 @@ export const withPreviews = (html: string, first = false) =>
     .replace(/<img (?!fetchpriority)/g, '<img loading="lazy" ')
     .replace(/<video src="([^"#]+)"/g, '<video preload="metadata" src="$1#t=0.1"')
 const feedRow = (id: string) => state.threads.find((x) => x.id === id)
+const dropRow = (id: string) => (state.threads = state.threads.filter((x) => x.id !== id))
 const copies = (t) => [...new Set([t, feedRow(t.id)])].filter(Boolean)
 
 export async function loadBoot() {
@@ -297,6 +298,7 @@ export async function markRead(t) {
   if (t.unread) loadCounts()
   const row = feedRow(t.id)
   for (const x of [t, row]) if (x) x.unread = false
+  if (row && state.feed.filter === 'unread') dropRow(t.id)
   if (t.authorId !== state.me.id && !t.seenBy.includes(state.me.id)) {
     t.seenBy.push(state.me.id)
     if (row) row.seenCount += 1
@@ -326,6 +328,7 @@ export async function createThread({ title, body, geo, tags, policy, ackRequired
 export async function addReply(t, body: string) {
   const reply: any = await post('creche_connect.api.add_reply', { thread: t.id, content: body })
   t.replies.push(reply)
+  if (copies(t).some((x) => x.unread)) loadCounts()
   for (const x of copies(t)) Object.assign(x, { replyCount: x.replyCount + 1, lastActivity: reply.at, unread: false })
 }
 
@@ -404,6 +407,7 @@ export async function acknowledge(t) {
   }
   loadCounts()
   for (const x of copies(t)) Object.assign(x, { needsAck: false, acks: [...x.acks, state.me.id] })
+  if (state.feed.filter === 'ack') dropRow(t.id)
 }
 
 export async function toggleReshare(t, note = '', geo?: { places: string[]; designations: string[] }) {
@@ -509,7 +513,10 @@ export async function setSaved(t, saved: boolean) {
     for (const x of copies(t)) x.saved = !saved
     throw e
   }
-  if (!saved && state.feed.filter === 'saved') state.threads = state.threads.filter((x) => x.id !== t.id)
+  if (!saved && state.feed.filter === 'saved') {
+    dropRow(t.id)
+    loadCounts()
+  }
   if (saved) toast.success(__('Saved'))
 }
 

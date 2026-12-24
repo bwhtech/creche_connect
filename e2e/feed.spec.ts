@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { as } from './helpers'
+import { api, as } from './helpers'
 
 test.use({ ...as('meena'), serviceWorkers: 'block' })
 
@@ -117,4 +117,29 @@ test('unread threads do not make the page scroll past the app', async ({ page })
   await page.goto('/c/')
   await expect(page.getByText('Unread:').first()).toBeAttached()
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(700)
+})
+
+test('reading or acknowledging a thread takes it off Unread and To acknowledge', async ({ page, browser }) => {
+  const anita = await browser.newContext({ ...as('anita'), serviceWorkers: 'block' })
+  const author = await anita.newPage()
+  await author.goto('/c/')
+  const title = `Please acknowledge ${Date.now()}`
+  const { name } = await api(author, 'creche_connect.api.create_thread', { title, content: '<p>Read me</p>', places: ['BR-GAY-BDG'], ack_required: true })
+  try {
+    await page.setViewportSize({ width: 390, height: 740 })
+    await page.goto('/c/?filter=unread')
+    await page.getByText(title).click()
+    await expect(page.getByRole('heading', { name: title })).toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole('radio', { name: /^Unread/ })).toBeChecked()
+    await expect(page.getByText(title)).toHaveCount(0)
+
+    await page.goto('/c/?filter=ack')
+    await expect(page.getByText(title)).toBeVisible()
+    await page.getByRole('button', { name: 'Acknowledge' }).first().click()
+    await expect(page.getByText(title)).toHaveCount(0)
+  } finally {
+    await api(author, 'creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name })
+    await anita.close()
+  }
 })
