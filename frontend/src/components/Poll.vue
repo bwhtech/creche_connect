@@ -94,7 +94,7 @@ async function remind() {
           {{ o.label }}
         </span>
         <template v-if="showResults">
-          <span class="relative shrink-0 text-xs font-medium text-ink-gray-6 tabular-nums">
+          <span class="relative shrink-0 text-xs font-medium text-ink-gray-7 tabular-nums">
             {{ o.count === 1 ? __('1 vote') : __('{0} votes', o.count) }}<span class="max-sm:hidden"> • {{ pct(o) }}%</span>
           </span>
           <Tooltip v-if="o.voters.length" :text="names(o.voters).join(', ')">

@@ -1250,6 +1250,9 @@ msgstr "जवाब हटाया गया"
 msgid "Reshare"
 msgstr "दोबारा शेयर करें"
 
+msgid "Reshare to the feed"
+msgstr "फ़ीड में दोबारा शेयर करें"
+
 #: frontend/src/components/ReshareButton.vue:22
 #: frontend/src/components/ReshareButton.vue:64
 msgid "Reshare with your thoughts"
@@ -1340,6 +1343,9 @@ msgstr "आख़िरी तारीख तय करें"
 #: frontend/src/components/ThreadCard.vue:102 frontend/src/pages/Thread.vue:167
 msgid "Share"
 msgstr "शेयर करें"
+
+msgid "Share link"
+msgstr "लिंक शेयर करें"
 
 #: frontend/src/components/ReshareButton.vue:76
 msgid "Share with my team"
@@ -1638,6 +1644,9 @@ msgstr "कौन जवाब दे सकता है"
 #: frontend/src/pages/Compose.vue:221
 msgid "Who is this for?"
 msgstr "यह किसके लिए है?"
+
+msgid "View profile"
+msgstr "प्रोफ़ाइल देखें"
 
 #: creche_connect/crecheconnect/doctype/crecheconnect_reply/crecheconnect_reply.py:33
 msgid "Write a reply or add a picture, audio or video"
@@ -1967,6 +1976,9 @@ msgstr "इंटरनेट वापस आने पर आप जवाब 
 msgid "Seen by {0} of {1}"
 msgstr "{1} में से {0} ने देखा"
 
+msgid "{0} acknowledged"
+msgstr "{0} ने पुष्टि की"
+
 #: frontend/src/components/ThreadCard.vue
 msgid "Show 1 reply"
 msgstr "1 जवाब देखें"
@@ -2115,3 +2127,23 @@ msgstr "2. पद (वैकल्पिक)"
 #: frontend/src/components/GeoPicker.vue
 msgid "Everyone is included unless you pick some."
 msgstr "जब तक आप कुछ पद नहीं चुनते, सभी शामिल हैं।"
+
+#: frontend/src/components/GeoPicker.vue
+msgid "Showing {0} of {1}. Type more to narrow it down."
+msgstr "{1} में से {0} दिख रहे हैं। छाँटने के लिए और लिखें।"
+
+#: frontend/src/components/ReshareButton.vue
+msgid "{0} characters left"
+msgstr "{0} अक्षर बाकी"
+
+#: frontend/src/components/ReshareButton.vue
+msgid "1 character left"
+msgstr "1 अक्षर बाकी"
+
+#: frontend/src/components/ReshareButton.vue
+msgid "1 person matches this selection"
+msgstr "इस चयन से 1 व्यक्ति मेल खाता है"
+
+#: frontend/src/pages/Search.vue
+msgid "Showing the first {0} matches. Add words to narrow it down."
+msgstr "पहले {0} नतीजे दिख रहे हैं। छाँटने के लिए और शब्द जोड़ें।"

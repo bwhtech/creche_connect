@@ -7,14 +7,19 @@ export const canView = (url: string) => !['other', isMobile.value && 'pdf'].incl
 </script>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { Button, LoadingIndicator } from 'frappe-ui'
 
-const props = defineProps<{ file: { url: string; name: string } | null }>()
+const props = defineProps<{ file: { url: string; name: string; kind?: 'image' } | null }>()
 const emit = defineEmits<{ close: [] }>()
 
-const kind = computed(() => props.file && fileKind(props.file.url))
+const sameOrigin = (url: string) => new URL(url, location.href).origin === location.origin
+const kind = computed(() => {
+  if (!props.file) return null
+  const k = props.file.kind ?? fileKind(props.file.url)
+  return ['pdf', 'docx'].includes(k) && !sameOrigin(props.file.url) ? 'other' : k
+})
 
 const docxEl = ref<HTMLElement | null>(null)
 const loading = ref(false)
@@ -41,18 +46,37 @@ watch(docxEl, async (el) => {
 })
 
 onKeyStroke('Escape', () => props.file && emit('close'))
+
+const closeButton = ref()
+let opener: HTMLElement | null = null
+let back: { destroy: () => void; onclose: () => void } | undefined
+const trap = async (open: boolean) => {
+  if (open) opener = document.activeElement as HTMLElement
+  document.getElementById('app')!.inert = open
+  back?.destroy()
+  back = undefined
+  if (!open) return opener?.focus()
+  if ('CloseWatcher' in window) {
+    back = new (window as any).CloseWatcher()
+    back!.onclose = () => emit('close')
+  }
+  await nextTick()
+  closeButton.value?.$el?.focus()
+}
+watch(() => !!props.file, trap, { immediate: true })
+onBeforeUnmount(() => props.file && trap(false))
 </script>
 
 <template>
   <Teleport to="body">
-    <Transition enter-active-class="transition-opacity duration-200 ease-out" leave-active-class="transition-opacity duration-150 ease-out" enter-from-class="opacity-0" leave-to-class="opacity-0">
+    <Transition appear enter-active-class="transition-opacity duration-200 ease-out" leave-active-class="transition-opacity duration-150 ease-out" enter-from-class="opacity-0" leave-to-class="opacity-0">
     <div v-if="file" class="fixed inset-0 z-50 flex flex-col bg-surface-gray-2" role="dialog" aria-modal="true" :aria-label="file.name">
-      <div class="flex shrink-0 items-center gap-2 border-b border-outline-gray-1 bg-surface-base px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <Button variant="ghost" icon="lucide-x" :aria-label="__('Close')" @click="emit('close')" />
+      <div class="flex shrink-0 items-center gap-2 border-b border-outline-gray-1 bg-surface-base px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <Button ref="closeButton" variant="ghost" icon="lucide-x" class="-ml-2" :aria-label="__('Close')" @click="emit('close')" />
         <span class="min-w-0 flex-1 truncate text-base font-medium text-ink-gray-8">{{ file.name }}</span>
         <Button :href="file.url" :download="file.name" icon-left="lucide-download" :label="__('Download')" />
       </div>
-      <div class="flex min-h-0 flex-1 overflow-auto">
+      <div class="flex min-h-0 flex-1 overflow-auto pb-[env(safe-area-inset-bottom)]">
         <iframe v-if="kind === 'pdf'" :src="file.url" :title="file.name" class="size-full bg-surface-base" />
         <img v-else-if="kind === 'image'" :src="file.url" :alt="file.name" class="m-auto max-h-full max-w-full object-contain" />
         <video v-else-if="kind === 'video'" :src="file.url" controls class="m-auto max-h-full max-w-full" />

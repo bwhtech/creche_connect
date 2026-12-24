@@ -502,8 +502,13 @@ export async function setNotify(t, notify: '' | 'Follow' | 'Mute') {
 }
 
 export async function setSaved(t, saved: boolean) {
-  await post('creche_connect.api.set_saved', { name: t.id, saved })
   for (const x of copies(t)) x.saved = saved
+  try {
+    await post('creche_connect.api.set_saved', { name: t.id, saved })
+  } catch (e) {
+    for (const x of copies(t)) x.saved = !saved
+    throw e
+  }
   if (!saved && state.feed.filter === 'saved') state.threads = state.threads.filter((x) => x.id !== t.id)
   if (saved) toast.success(__('Saved'))
 }

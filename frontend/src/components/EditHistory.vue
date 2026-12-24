@@ -45,22 +45,16 @@ fetchEditHistory(props.doctype, props.name)
 
 <template>
   <component :is="isMobile ? BottomSheet : Dialog" v-model:open="open" :title="__('Edit history')" :size="isMobile ? undefined : '4xl'">
-    <div :class="isMobile && 'px-4 pb-6'">
+    <div :class="isMobile && 'px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]'">
       <LoadingIndicator v-if="!versions && !error" class="mx-auto my-6 size-5 text-ink-gray-6" />
-      <p v-else-if="error" class="text-p-sm text-ink-red-4">{{ error }}</p>
+      <p v-else-if="error" class="text-p-sm text-ink-red-6">{{ error }}</p>
       <div v-else class="grid gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
-        <div v-if="isMobile" class="flex justify-center gap-1.5">
-          <button
-            v-for="(v, i) in versions"
-            :key="v.at"
-            type="button"
-            class="size-2 rounded-full transition-transform"
-            :class="i === current ? 'scale-125 bg-surface-gray-9' : 'bg-surface-gray-3'"
-            :aria-label="label(i)"
-            @click="current = i"
-          />
+        <div v-if="isMobile" class="flex flex-wrap justify-center">
+          <button v-for="(v, i) in versions" :key="v.at" type="button" class="flex size-11 items-center justify-center" :aria-label="label(i)" :aria-pressed="i === current" @click="current = i">
+            <span class="size-2 rounded-full transition-transform" :class="i === current ? 'scale-125 bg-surface-gray-9' : 'bg-surface-gray-3'" />
+          </button>
         </div>
-        <div v-else class="max-h-[60vh] space-y-1 overflow-y-auto" role="listbox">
+        <div v-else class="max-h-[60dvh] space-y-1 overflow-y-auto" role="listbox">
           <button
             v-for="(v, i) in versions"
             :key="v.at"
@@ -75,7 +69,7 @@ fetchEditHistory(props.doctype, props.name)
             <div class="mt-0.5 text-xs text-ink-gray-6">{{ when(v.at).format('DD MMM YYYY, h:mm A') }}</div>
           </button>
         </div>
-        <div v-if="shown" ref="preview" class="min-w-0 md:max-h-[60vh] md:overflow-y-auto">
+        <div v-if="shown" ref="preview" class="min-w-0 md:max-h-[60dvh] md:overflow-y-auto">
           <div class="mb-3 flex items-center gap-2">
             <Avatar :label="userById(shown.by).name" :image="userById(shown.by).image" size="md" />
             <div>
@@ -98,6 +92,6 @@ fetchEditHistory(props.doctype, props.name)
 }
 .diff :deep(del) {
   all: unset;
-  @apply bg-surface-red-2;
+  @apply bg-surface-red-2 line-through;
 }
 </style>
