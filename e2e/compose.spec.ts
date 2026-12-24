@@ -6,7 +6,7 @@ test.use(as('anita'))
 test('the mobile compose bottom bar shows the place with its reach', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 })
   await page.goto('/c/new')
-  await page.getByRole('button', { name: 'Choose a place' }).click()
+  await page.getByRole('button', { name: 'Who is this for?' }).click()
   await page.getByLabel('Search places').fill('Bodh Gaya')
   await page.getByLabel('Send to Bodh Gaya').click()
   await page.getByRole('button', { name: /^Done/ }).click()
@@ -26,7 +26,7 @@ test('on phones, posting without a place opens the audience sheet and replies ca
   await expect(audience).toBeHidden()
   await expect(page.getByRole('button', { name: /^Bodh Gaya · / })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Replies on' }).click()
+  await page.getByRole('button', { name: 'Thread rules' }).click()
   await page.getByRole('radio', { name: 'Announcement, replies off' }).check()
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Replies off' })).toBeVisible()

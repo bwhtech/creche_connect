@@ -47,8 +47,8 @@ watch(() => props.id, () => load(), { immediate: true })
 
 <template>
   <div class="flex h-full flex-col bg-surface-base">
-    <PageHeaderMobile v-if="isMobile" :title="__('Profile')">
-      <template #prefix><PageHeaderBackButton :fallback-route="{ path: '/' }" /></template>
+    <PageHeaderMobile v-if="isMobile" class="!px-4" :title="__('Profile')">
+      <template #prefix><PageHeaderBackButton class="-ml-3" :fallback-route="{ path: '/' }" /></template>
     </PageHeaderMobile>
     <PageHeader v-else>
       <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: user.name }]" />
@@ -59,7 +59,7 @@ watch(() => props.id, () => load(), { immediate: true })
       <aside class="px-4 pt-8 pb-6 md:w-[22rem] md:shrink-0 md:overflow-y-auto md:border-e md:border-outline-gray-1 md:px-6 md:pt-10">
         <div class="flex flex-col items-center text-center">
           <button v-if="mine" type="button" class="group relative rounded-full active:opacity-70" :aria-label="user.image ? __('Change photo') : __('Add photo')" @click="picking = true">
-            <Avatar :label="user.name" :image="user.image" size="3xl" class="!size-24 !text-3xl" />
+            <Avatar :label="user.name" :image="user.image" size="3xl" class="!size-24 [&>div]:!text-[2.5rem]" />
             <span class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 rounded-full bg-black/60 backdrop-blur-sm text-xs font-medium text-white opacity-0 transition-opacity group-focus-visible:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
               <span class="lucide-camera size-5" aria-hidden="true" />{{ user.image ? __('Change') : __('Upload') }}
             </span>
@@ -67,14 +67,14 @@ watch(() => props.id, () => load(), { immediate: true })
               <span class="lucide-camera size-4" />
             </span>
           </button>
-          <Avatar v-else :label="user.name" :image="user.image" size="3xl" class="!size-24 !text-3xl" />
+          <Avatar v-else :label="user.name" :image="user.image" size="3xl" class="!size-24 [&>div]:!text-[2.5rem]" />
           <h1 class="mt-4 max-w-full text-balance break-words text-3xl font-semibold text-ink-gray-9">{{ user.name }}</h1>
           <p class="mt-0.5 text-p-md text-ink-gray-6">{{ user.title }}</p>
         </div>
 
         <dl class="mt-6 divide-y divide-outline-gray-1 border-y border-outline-gray-1">
           <div v-for="d in details" :key="d.label" class="flex min-h-12 items-center gap-3 py-2.5">
-            <span :class="d.icon" class="size-4 shrink-0 text-ink-gray-5" aria-hidden="true" />
+            <span :class="d.icon" class="size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
             <div class="min-w-0 flex-1">
               <dt class="text-sm text-ink-gray-6">{{ d.label }}</dt>
               <dd class="break-words text-base text-ink-gray-9 max-md:text-lg">{{ d.value }}</dd>

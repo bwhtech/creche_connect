@@ -114,7 +114,7 @@ def compute_insights(period: str) -> dict:
 	current = window_stats(start, end, members)
 
 	districts = defaultdict(list)
-	for code, d in sorted(region_stats(current, members, 2).items(), key=lambda x: -x[1]["reach"]):
+	for code, d in sorted(region_stats(current, members, 2).items(), key=lambda x: (-x[1]["reach"], x[0])):
 		districts[region_of(code, 1)].append({"id": code, **d})
 
 	thread_tags = {t.name: t.tags for t in current["threads"]}

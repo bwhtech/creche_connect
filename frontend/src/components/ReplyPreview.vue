@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import { Avatar, Button, LoadingIndicator, toast } from 'frappe-ui'
 import MessageItem from './MessageItem.vue'
 import { __ } from '../lib/translate'
-import { audienceOf, confirmDelete, connectionError, errorText, applyUpdate, isBlank, online, state, replyDraft, sendReply } from '../lib/store'
+import { audienceOf, confirmDelete, connectionError, errorText, applyUpdate, fetchLatestReplies, isBlank, online, state, replyDraft, sendReply } from '../lib/store'
 
 const RichEditor = defineAsyncComponent(() => import('./RichEditor.vue'))
 const props = defineProps<{ thread: any; replies: Promise<any> }>()
@@ -33,6 +33,14 @@ onMounted(async () => {
   }
 })
 watch(() => state.update, (u) => applyUpdate(latest.value, u))
+watch(
+  () => state.activity,
+  async (a) => {
+    if (a?.thread !== props.thread.id || !latest.value) return
+    const page: any = await fetchLatestReplies(props.thread.id, 3).catch(() => null)
+    if (page) latest.value.replies = page.replies
+  },
+)
 const shown = computed(() => latest.value.replies.slice(-3))
 const hint = __('Write a reply…')
 const draft = replyDraft(() => props.thread.id)
@@ -41,7 +49,7 @@ async function send() {
   if (isBlank(draft.value) || !online.value || sending.value) return
   sending.value = true
   try {
-    await sendReply(latest.value, draft)
+    await sendReply(latest.value)
   } catch (e) {
     toast.error(errorText(e, __('Could not send your reply')))
   } finally {
@@ -54,10 +62,10 @@ function onKey(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="cursor-auto bg-surface-gray-1 px-2 pt-1 pb-3 reply-preview md:pr-5 md:pl-[3.75rem]" @click.stop>
+  <div class="cursor-auto bg-surface-gray-1 px-2 pt-1 pb-3 reply-preview md:pr-5 md:pl-[3.75rem]">
     <LoadingIndicator v-if="!latest" class="mx-auto my-4 size-5 text-ink-gray-6" />
     <template v-else>
-      <RouterLink v-if="thread.replyCount > shown.length" :to="to" class="mx-2 block py-1 text-sm font-medium text-ink-gray-6 hover:text-ink-gray-8">
+      <RouterLink v-if="thread.replyCount > shown.length" :to="to" class="mx-2 block py-1 text-sm font-medium text-ink-gray-6 hover:text-ink-gray-8 max-md:py-3">
         {{ __('View all {0} replies', thread.replyCount) }}
       </RouterLink>
       <MessageItem v-for="m in shown" :key="m.id" :message="m" :people="people" @delete="confirmDelete(latest, m)" />

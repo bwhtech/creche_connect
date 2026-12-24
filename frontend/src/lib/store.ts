@@ -41,7 +41,8 @@ export function errorText(e, fallback: string): string {
   if (e?.status === 429) return __('Too many requests. Wait a minute and try again.')
   if (e?.status === 403 && loggedOut()) return __("You've been logged out. Reload CrecheConnect to log in again.")
   const server = e?.status < 500 && e?.messages?.find((m) => m !== 'Internal Server Error')
-  const own = e?.constructor === Error && !e.messages && e.message
+  const tooBig = e?.kind === 'file-size' || (e?.kind === 'server' && e.status === 413)
+  const own = (tooBig || (e?.constructor === Error && !e.messages)) && e.message
   return (server || own || fallback).replace(/<[^>]+>/g, '')
 }
 
@@ -135,7 +136,7 @@ export const matchesGeo = (u, geo) =>
   geo.places.some((p) => inPlace(u.place, p)) &&
   (!geo.designations.length || geo.designations.includes(u.designation))
 export const audienceOf = (geo, authorId?: string) => activeUsers.value.filter((u) => u.id === authorId || matchesGeo(u, geo))
-export const reachOf = (a) => audienceOf(a.geo).length
+export const reachOf = (a) => activeUsers.value.filter((u) => u.id !== a.authorId && [a.geo, ...(a.reshareGeos ?? [])].some((g) => matchesGeo(u, g))).length
 const reachById = computed(() => Object.fromEntries(state.threads.map((t) => [t.id, reachOf(t)])))
 export const threadReach = (t) => reachById.value[t.id] ?? reachOf(t)
 export const allowedPlaces = (u) =>
@@ -181,6 +182,7 @@ export const withPreviews = (html: string, first = false) =>
     .replace(/<img (?!fetchpriority)/g, '<img loading="lazy" ')
     .replace(/<video src="([^"#]+)"/g, '<video preload="metadata" src="$1#t=0.1"')
 const feedRow = (id: string) => state.threads.find((x) => x.id === id)
+const dropRow = (id: string) => (state.threads = state.threads.filter((x) => x.id !== id))
 const copies = (t) => [...new Set([t, feedRow(t.id)])].filter(Boolean)
 
 export async function loadBoot() {
@@ -314,6 +316,7 @@ export async function markRead(t) {
   if (t.unread) loadCounts()
   const row = feedRow(t.id)
   for (const x of [t, row]) if (x) x.unread = false
+  if (row && state.feed.filter === 'unread') dropRow(t.id)
   if (t.authorId !== state.me.id && !t.seenBy.includes(state.me.id)) {
     t.seenBy.push(state.me.id)
     if (row) row.seenCount += 1
@@ -343,6 +346,7 @@ export async function createThread({ title, body, geo, tags, policy, ackRequired
 export async function addReply(t, body: string) {
   const reply: any = await post('creche_connect.api.add_reply', { thread: t.id, content: body })
   t.replies.push(reply)
+  if (copies(t).some((x) => x.unread)) loadCounts()
   for (const x of copies(t)) Object.assign(x, { replyCount: x.replyCount + 1, lastActivity: reply.at, unread: false })
 }
 
@@ -406,14 +410,15 @@ export function replyDraft(id: () => string) {
   drafts ??= effectScope(true).run(() => useStorage(`crecheconnect:reply-drafts:${state.me.id}`, {}))!
   return computed({ get: () => drafts.value[id()] ?? '', set: (v) => (drafts.value[id()] = v) })
 }
-export const clearDraft = (id: string) => delete drafts.value[id]
-export async function sendReply(t, draft: Ref<string>) {
-  const body = draft.value
-  draft.value = ''
+export async function sendReply(t) {
+  const { id } = t
+  const body = drafts.value[id]
+  drafts.value[id] = ''
   try {
     await addReply(t, body)
   } catch (e) {
-    draft.value = isBlank(draft.value) ? body : body + draft.value
+    const typed = drafts.value[id]
+    drafts.value[id] = isBlank(typed) ? body : body + typed
     throw e
   }
 }
@@ -431,6 +436,7 @@ export async function acknowledge(t) {
   }
   loadCounts()
   for (const x of copies(t)) Object.assign(x, { needsAck: false, acks: [...x.acks, state.me.id] })
+  if (state.feed.filter === 'ack') dropRow(t.id)
 }
 
 export async function toggleReshare(t, note = '', geo?: { places: string[]; designations: string[] }) {
@@ -529,9 +535,17 @@ export async function setNotify(t, notify: '' | 'Follow' | 'Mute') {
 }
 
 export async function setSaved(t, saved: boolean) {
-  await post('creche_connect.api.set_saved', { name: t.id, saved })
   for (const x of copies(t)) x.saved = saved
-  if (!saved && state.feed.filter === 'saved') state.threads = state.threads.filter((x) => x.id !== t.id)
+  try {
+    await post('creche_connect.api.set_saved', { name: t.id, saved })
+  } catch (e) {
+    for (const x of copies(t)) x.saved = !saved
+    throw e
+  }
+  if (!saved && state.feed.filter === 'saved') {
+    dropRow(t.id)
+    loadCounts()
+  }
   if (saved) toast.success(__('Saved'))
 }
 
