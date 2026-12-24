@@ -686,9 +686,7 @@ def feed_query(me, filter: str | None = None, tag: str | None = None, author: st
 			return content.like(me_tag) | content.like(group_tag)
 
 		replies = (
-			frappe.qb.from_(Reply)
-			.select(1)
-			.where((Reply.thread == thread_key()) & mentioned(Reply.content))
+			frappe.qb.from_(Reply).select(1).where((Reply.thread == thread_key()) & mentioned(Reply.content))
 		)
 		query = query.where(mentioned(Thread.content) | ExistsCriterion(replies))
 	elif filter == "saved":
