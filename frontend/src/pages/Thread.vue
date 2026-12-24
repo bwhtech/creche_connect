@@ -360,7 +360,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
               <div v-for="r in thread.reshareNotes" :key="r.user" class="flex gap-2.5">
                 <span class="lucide-repeat-2 mt-0.5 size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
                 <p class="min-w-0 text-p-sm text-ink-gray-8 [overflow-wrap:anywhere]">
-                  <span class="font-medium text-ink-gray-9">{{ userById(r.user).name }}</span> reshared:
+                  <span class="font-medium text-ink-gray-9">{{ __('{0} reshared', userById(r.user).name) }}:</span>
                   <span class="whitespace-pre-line">{{ r.note }}</span>
                 </p>
               </div>

@@ -14,7 +14,7 @@ const stateOptions = computed(() => [{ label: __('All states'), value: '' }, { l
 const people = computed(() =>
   state.users.map((u) => {
     const levels = chain(u.place).reverse().map((p) => p.name)
-    return { ...u, levels, where: levels.join(', ') || __('National'), search: `${u.name} ${u.designation} ${levels.join(' ')}`.toLowerCase() }
+    return { ...u, levels, where: levels.join(', ') || __('National'), search: `${u.name} ${u.designation} ${__(u.designation)} ${levels.join(' ')}`.toLowerCase() }
   }),
 )
 const rows = computed(() => {
@@ -55,21 +55,21 @@ function add() {
 watch(() => form.value.state, (v) => placeById(form.value.district)?.parentId !== v && (form.value.district = '', form.value.block = ''))
 watch(() => form.value.district, (v) => placeById(form.value.block)?.parentId !== v && (form.value.block = ''))
 
-const districtOptions = computed(() => [{ label: 'Whole state', value: '' }, ...districtsOf(form.value.state).map((p) => ({ label: p.name, value: p.id }))])
-const blockOptions = computed(() => [{ label: 'Whole district', value: '' }, ...blocksOf(form.value.district).map((p) => ({ label: p.name, value: p.id }))])
+const districtOptions = computed(() => [{ label: __('Whole state'), value: '' }, ...districtsOf(form.value.state).map((p) => ({ label: p.name, value: p.id }))])
+const blockOptions = computed(() => [{ label: __('Whole district'), value: '' }, ...blocksOf(form.value.district).map((p) => ({ label: p.name, value: p.id }))])
 const formPlace = computed(() => placeFrom(form.value.state, form.value.district, form.value.block))
 
 async function save() {
-  if (!form.value.name.trim()) return toast.error('Add a name')
-  if (!form.value.email.trim()) return toast.error('Add an email')
+  if (!form.value.name.trim()) return toast.error(__('Add a name'))
+  if (!form.value.email.trim()) return toast.error(__('Add an email'))
   const isNew = !form.value.id
   saving.value = true
   try {
     await saveUser(form.value)
     open.value = false
-    toast.success(isNew ? 'User added' : 'User updated')
+    toast.success(isNew ? __('User added') : __('User updated'))
   } catch (e) {
-    toast.error(errorText(e, 'Could not save the user'))
+    toast.error(errorText(e, __('Could not save the user')))
   } finally {
     saving.value = false
   }
@@ -81,7 +81,7 @@ async function save() {
     <PageHeader>
       <PageHeaderBackButton v-if="isMobile" class="-ml-2" :fallback-route="{ path: '/you' }" />
       <h1 class="text-2xl font-semibold text-ink-gray-9">{{ __('Users') }}</h1>
-      <Button v-if="me.admin && isMobile" class="ml-auto" variant="solid" theme="gray" icon-left="lucide-user-plus" label="Add" @click="add" />
+      <Button v-if="me.admin && isMobile" class="ml-auto" variant="solid" theme="gray" icon-left="lucide-user-plus" :label="__('Add')" @click="add" />
       <div v-if="!isMobile" class="ml-auto flex items-center gap-2">
         <div class="w-40">
           <FormControl v-model="stateFilter" type="select" :options="stateOptions" :aria-label="__('Filter by state')" />
@@ -91,7 +91,7 @@ async function save() {
             <template #prefix><span class="lucide-search size-4 text-ink-gray-6" aria-hidden="true" /></template>
           </TextInput>
         </div>
-        <Button v-if="me.admin" variant="solid" theme="gray" icon-left="lucide-user-plus" label="Add user" @click="add" />
+        <Button v-if="me.admin" variant="solid" theme="gray" icon-left="lucide-user-plus" :label="__('Add user')" @click="add" />
       </div>
     </PageHeader>
 
@@ -146,7 +146,7 @@ async function save() {
                 <Badge v-else :label="__('Read and reply')" theme="gray" variant="subtle" size="sm" />
               </ListCell>
               <ListCell class="justify-end">
-                <Button v-if="me.admin" size="sm" variant="ghost" icon="lucide-pencil" :aria-label="`Edit ${item.name}`" @click="edit(item)" />
+                <Button v-if="me.admin" size="sm" variant="ghost" icon="lucide-pencil" :aria-label="__('Edit {0}', item.name)" @click="edit(item)" />
               </ListCell>
             </ListRow>
           </ListRows>
@@ -158,45 +158,45 @@ async function save() {
       </div>
     </div>
 
-    <Dialog v-model:open="open" :title="form.id ? 'Edit user' : 'Add user'">
+    <Dialog v-model:open="open" :title="form.id ? __('Edit user') : __('Add user')">
       <div class="-mx-4 max-h-[70dvh] space-y-5 overflow-y-auto overscroll-contain px-4 sm:-mx-6 sm:px-6">
-        <FormControl v-model="form.name" label="Full name" required />
-        <FormControl v-model="form.email" type="email" label="Email" required :disabled="!!form.id" />
-        <FormControl v-model="form.designation" type="select" label="Designation" :options="DESIGNATIONS.map((d) => ({ label: d, value: d }))" />
+        <FormControl v-model="form.name" :label="__('Full name')" required />
+        <FormControl v-model="form.email" type="email" :label="__('Email')" required :disabled="!!form.id" />
+        <FormControl v-model="form.designation" type="select" :label="__('Designation')" :options="DESIGNATIONS.map((d) => ({ label: __(d), value: d }))" />
 
         <div class="rounded-5 border border-outline-gray-1 p-4">
           <div class="mb-3 flex items-center gap-1.5 text-sm text-ink-gray-6">
-            <span class="lucide-map-pin size-3.5" aria-hidden="true" />Location
+            <span class="lucide-map-pin size-3.5" aria-hidden="true" /> {{ __('Location') }}
           </div>
           <div class="grid gap-3 sm:grid-cols-3">
             <FormControl
               v-model="form.state"
               type="select"
-              label="State"
-              :options="[{ label: 'None (national)', value: '' }, ...stateChoices]"
+              :label="__('State')"
+              :options="[{ label: __('None (national)'), value: '' }, ...stateChoices]"
             />
-            <FormControl v-model="form.district" type="select" label="District" :options="districtOptions" :disabled="!form.state" />
-            <FormControl v-model="form.block" type="select" label="Block" :options="blockOptions" :disabled="!form.district" />
+            <FormControl v-model="form.district" type="select" :label="__('District')" :options="districtOptions" :disabled="!form.state" />
+            <FormControl v-model="form.block" type="select" :label="__('Block')" :options="blockOptions" :disabled="!form.district" />
           </div>
           <p class="mt-3 text-p-xs text-ink-gray-6">{{ placePath(formPlace) }}</p>
         </div>
 
         <Switch
           v-model="form.canPost"
-          label="Can start threads"
-          :description="`They can post to people in ${formPlace ? placePath(formPlace) : 'all of India'} and below.`"
+          :label="__('Can start threads')"
+          :description="__('They can post to people in {0} and below.', formPlace ? placePath(formPlace) : __('all of India'))"
         />
         <Switch
           v-if="form.id"
           v-model="form.enabled"
-          label="Active"
+          :label="__('Active')"
           :disabled="form.id === me.id"
-          description="Turn off to log them out and block login. Their posts stay."
+          :description="__('Turn off to log them out and block login. Their posts stay.')"
         />
 
         <div class="sticky bottom-0 flex justify-end gap-2 bg-surface-elevation-1 pt-1">
-          <Button label="Cancel" @click="open = false" />
-          <Button variant="solid" theme="gray" :label="form.id ? 'Save' : 'Add user'" :loading="saving" @click="save" />
+          <Button :label="__('Cancel')" @click="open = false" />
+          <Button variant="solid" theme="gray" :label="form.id ? __('Save') : __('Add user')" :loading="saving" @click="save" />
         </div>
       </div>
     </Dialog>

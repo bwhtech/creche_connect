@@ -250,9 +250,9 @@ msgstr "फ़ोटो बदलें"
 msgid "Check your mobile data or Wi-Fi. CrecheConnect will carry on from here once you're back online."
 msgstr "अपना मोबाइल डेटा या Wi-Fi जाँचें। इंटरनेट वापस आते ही CrecheConnect यहीं से आगे चलेगा।"
 
-#: creche_connect/api.py:645
+#: creche_connect/api.py:744
 msgid "Choose one of the avatars or upload a photo"
-msgstr ""
+msgstr "कोई अवतार चुनें या फ़ोटो अपलोड करें"
 
 #: frontend/src/pages/Search.vue:80
 msgid "Clear"
@@ -518,8 +518,9 @@ msgstr ""
 #. Designation'
 #: creche_connect/crecheconnect/doctype/crecheconnect_member/crecheconnect_member.json:39
 #: creche_connect/crecheconnect/doctype/crecheconnect_thread_designation/crecheconnect_thread_designation.json:17
+#: frontend/src/pages/Users.vue
 msgid "Designation"
-msgstr ""
+msgstr "पद"
 
 #. Label of the designation_name (Data) field in DocType 'CrecheConnect
 #. Designation'
@@ -800,7 +801,7 @@ msgstr "रीफ़्रेश करने के लिए छोड़े�
 
 #: frontend/src/pages/Feed.vue
 msgid "Remove filter {0}"
-msgstr "{0} फ़िल्टर हटाएं"
+msgstr "{0} फ़िल्टर हटाएँ"
 
 #: frontend/src/pages/Feed.vue
 msgid "Show"
@@ -1042,6 +1043,502 @@ msgstr "पिछला साल"
 msgid "People"
 msgstr "लोग"
 
+#: frontend/src/App.vue frontend/src/lib/store.ts frontend/src/pages/Feed.vue frontend/src/pages/You.vue
+msgid "Saved"
+msgstr "सेव किए गए"
+
+#: frontend/src/components/FeedList.vue
+msgid "Nothing saved yet"
+msgstr "अभी कुछ सेव नहीं किया है"
+
+#: frontend/src/components/FeedList.vue
+msgid "Tap the bookmark on a thread to keep it here."
+msgstr "पोस्ट को यहाँ रखने के लिए उस पर बुकमार्क दबाएँ।"
+
+#: frontend/src/components/Reactions.vue frontend/src/pages/Insights.vue
+msgid "1 reaction"
+msgstr "1 प्रतिक्रिया"
+
+#: frontend/src/components/Reactions.vue frontend/src/pages/Insights.vue
+msgid "{0} reactions"
+msgstr "{0} प्रतिक्रियाएँ"
+
+#: frontend/src/components/SaveButton.vue
+msgid "Could not save"
+msgstr "सेव नहीं हो सका"
+
+#: frontend/src/components/SaveButton.vue
+msgid "Remove from saved"
+msgstr "सेव की गई पोस्ट की सूची से हटाएँ"
+
+#: frontend/src/components/ReshareButton.vue
+msgid "1 person matches this selection"
+msgstr "इस चयन से 1 व्यक्ति मेल खाता है"
+
+#: frontend/src/pages/Feed.vue
+msgid "Back"
+msgstr "वापस"
+
+#: frontend/src/pages/Profile.vue frontend/src/pages/Users.vue
+msgid "Email"
+msgstr "ईमेल"
+
+#: frontend/src/pages/Profile.vue
+msgid "Works in"
+msgstr "कार्य क्षेत्र"
+
+#: frontend/src/pages/Profile.vue
+msgid "Joined"
+msgstr "जुड़ने की तारीख"
+
+#: frontend/src/pages/Profile.vue
+msgid "Profile"
+msgstr "प्रोफ़ाइल"
+
+#: frontend/src/pages/Profile.vue
+msgid "Change"
+msgstr "बदलें"
+
+#: frontend/src/pages/Profile.vue
+msgid "Upload"
+msgstr "अपलोड करें"
+
+#: frontend/src/pages/Profile.vue
+msgid "Posts by {0}"
+msgstr "{0} की पोस्ट"
+
+#: frontend/src/pages/Profile.vue
+msgid "{0} has not posted anything yet."
+msgstr "{0} ने अभी तक कुछ पोस्ट नहीं किया है।"
+
+#: frontend/src/pages/Resources.vue
+msgid "My device"
+msgstr "मेरा डिवाइस"
+
+#: frontend/src/pages/Resources.vue
+msgid "Add a title and at least one file or link"
+msgstr "शीर्षक और कम से कम एक फ़ाइल या लिंक जोड़ें"
+
+#: frontend/src/pages/Resources.vue
+msgid "Pick at least one place, or turn off the limit"
+msgstr "कम से कम एक जगह चुनें या सीमा हटा दें"
+
+#: frontend/src/pages/Resources.vue
+msgid "Resource updated"
+msgstr "संसाधन में बदलाव सेव हो गए"
+
+#: frontend/src/pages/Resources.vue
+msgid "Resource added"
+msgstr "संसाधन जोड़ा गया"
+
+#: frontend/src/pages/Resources.vue
+msgid "Could not update the resource"
+msgstr "संसाधन में बदलाव सेव नहीं हो सके"
+
+#: frontend/src/pages/Resources.vue
+msgid "Could not add the resource"
+msgstr "संसाधन नहीं जोड़ा जा सका"
+
+#: frontend/src/pages/Resources.vue
+msgid "Resource deleted"
+msgstr "संसाधन हटा दिया गया"
+
+#: frontend/src/pages/Resources.vue
+msgid "Could not delete the resource"
+msgstr "संसाधन नहीं हटाया जा सका"
+
+#: frontend/src/pages/Resources.vue
+msgid "Short description"
+msgstr "संक्षिप्त विवरण"
+
+#: frontend/src/pages/Resources.vue
+msgid "Optional"
+msgstr "वैकल्पिक"
+
+#: frontend/src/pages/Resources.vue
+msgid "Files and links"
+msgstr "फ़ाइलें और लिंक"
+
+#: frontend/src/pages/Resources.vue
+msgid "File name"
+msgstr "फ़ाइल का नाम"
+
+#: frontend/src/pages/Resources.vue
+msgid "Remove file"
+msgstr "फ़ाइल हटाएँ"
+
+#: frontend/src/pages/Resources.vue
+msgid "Add link"
+msgstr "लिंक जोड़ें"
+
+#: frontend/src/pages/Resources.vue
+msgid "Cancel link"
+msgstr "लिंक जोड़ना रद्द करें"
+
+#: frontend/src/pages/Resources.vue
+msgid "Uploading {0}%…"
+msgstr "अपलोड हो रहा है {0}%…"
+
+#: frontend/src/pages/Resources.vue
+msgid "Drag and drop files here or add from"
+msgstr "फ़ाइलें खींचकर यहाँ छोड़ें या नीचे से जोड़ें"
+
+#: frontend/src/pages/Resources.vue
+msgid "Only some places and designations"
+msgstr "सिर्फ़ कुछ जगहों और पदों के लिए"
+
+#: frontend/src/pages/Resources.vue
+msgid "Leave off to show it to every member"
+msgstr "हर सदस्य को दिखाने के लिए इसे बंद रखें"
+
+#: frontend/src/pages/Resources.vue
+msgid "Delete this resource?"
+msgstr "यह संसाधन हटाएँ?"
+
+#: frontend/src/pages/Resources.vue
+msgid "It will be removed from the resources list and the sidebar."
+msgstr "यह संसाधनों की सूची और साइडबार से हट जाएगा।"
+
+#: frontend/src/pages/Users.vue
+msgid "Whole state"
+msgstr "पूरा राज्य"
+
+#: frontend/src/pages/Users.vue
+msgid "Whole district"
+msgstr "पूरा ज़िला"
+
+#: frontend/src/pages/Users.vue
+msgid "Add a name"
+msgstr "नाम लिखें"
+
+#: frontend/src/pages/Users.vue
+msgid "Add an email"
+msgstr "ईमेल लिखें"
+
+#: frontend/src/pages/Users.vue
+msgid "User added"
+msgstr "उपयोगकर्ता जोड़ा गया"
+
+#: frontend/src/pages/Users.vue
+msgid "User updated"
+msgstr "उपयोगकर्ता की जानकारी बदल दी गई"
+
+#: frontend/src/pages/Users.vue
+msgid "Could not save the user"
+msgstr "उपयोगकर्ता की जानकारी सेव नहीं हो सकी"
+
+#: frontend/src/pages/Users.vue
+msgid "Add user"
+msgstr "उपयोगकर्ता जोड़ें"
+
+#: frontend/src/pages/Users.vue
+msgid "Edit user"
+msgstr "उपयोगकर्ता की जानकारी बदलें"
+
+#: frontend/src/pages/Users.vue
+msgid "Full name"
+msgstr "पूरा नाम"
+
+#: frontend/src/pages/Users.vue
+msgid "Location"
+msgstr "जगह"
+
+#: frontend/src/pages/Users.vue
+msgid "None (national)"
+msgstr "कोई नहीं (राष्ट्रीय)"
+
+#: frontend/src/pages/Users.vue
+msgid "They can post to people in {0} and below."
+msgstr "ये {0} और उसके अंतर्गत आने वाली जगहों के लोगों को पोस्ट भेज सकते हैं।"
+
+#: frontend/src/pages/Users.vue
+msgid "all of India"
+msgstr "पूरे भारत"
+
+#: frontend/src/pages/Users.vue
+msgid "Active"
+msgstr "सक्रिय"
+
+#: frontend/src/pages/Users.vue
+msgid "Turn off to log them out and block login. Their posts stay."
+msgstr "इसे बंद करने पर ये लॉग आउट हो जाएँगे और दोबारा लॉग इन नहीं कर सकेंगे। इनकी पोस्ट बनी रहेंगी।"
+
+#: frontend/src/pages/Insights.vue
+msgid "7 days"
+msgstr "7 दिन"
+
+#: frontend/src/pages/Insights.vue
+msgid "30 days"
+msgstr "30 दिन"
+
+#: frontend/src/pages/Insights.vue
+msgid "90 days"
+msgstr "90 दिन"
+
+#: frontend/src/pages/Insights.vue
+msgid "Could not load insights"
+msgstr "आँकड़े लोड नहीं हो सके"
+
+#: frontend/src/pages/Insights.vue
+msgid "Jammu & Kashmir"
+msgstr "जम्मू और कश्मीर"
+
+#: frontend/src/pages/Insights.vue
+msgid "Punjab"
+msgstr "पंजाब"
+
+#: frontend/src/pages/Insights.vue
+msgid "Himachal Pradesh"
+msgstr "हिमाचल प्रदेश"
+
+#: frontend/src/pages/Insights.vue
+msgid "Uttarakhand"
+msgstr "उत्तराखंड"
+
+#: frontend/src/pages/Insights.vue
+msgid "Rajasthan"
+msgstr "राजस्थान"
+
+#: frontend/src/pages/Insights.vue
+msgid "Haryana"
+msgstr "हरियाणा"
+
+#: frontend/src/pages/Insights.vue
+msgid "Uttar Pradesh"
+msgstr "उत्तर प्रदेश"
+
+#: frontend/src/pages/Insights.vue
+msgid "Bihar"
+msgstr "बिहार"
+
+#: frontend/src/pages/Insights.vue
+msgid "Sikkim"
+msgstr "सिक्किम"
+
+#: frontend/src/pages/Insights.vue
+msgid "Assam"
+msgstr "असम"
+
+#: frontend/src/pages/Insights.vue
+msgid "Arunachal Pradesh"
+msgstr "अरुणाचल प्रदेश"
+
+#: frontend/src/pages/Insights.vue
+msgid "Gujarat"
+msgstr "गुजरात"
+
+#: frontend/src/pages/Insights.vue
+msgid "Madhya Pradesh"
+msgstr "मध्य प्रदेश"
+
+#: frontend/src/pages/Insights.vue
+msgid "Chhattisgarh"
+msgstr "छत्तीसगढ़"
+
+#: frontend/src/pages/Insights.vue
+msgid "Jharkhand"
+msgstr "झारखंड"
+
+#: frontend/src/pages/Insights.vue
+msgid "West Bengal"
+msgstr "पश्चिम बंगाल"
+
+#: frontend/src/pages/Insights.vue
+msgid "Meghalaya"
+msgstr "मेघालय"
+
+#: frontend/src/pages/Insights.vue
+msgid "Nagaland"
+msgstr "नागालैंड"
+
+#: frontend/src/pages/Insights.vue
+msgid "Maharashtra"
+msgstr "महाराष्ट्र"
+
+#: frontend/src/pages/Insights.vue
+msgid "Telangana"
+msgstr "तेलंगाना"
+
+#: frontend/src/pages/Insights.vue
+msgid "Odisha"
+msgstr "ओडिशा"
+
+#: frontend/src/pages/Insights.vue
+msgid "Tripura"
+msgstr "त्रिपुरा"
+
+#: frontend/src/pages/Insights.vue
+msgid "Manipur"
+msgstr "मणिपुर"
+
+#: frontend/src/pages/Insights.vue
+msgid "Goa"
+msgstr "गोवा"
+
+#: frontend/src/pages/Insights.vue
+msgid "Karnataka"
+msgstr "कर्नाटक"
+
+#: frontend/src/pages/Insights.vue
+msgid "Andhra Pradesh"
+msgstr "आंध्र प्रदेश"
+
+#: frontend/src/pages/Insights.vue
+msgid "Mizoram"
+msgstr "मिज़ोरम"
+
+#: frontend/src/pages/Insights.vue
+msgid "Kerala"
+msgstr "केरल"
+
+#: frontend/src/pages/Insights.vue
+msgid "Tamil Nadu"
+msgstr "तमिलनाडु"
+
+#: frontend/src/pages/Insights.vue
+msgid "No change"
+msgstr "कोई बदलाव नहीं"
+
+#: frontend/src/pages/Insights.vue
+msgid "+{0} pts"
+msgstr "+{0} प्रतिशत अंक"
+
+#: frontend/src/pages/Insights.vue
+msgid "{0} pts"
+msgstr "{0} प्रतिशत अंक"
+
+#: frontend/src/pages/Insights.vue
+msgid "{0} more"
+msgstr "{0} ज़्यादा"
+
+#: frontend/src/pages/Insights.vue
+msgid "{0} fewer"
+msgstr "{0} कम"
+
+#: frontend/src/pages/Insights.vue
+msgid "Threads started"
+msgstr "शुरू की गई पोस्ट"
+
+#: frontend/src/pages/Insights.vue
+msgid "People reached"
+msgstr "जिन तक पोस्ट पहुँची"
+
+#: frontend/src/pages/Insights.vue
+msgid "Seen rate"
+msgstr "देखने वालों का प्रतिशत"
+
+#: frontend/src/pages/Insights.vue
+msgid "No one was asked"
+msgstr "किसी से पुष्टि नहीं माँगी गई"
+
+#: frontend/src/pages/Insights.vue
+msgid "Insights are for admins"
+msgstr "आँकड़े सिर्फ़ एडमिन देख सकते हैं"
+
+#: frontend/src/pages/Insights.vue
+msgid "Changes compare with the previous {0} days. Seen rate: people reached who opened the thread. Acknowledged: people asked to acknowledge who did."
+msgstr "बदलाव पिछले {0} दिनों की तुलना में हैं। देखने वालों का प्रतिशत: जिन तक पोस्ट पहुँची, उनमें से कितनों ने उसे खोला। पुष्टि की: जिनसे पुष्टि माँगी गई, उनमें से कितनों ने की।"
+
+#: frontend/src/pages/Insights.vue
+msgid "Reach across India"
+msgstr "भारत में पोस्ट की पहुँच"
+
+#: frontend/src/pages/Insights.vue
+msgid "One tile per state. Pick a state to see its districts."
+msgstr "हर खाने में एक राज्य है। ज़िले देखने के लिए राज्य चुनें।"
+
+#: frontend/src/pages/Insights.vue
+msgid "Map of programme states"
+msgstr "कार्यक्रम में शामिल राज्यों का नक्शा"
+
+#: frontend/src/pages/Insights.vue
+msgid "{0}: no reach in this period"
+msgstr "{0}: इस अवधि में किसी तक पोस्ट नहीं पहुँची"
+
+#: frontend/src/pages/Insights.vue
+msgid "No reach"
+msgstr "पहुँच नहीं"
+
+#: frontend/src/pages/Insights.vue
+msgid "{0}: not in the programme"
+msgstr "{0}: कार्यक्रम में शामिल नहीं"
+
+#: frontend/src/pages/Insights.vue
+msgid "Above 0%"
+msgstr "0% से ज़्यादा"
+
+#: frontend/src/pages/Insights.vue
+msgid "{0} or no reach"
+msgstr "{0} या किसी तक पोस्ट नहीं पहुँची"
+
+#: frontend/src/pages/Insights.vue
+msgid "Not in the programme"
+msgstr "कार्यक्रम में शामिल नहीं"
+
+#: frontend/src/pages/Insights.vue
+msgid "Reached"
+msgstr "पहुँची"
+
+#: frontend/src/pages/Insights.vue
+msgid "People reached by district"
+msgstr "हर ज़िले में कितने लोगों तक पोस्ट पहुँची"
+
+#: frontend/src/pages/Insights.vue
+msgid "Bars compare with the largest district."
+msgstr "पट्टियों की लंबाई सबसे ज़्यादा पहुँच वाले ज़िले की तुलना में है।"
+
+#: frontend/src/pages/Insights.vue
+msgid "{0} seen"
+msgstr "{0} ने देखा"
+
+#: frontend/src/pages/Insights.vue
+msgid "New readers"
+msgstr "नए पाठक"
+
+#: frontend/src/pages/Insights.vue
+msgid "Per week, people opening a thread for the first time"
+msgstr "हर हफ़्ते पहली बार कोई पोस्ट खोलने वाले लोग"
+
+#: frontend/src/pages/Insights.vue
+msgid "Per day, people opening a thread for the first time"
+msgstr "हर दिन पहली बार कोई पोस्ट खोलने वाले लोग"
+
+#: frontend/src/pages/Insights.vue
+msgid "Reactions by topic"
+msgstr "विषय के अनुसार प्रतिक्रियाएँ"
+
+#: frontend/src/pages/Insights.vue
+msgid "Which tags people respond to most"
+msgstr "किन टैग पर लोग सबसे ज़्यादा प्रतिक्रिया देते हैं"
+
+#: frontend/src/pages/Insights.vue creche_connect/insights.py:122
+msgid "National staff"
+msgstr "राष्ट्रीय स्तर के कर्मचारी"
+
+#: frontend/src/pages/Insights.vue
+msgid "Reach by designation"
+msgstr "पद के अनुसार पहुँच"
+
+#: frontend/src/pages/Insights.vue
+msgid "Unique people who received at least one thread"
+msgstr "कम से कम एक पोस्ट पाने वाले लोग। हर व्यक्ति को एक बार गिना गया है।"
+
+#: frontend/src/pages/Insights.vue
+msgid "Reached and seen, by state"
+msgstr "हर राज्य में कितनों तक पोस्ट पहुँची और कितनों ने देखी"
+
+#: frontend/src/pages/Insights.vue
+msgid "The gap is people who got a thread but never opened it"
+msgstr "अंतर उन लोगों की संख्या है जिन्हें पोस्ट मिली पर उन्होंने उसे कभी नहीं खोला"
+
+#: frontend/src/pages/Insights.vue
+msgid "Most reacted threads"
+msgstr "सबसे ज़्यादा प्रतिक्रियाओं वाली पोस्ट"
+
+#: frontend/src/pages/Insights.vue
+msgid "No reactions in this period yet."
+msgstr "इस अवधि में अभी तक कोई प्रतिक्रिया नहीं मिली।"
+
 #: creche_connect/crecheconnect/doctype/crecheconnect_thread/crecheconnect_thread.py:74
 msgid "Pick a deadline in the future"
 msgstr "आगे की कोई तारीख चुनें"
@@ -1108,8 +1605,9 @@ msgstr ""
 #: creche_connect/crecheconnect/doctype/crecheconnect_reshare/crecheconnect_reshare.json:52
 #: creche_connect/crecheconnect/doctype/crecheconnect_resource/crecheconnect_resource.json:59
 #: creche_connect/crecheconnect/doctype/crecheconnect_thread/crecheconnect_thread.json:51
+#: frontend/src/components/AudienceChips.vue
 msgid "Places"
-msgstr ""
+msgstr "जगहें"
 
 #. Label of the poll_section (Section Break) field in DocType 'CrecheConnect
 #. Thread'
@@ -1520,8 +2018,9 @@ msgstr "{0} पर बराबरी: {1}"
 #. Label of the title (Data) field in DocType 'CrecheConnect Thread'
 #: creche_connect/crecheconnect/doctype/crecheconnect_resource/crecheconnect_resource.json:23
 #: creche_connect/crecheconnect/doctype/crecheconnect_thread/crecheconnect_thread.json:35
+#: frontend/src/pages/Resources.vue
 msgid "Title"
-msgstr ""
+msgstr "शीर्षक"
 
 #: frontend/src/App.vue:41 frontend/src/pages/Feed.vue:42
 #: frontend/src/pages/Feed.vue:49
@@ -1691,12 +2190,12 @@ msgstr "आप इस पोस्ट को दोबारा शेयर न
 msgid "You can't see this thread"
 msgstr "आप यह पोस्ट नहीं देख सकते"
 
-#: creche_connect/api.py:679
-msgid "You can't start threads"
+#: creche_connect/api.py:793 frontend/src/pages/Compose.vue:154
+msgid "You can’t start threads"
 msgstr "आप पोस्ट शुरू नहीं कर सकते"
 
-#: frontend/src/pages/Compose.vue:126
-msgid "You can’t start threads"
+#: creche_connect/api.py
+msgid "You can't start threads"
 msgstr "आप पोस्ट शुरू नहीं कर सकते"
 
 #: frontend/src/components/Poll.vue:28
@@ -2187,10 +2686,6 @@ msgstr "{0} अक्षर बाकी"
 #: frontend/src/components/ReshareButton.vue
 msgid "1 character left"
 msgstr "1 अक्षर बाकी"
-
-#: frontend/src/components/ReshareButton.vue
-msgid "1 person matches this selection"
-msgstr "इस चयन से 1 व्यक्ति मेल खाता है"
 
 #: frontend/src/pages/Search.vue
 msgid "Showing the first {0} matches. Add words to narrow it down."

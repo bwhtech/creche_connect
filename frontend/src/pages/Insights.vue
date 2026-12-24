@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Button, FormControl, PageHeader, PageHeaderBackButton, Skeleton, TabButtons, Tooltip, toast, useCall } from 'frappe-ui'
+import { __ } from '../lib/translate'
 import { useMe, tagById, colorOf, errorText, placeById, isMobile } from '../lib/store'
 import StatusPage from '../components/StatusPage.vue'
 
@@ -10,9 +11,9 @@ const BarChart = defineAsyncComponent(() => import('frappe-ui/charts').then((cha
 
 const me = useMe()
 const RANGES = [
-  { label: '7 days', value: '7d' },
-  { label: '30 days', value: '30d' },
-  { label: '90 days', value: '90d' },
+  { label: __('7 days'), value: '7d' },
+  { label: __('30 days'), value: '30d' },
+  { label: __('90 days'), value: '90d' },
 ]
 const range = ref('30d')
 const insights = useCall<any>({
@@ -20,19 +21,19 @@ const insights = useCall<any>({
   params: () => ({ period: range.value }),
   immediate: me.value.admin,
   refetch: true,
-  onError: (e) => toast.error(errorText(e, 'Could not load insights')),
+  onError: (e) => toast.error(errorText(e, __('Could not load insights'))),
 })
 const data = computed(() => insights.data)
 
 const TILES = [
-  ['JK', 'Jammu & Kashmir', 3, 0],
-  ['PB', 'Punjab', 2, 1], ['HP', 'Himachal Pradesh', 3, 1], ['UK', 'Uttarakhand', 4, 1],
-  ['RJ', 'Rajasthan', 1, 2], ['HR', 'Haryana', 2, 2], ['UP', 'Uttar Pradesh', 3, 2], ['BR', 'Bihar', 4, 2], ['SK', 'Sikkim', 5, 2], ['AS', 'Assam', 6, 2], ['AR', 'Arunachal Pradesh', 7, 2],
-  ['GJ', 'Gujarat', 0, 3], ['MP', 'Madhya Pradesh', 1, 3], ['CG', 'Chhattisgarh', 2, 3], ['JH', 'Jharkhand', 3, 3], ['WB', 'West Bengal', 4, 3], ['ML', 'Meghalaya', 5, 3], ['NL', 'Nagaland', 6, 3],
-  ['MH', 'Maharashtra', 1, 4], ['TS', 'Telangana', 2, 4], ['OD', 'Odisha', 3, 4], ['TR', 'Tripura', 5, 4], ['MN', 'Manipur', 6, 4],
-  ['GA', 'Goa', 0, 5], ['KA', 'Karnataka', 1, 5], ['AP', 'Andhra Pradesh', 2, 5], ['MZ', 'Mizoram', 5, 5],
-  ['KL', 'Kerala', 1, 6], ['TN', 'Tamil Nadu', 2, 6],
-]
+  ['JK', __('Jammu & Kashmir'), 3, 0],
+  ['PB', __('Punjab'), 2, 1], ['HP', __('Himachal Pradesh'), 3, 1], ['UK', __('Uttarakhand'), 4, 1],
+  ['RJ', __('Rajasthan'), 1, 2], ['HR', __('Haryana'), 2, 2], ['UP', __('Uttar Pradesh'), 3, 2], ['BR', __('Bihar'), 4, 2], ['SK', __('Sikkim'), 5, 2], ['AS', __('Assam'), 6, 2], ['AR', __('Arunachal Pradesh'), 7, 2],
+  ['GJ', __('Gujarat'), 0, 3], ['MP', __('Madhya Pradesh'), 1, 3], ['CG', __('Chhattisgarh'), 2, 3], ['JH', __('Jharkhand'), 3, 3], ['WB', __('West Bengal'), 4, 3], ['ML', __('Meghalaya'), 5, 3], ['NL', __('Nagaland'), 6, 3],
+  ['MH', __('Maharashtra'), 1, 4], ['TS', __('Telangana'), 2, 4], ['OD', __('Odisha'), 3, 4], ['TR', __('Tripura'), 5, 4], ['MN', __('Manipur'), 6, 4],
+  ['GA', __('Goa'), 0, 5], ['KA', __('Karnataka'), 1, 5], ['AP', __('Andhra Pradesh'), 2, 5], ['MZ', __('Mizoram'), 5, 5],
+  ['KL', __('Kerala'), 1, 6], ['TN', __('Tamil Nadu'), 2, 6],
+] as const
 const stateName = (code: string) => placeById(code)?.name ?? code
 
 const nf = new Intl.NumberFormat('en-IN')
@@ -51,30 +52,30 @@ const kpis = computed(() => {
   const delta = (key: string, count = false) => {
     if (p[key] == null || (count && !p[key])) return null
     const d = k[key] - p[key]
-    const text = !d
-      ? 'No change'
-      : !count
-        ? `${d > 0 ? '+' : ''}${Math.round(d * 100)} pts`
-        : p[key] < 20
-          ? `${Math.abs(d)} ${d > 0 ? 'more' : 'fewer'}`
-          : `${d > 0 ? '+' : ''}${Math.round((d / p[key]) * 100)}%`
+    let text: string
+    if (!d) text = __('No change')
+    else if (!count) {
+      const points = Math.round(d * 100)
+      text = d > 0 ? __('+{0} pts', points) : __('{0} pts', points)
+    } else if (p[key] < 20) text = d > 0 ? __('{0} more', d) : __('{0} fewer', -d)
+    else text = `${d > 0 ? '+' : ''}${pct(d / p[key])}`
     return { sign: Math.sign(d), text }
   }
   return [
-    { label: 'Threads started', value: nf.format(k.threads), delta: delta('threads', true) },
-    { label: 'People reached', value: nf.format(k.reached), delta: delta('reached', true) },
-    { label: 'Seen rate', value: pct(k.seenRate), delta: delta('seenRate') },
+    { label: __('Threads started'), value: nf.format(k.threads), delta: delta('threads', true) },
+    { label: __('People reached'), value: nf.format(k.reached), delta: delta('reached', true) },
+    { label: __('Seen rate'), value: pct(k.seenRate), delta: delta('seenRate') },
     k.ackDue
-      ? { label: 'Acknowledged', value: pct(k.ackRate), delta: p.ackDue ? delta('ackRate') : null }
-      : { label: 'Acknowledged', value: '—', delta: null, note: 'No one was asked' },
-    { label: 'Reactions', value: nf.format(k.reactions), delta: delta('reactions', true) },
+      ? { label: __('Acknowledged'), value: pct(k.ackRate), delta: p.ackDue ? delta('ackRate') : null }
+      : { label: __('Acknowledged'), value: '—', delta: null, note: __('No one was asked') },
+    { label: __('Reactions'), value: nf.format(k.reactions), delta: delta('reactions', true) },
   ]
 })
 
 const METRICS = [
-  { label: 'Seen rate', value: 'seenRate', fmt: pct },
-  { label: 'People reached', value: 'reach', fmt: nf.format },
-  { label: 'Reactions', value: 'reactions', fmt: nf.format },
+  { label: __('Seen rate'), value: 'seenRate', fmt: pct },
+  { label: __('People reached'), value: 'reach', fmt: nf.format },
+  { label: __('Reactions'), value: 'reactions', fmt: nf.format },
 ]
 const metric = ref('seenRate')
 const metricDef = computed(() => METRICS.find((m) => m.value === metric.value))
@@ -99,7 +100,7 @@ const sel = computed(() => stateByCode.value[selected.value])
 const districts = computed(() => data.value?.districts[selected.value] ?? [])
 const maxDistrict = computed(() => Math.max(1, ...districts.value.map((d) => d.reach)))
 
-const topics = computed(() => data.value.topics.map((t) => ({ topic: t.tag, Reactions: t.reactions })))
+const topics = computed(() => data.value.topics.map((t) => ({ topic: __(t.tag), Reactions: t.reactions })))
 const stateBars = computed(() =>
   states.value.map((s) => ({ state: stateName(s.code), Reached: s.reach, Seen: Math.round(s.reach * s.seenRate) })),
 )
@@ -110,18 +111,18 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
   <div class="flex h-full flex-col">
     <PageHeader>
       <PageHeaderBackButton v-if="isMobile" class="-ml-2" :fallback-route="{ path: '/you' }" />
-      <h1 class="text-2xl font-semibold text-ink-gray-9">Insights</h1>
+      <h1 class="text-2xl font-semibold text-ink-gray-9">{{ __('Insights') }}</h1>
       <div v-if="me.admin" class="ml-auto">
         <TabButtons v-model="range" :options="RANGES" />
       </div>
     </PageHeader>
 
-    <StatusPage v-if="!me.admin" icon="lucide-lock" title="Insights are for admins">
-      <Button label="Back to feed" route="/" class="mt-2" />
+    <StatusPage v-if="!me.admin" icon="lucide-lock" :title="__('Insights are for admins')">
+      <Button :label="__('Back to feed')" route="/" class="mt-2" />
     </StatusPage>
 
-    <StatusPage v-else-if="!data && insights.error" icon="lucide-wifi-off" title="Could not load insights" text="Check your connection and try again.">
-      <Button label="Try again" class="mt-2" :loading="insights.loading" @click="insights.reload()" />
+    <StatusPage v-else-if="!data && insights.error" icon="lucide-wifi-off" :title="__('Could not load insights')" :text="__('Check your connection and try again.')">
+      <Button :label="__('Try again')" class="mt-2" :loading="insights.loading" @click="insights.reload()" />
     </StatusPage>
 
     <div v-else-if="!data" data-testid="insights-loading-skeleton" class="min-h-0 flex-1 overflow-y-auto">
@@ -166,20 +167,20 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
             </div>
             <div v-else-if="k.note" class="mt-1 text-xs text-ink-gray-6">{{ k.note }}</div>
           </div>
-          <p class="col-span-2 border-t border-outline-gray-1 px-4 py-3 text-xs sm:px-5 text-ink-gray-6 sm:col-span-5 sm:!border-l-0">Changes compare with the previous {{ range.replace('d', ' days') }}. Seen rate: people reached who opened the thread. Acknowledged: people asked to acknowledge who did.</p>
+          <p class="col-span-2 border-t border-outline-gray-1 px-4 py-3 text-xs sm:px-5 text-ink-gray-6 sm:col-span-5 sm:!border-l-0">{{ __('Changes compare with the previous {0} days. Seen rate: people reached who opened the thread. Acknowledged: people asked to acknowledge who did.', parseInt(range)) }}</p>
         </div>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <section class="rounded-5 border border-outline-gray-1 p-5">
             <div class="flex flex-wrap items-start gap-3">
               <div>
-                <h2 class="text-lg-semibold text-ink-gray-9">Reach across India</h2>
-                <p class="mt-0.5 text-sm text-ink-gray-6">One tile per state. Pick a state to see its districts.</p>
+                <h2 class="text-lg-semibold text-ink-gray-9">{{ __('Reach across India') }}</h2>
+                <p class="mt-0.5 text-sm text-ink-gray-6">{{ __('One tile per state. Pick a state to see its districts.') }}</p>
               </div>
               <TabButtons v-model="metric" class="shrink-0 sm:ml-auto" :options="METRICS" />
             </div>
 
-            <div class="mt-6 grid grid-cols-8 gap-1.5" role="group" aria-label="Map of programme states">
+            <div class="mt-6 grid grid-cols-8 gap-1.5" role="group" :aria-label="__('Map of programme states')">
               <template v-for="[code, name, col, row] in TILES" :key="code">
                 <Tooltip
                   v-if="stateByCode[code]"
@@ -202,16 +203,16 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
                   v-else-if="placeById(code)"
                   class="flex aspect-square flex-col items-center justify-center rounded-4 border border-outline-gray-3 bg-surface-gray-2 text-ink-gray-7"
                   :style="{ gridColumnStart: col + 1, gridRowStart: row + 1 }"
-                  :title="`${name}: no reach in this period`"
+                  :title="__('{0}: no reach in this period', name)"
                 >
                   <span class="text-sm-semibold">{{ code }}</span>
-                  <span class="text-2xs">No reach</span>
+                  <span class="text-2xs">{{ __('No reach') }}</span>
                 </div>
                 <div
                   v-else
                   class="flex aspect-square items-center justify-center rounded-4 border border-dashed border-outline-gray-2 text-2xs text-ink-gray-4"
                   :style="{ gridColumnStart: col + 1, gridRowStart: row + 1 }"
-                  :title="`${name}: not in the programme`"
+                  :title="__('{0}: not in the programme', name)"
                 >
                   {{ code }}
                 </div>
@@ -220,71 +221,71 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
 
             <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-gray-6">
               <span v-if="extent[1]" class="flex items-center gap-2">
-                <span class="tabular-nums">{{ metric === 'seenRate' ? 'Above 0%' : legendStops[0] }}</span>
+                <span class="tabular-nums">{{ metric === 'seenRate' ? __('Above 0%') : legendStops[0] }}</span>
                 <span class="flex overflow-hidden rounded-full"><span v-for="s in STEPS" :key="s" class="h-2 w-8" :class="s" /></span>
                 <span class="tabular-nums">{{ legendStops[1] }}</span>
               </span>
-              <span class="flex items-center gap-1.5"><span class="size-3 rounded-1 border border-outline-gray-3 bg-surface-gray-2" />{{ metricDef.fmt(0) }} or no reach</span>
-              <span class="flex items-center gap-1.5"><span class="size-3 rounded-1 border border-dashed border-outline-gray-2" />Not in the programme</span>
+              <span class="flex items-center gap-1.5"><span class="size-3 rounded-1 border border-outline-gray-3 bg-surface-gray-2" />{{ __('{0} or no reach', metricDef.fmt(0)) }}</span>
+              <span class="flex items-center gap-1.5"><span class="size-3 rounded-1 border border-dashed border-outline-gray-2" />{{ __('Not in the programme') }}</span>
             </div>
           </section>
 
           <section v-if="sel" class="self-start rounded-5 border border-outline-gray-1 p-4 sm:p-5 max-lg:order-first">
-            <FormControl v-if="isMobile" label="State" type="select" :model-value="selected" :options="states.map((s) => ({ label: stateName(s.code), value: s.code }))" aria-label="State" @update:model-value="picked = $event" />
+            <FormControl v-if="isMobile" :label="__('State')" type="select" :model-value="selected" :options="states.map((s) => ({ label: stateName(s.code), value: s.code }))" :aria-label="__('State')" @update:model-value="picked = $event" />
             <h2 v-else class="text-lg-semibold text-ink-gray-9">{{ stateName(selected) }}</h2>
             <div class="mt-4 grid grid-cols-3 divide-x divide-outline-gray-1">
               <div class="pr-4">
-                <div class="text-xs text-ink-gray-6">Reached</div>
+                <div class="text-xs text-ink-gray-6">{{ __('Reached') }}</div>
                 <div class="mt-1 text-xl text-ink-gray-9 tabular-nums">{{ nf.format(sel.reach) }}</div>
               </div>
               <div class="px-4">
-                <div class="text-xs text-ink-gray-6">Seen</div>
+                <div class="text-xs text-ink-gray-6">{{ __('Seen') }}</div>
                 <div class="mt-1 text-xl text-ink-gray-9 tabular-nums">{{ pct(sel.seenRate) }}</div>
               </div>
               <div class="pl-4">
-                <div class="text-xs text-ink-gray-6">Acknowledged</div>
+                <div class="text-xs text-ink-gray-6">{{ __('Acknowledged') }}</div>
                 <div class="mt-1 text-xl text-ink-gray-9 tabular-nums">{{ sel.ackDue ? pct(sel.ackRate) : '—' }}</div>
-                <div v-if="!sel.ackDue" class="text-xs leading-tight text-ink-gray-6">No one was asked</div>
+                <div v-if="!sel.ackDue" class="text-xs leading-tight text-ink-gray-6">{{ __('No one was asked') }}</div>
               </div>
             </div>
 
-            <div class="mt-6 text-sm text-ink-gray-6">People reached by district</div>
-            <div class="text-xs text-ink-gray-5">Bars compare with the largest district.</div>
+            <div class="mt-6 text-sm text-ink-gray-6">{{ __('People reached by district') }}</div>
+            <div class="text-xs text-ink-gray-5">{{ __('Bars compare with the largest district.') }}</div>
             <div class="mt-3 space-y-3">
               <div v-for="d in districts" :key="d.id" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto]">
                 <span class="truncate text-sm text-ink-gray-8">{{ placeById(d.id)?.name ?? d.id }}</span>
                 <div class="h-2 rounded-full bg-surface-gray-2 max-sm:order-last max-sm:col-span-2">
                   <div class="h-2 rounded-full bg-surface-blue-5" :style="{ width: `${(d.reach / maxDistrict) * 100}%` }" />
                 </div>
-                <span class="text-right text-xs text-ink-gray-6 tabular-nums">{{ nf.format(d.reach) }} · {{ pct(d.seenRate) }} seen</span>
+                <span class="text-right text-xs text-ink-gray-6 tabular-nums">{{ nf.format(d.reach) }} · {{ __('{0} seen', pct(d.seenRate)) }}</span>
               </div>
             </div>
           </section>
         </div>
 
         <section class="rounded-5 border border-outline-gray-1 p-5">
-          <h2 class="text-lg-semibold text-ink-gray-9">New readers</h2>
-          <p class="mt-0.5 text-sm text-ink-gray-6">{{ data.step === 'week' ? 'Per week' : 'Per day' }}, people opening a thread for the first time</p>
+          <h2 class="text-lg-semibold text-ink-gray-9">{{ __('New readers') }}</h2>
+          <p class="mt-0.5 text-sm text-ink-gray-6">{{ data.step === 'week' ? __('Per week, people opening a thread for the first time') : __('Per day, people opening a thread for the first time') }}</p>
           <div class="mt-4 h-64">
-            <AreaChart :data="data.engagement" x="date" y="people" />
+            <AreaChart :data="data.engagement" x="date" y="people" :series-config="{ people: { label: __('People') } }" />
           </div>
         </section>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <section class="rounded-5 border border-outline-gray-1 p-5">
-            <h2 class="text-lg-semibold text-ink-gray-9">Reactions by topic</h2>
-            <p class="mt-0.5 text-sm text-ink-gray-6">Which tags people respond to most</p>
+            <h2 class="text-lg-semibold text-ink-gray-9">{{ __('Reactions by topic') }}</h2>
+            <p class="mt-0.5 text-sm text-ink-gray-6">{{ __('Which tags people respond to most') }}</p>
             <div class="mt-4 h-64">
-              <BarChart :data="topics" x="topic" y="Reactions" />
+              <BarChart :data="topics" x="topic" y="Reactions" :series-config="{ Reactions: { label: __('Reactions') } }" />
             </div>
           </section>
 
           <section class="rounded-5 border border-outline-gray-1 p-5">
-            <h2 class="text-lg-semibold text-ink-gray-9">Reach by designation</h2>
-            <p class="mt-0.5 text-sm text-ink-gray-6">Unique people who received at least one thread</p>
+            <h2 class="text-lg-semibold text-ink-gray-9">{{ __('Reach by designation') }}</h2>
+            <p class="mt-0.5 text-sm text-ink-gray-6">{{ __('Unique people who received at least one thread') }}</p>
             <div class="mt-5 space-y-4">
               <div v-for="d in data.designations" :key="d.name" class="grid grid-cols-[9.5rem_minmax(0,1fr)_4rem] items-center gap-3">
-                <span class="truncate text-sm text-ink-gray-8">{{ d.name }}</span>
+                <span class="truncate text-sm text-ink-gray-8">{{ __(d.name) }}</span>
                 <div class="h-2 rounded-full bg-surface-gray-2">
                   <div class="h-2 rounded-full bg-surface-blue-5" :style="{ width: `${(d.people / maxDesignation) * 100}%` }" />
                 </div>
@@ -295,18 +296,18 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
         </div>
 
         <section class="rounded-5 border border-outline-gray-1 p-5">
-          <h2 class="text-lg-semibold text-ink-gray-9">Reached and seen, by state</h2>
-          <p class="mt-0.5 text-sm text-ink-gray-6">The gap is people who got a thread but never opened it</p>
+          <h2 class="text-lg-semibold text-ink-gray-9">{{ __('Reached and seen, by state') }}</h2>
+          <p class="mt-0.5 text-sm text-ink-gray-6">{{ __('The gap is people who got a thread but never opened it') }}</p>
           <div class="mt-4 h-72">
-            <BarChart :data="stateBars" x="state" :y="['Reached', 'Seen']" />
+            <BarChart :data="stateBars" x="state" :y="['Reached', 'Seen']" :series-config="{ Reached: { label: __('Reached') }, Seen: { label: __('Seen') } }" />
           </div>
         </section>
 
         <section class="rounded-5 border border-outline-gray-1">
           <div class="px-5 pt-5 pb-3">
-            <h2 class="text-lg-semibold text-ink-gray-9">Most reacted threads</h2>
+            <h2 class="text-lg-semibold text-ink-gray-9">{{ __('Most reacted threads') }}</h2>
           </div>
-          <p v-if="!data.topThreads.length" class="px-5 pb-5 text-sm text-ink-gray-6">No reactions in this period yet.</p>
+          <p v-if="!data.topThreads.length" class="px-5 pb-5 text-sm text-ink-gray-6">{{ __('No reactions in this period yet.') }}</p>
           <div class="divide-y divide-outline-gray-1">
             <RouterLink
               v-for="(t, i) in data.topThreads"
@@ -327,8 +328,8 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
                   </span>
                 </div>
               </div>
-              <span class="text-right text-sm text-ink-gray-7 tabular-nums">{{ nf.format(t.reactions) }} reactions</span>
-              <span class="text-right text-sm text-ink-gray-7 tabular-nums">{{ pct(t.seenRate) }} seen</span>
+              <span class="text-right text-sm text-ink-gray-7 tabular-nums">{{ t.reactions === 1 ? __('1 reaction') : __('{0} reactions', nf.format(t.reactions)) }}</span>
+              <span class="text-right text-sm text-ink-gray-7 tabular-nums">{{ __('{0} seen', pct(t.seenRate)) }}</span>
             </RouterLink>
           </div>
         </section>

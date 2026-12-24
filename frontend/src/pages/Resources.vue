@@ -41,8 +41,8 @@ const picker = ref<HTMLInputElement>()
 const linking = ref(false)
 const zone = ref<HTMLElement>()
 const SOURCES = [
-  { label: 'My device', icon: 'lucide-monitor', go: () => picker.value?.click() },
-  { label: 'Link', icon: 'lucide-link', go: () => (linking.value = true) },
+  { label: __('My device'), icon: 'lucide-monitor', go: () => picker.value?.click() },
+  { label: __('Link'), icon: 'lucide-link', go: () => (linking.value = true) },
 ]
 
 async function uploadFiles(files: FileList | File[] | null | undefined) {
@@ -86,8 +86,8 @@ function openEdit(r) {
 }
 async function save() {
   addLink()
-  if (!form.value.title.trim() || !form.value.files.length) return toast.error('Add a title and at least one file or link')
-  if (restricted.value && !form.value.places.length) return toast.error('Pick at least one place, or turn off the limit')
+  if (!form.value.title.trim() || !form.value.files.length) return toast.error(__('Add a title and at least one file or link'))
+  if (restricted.value && !form.value.places.length) return toast.error(__('Pick at least one place, or turn off the limit'))
   if (!restricted.value) Object.assign(form.value, { places: [], designations: [] })
   if (form.value.kind !== 'Course') form.value.kind = guessKind(form.value.files[0].url)
   saving.value = true
@@ -95,17 +95,17 @@ async function save() {
     if (editing.value) await updateResource(editing.value, { ...form.value })
     else pick(await addResource({ ...form.value }))
     showNew.value = false
-    toast.success(editing.value ? 'Resource updated' : 'Resource added')
+    toast.success(editing.value ? __('Resource updated') : __('Resource added'))
   } catch (e) {
-    toast.error(errorText(e, editing.value ? 'Could not update the resource' : 'Could not add the resource'))
+    toast.error(errorText(e, editing.value ? __('Could not update the resource') : __('Could not add the resource')))
   } finally {
     saving.value = false
   }
 }
 const confirmingDelete = ref(false)
 const deleteActions = [
-  { label: 'Cancel', onClick: ({ close }) => close() },
-  { label: 'Delete', variant: 'solid', theme: 'red', onClick: remove },
+  { label: __('Cancel'), onClick: ({ close }) => close() },
+  { label: __('Delete'), variant: 'solid', theme: 'red', onClick: remove },
 ]
 async function remove({ close }) {
   try {
@@ -113,15 +113,15 @@ async function remove({ close }) {
     close()
     showNew.value = false
     pick(null)
-    toast.success('Resource deleted')
+    toast.success(__('Resource deleted'))
   } catch (e) {
-    toast.error(errorText(e, 'Could not delete the resource'))
+    toast.error(errorText(e, __('Could not delete the resource')))
   }
 }
 function togglePin(r, pinned: boolean) {
   setPinned(r, pinned).catch(() => {
     r.pinned = !pinned
-    toast.error('Could not update the resource')
+    toast.error(__('Could not update the resource'))
   })
 }
 </script>
@@ -204,17 +204,17 @@ function togglePin(r, pinned: boolean) {
       </div>
     </div>
 
-    <Dialog v-model:open="showNew" :title="editing ? 'Edit resource' : 'Add resource'">
+    <Dialog v-model:open="showNew" :title="editing ? __('Edit resource') : __('Add resource')">
       <div class="-mx-4 max-h-[70dvh] space-y-4 overflow-y-auto overscroll-contain px-4 sm:-mx-6 sm:px-6">
-        <FormControl v-model="form.title" label="Title" required />
-        <FormControl v-model="form.description" label="Short description" placeholder="Optional" />
+        <FormControl v-model="form.title" :label="__('Title')" required />
+        <FormControl v-model="form.description" :label="__('Short description')" :placeholder="__('Optional')" />
         <div>
-          <div class="mb-1.5 text-xs text-ink-gray-6">Files and links</div>
+          <div class="mb-1.5 text-xs text-ink-gray-6">{{ __('Files and links') }}</div>
           <div v-if="form.files.length" class="mb-2 divide-y divide-outline-gray-1 rounded-4 border border-outline-gray-2">
             <div v-for="(f, i) in form.files" :key="f.url + i" class="flex items-center gap-2 px-2 py-1.5">
               <span :class="fileIcon(f)" class="size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
-              <TextInput v-model="f.label" class="min-w-0 flex-1" variant="ghost" :placeholder="fileLabel({ url: f.url })" aria-label="File name" />
-              <Button size="sm" variant="ghost" icon="lucide-x" aria-label="Remove file" @click="form.files.splice(i, 1)" />
+              <TextInput v-model="f.label" class="min-w-0 flex-1" variant="ghost" :placeholder="fileLabel({ url: f.url })" :aria-label="__('File name')" />
+              <Button size="sm" variant="ghost" icon="lucide-x" :aria-label="__('Remove file')" @click="form.files.splice(i, 1)" />
             </div>
           </div>
           <div
@@ -223,12 +223,12 @@ function togglePin(r, pinned: boolean) {
             :class="isOverDropZone ? 'border-outline-gray-4 bg-surface-gray-2' : 'border-outline-gray-3'"
           >
             <div v-if="linking" class="flex gap-2">
-              <TextInput v-model="link" class="flex-1" placeholder="https://" aria-label="Link" autofocus @keydown.enter="addLink" />
-              <Button variant="solid" theme="gray" label="Add link" @click="addLink" />
-              <Button icon="lucide-x" aria-label="Cancel link" @click="linking = false" />
+              <TextInput v-model="link" class="flex-1" placeholder="https://" :aria-label="__('Link')" autofocus @keydown.enter="addLink" />
+              <Button variant="solid" theme="gray" :label="__('Add link')" @click="addLink" />
+              <Button icon="lucide-x" :aria-label="__('Cancel link')" @click="linking = false" />
             </div>
             <template v-else>
-              <p class="text-p-sm text-ink-gray-6">{{ isUploading ? `Uploading ${progress}%…` : 'Drag and drop files here or add from' }}</p>
+              <p class="text-p-sm text-ink-gray-6">{{ isUploading ? __('Uploading {0}%…', progress) : __('Drag and drop files here or add from') }}</p>
               <div class="mt-4 flex justify-center gap-8">
                 <button
                   v-for="s in SOURCES"
@@ -249,21 +249,21 @@ function togglePin(r, pinned: boolean) {
           </div>
         </div>
         <div>
-          <Switch v-model="restricted" label="Only some places and designations" description="Leave off to show it to every member" />
+          <Switch v-model="restricted" :label="__('Only some places and designations')" :description="__('Leave off to show it to every member')" />
           <GeoPicker v-if="restricted" v-model="form" class="mt-3" />
         </div>
         <div class="sticky bottom-0 flex justify-end gap-2 bg-surface-elevation-1 pt-2">
-          <Button v-if="editing" class="mr-auto" theme="red" icon-left="lucide-trash-2" label="Delete" @click="confirmingDelete = true" />
-          <Button label="Cancel" @click="showNew = false" />
-          <Button variant="solid" theme="gray" :label="editing ? 'Save' : 'Add'" :loading="saving" :disabled="isUploading" @click="save" />
+          <Button v-if="editing" class="mr-auto" theme="red" icon-left="lucide-trash-2" :label="__('Delete')" @click="confirmingDelete = true" />
+          <Button :label="__('Cancel')" @click="showNew = false" />
+          <Button variant="solid" theme="gray" :label="editing ? __('Save') : __('Add')" :loading="saving" :disabled="isUploading" @click="save" />
         </div>
       </div>
     </Dialog>
 
     <Dialog
       v-model:open="confirmingDelete"
-      title="Delete this resource?"
-      message="It will be removed from the resources list and the sidebar."
+      :title="__('Delete this resource?')"
+      :message="__('It will be removed from the resources list and the sidebar.')"
       icon="lucide-trash-2"
       theme="red"
       :actions="deleteActions"

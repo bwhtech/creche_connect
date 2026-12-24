@@ -39,7 +39,7 @@ function pick(emoji: string) {
       v-if="isMobile && entries.length"
       type="button"
       :class="pillClass(reactedByMe)"
-      :aria-label="`${total} reactions`"
+      :aria-label="total === 1 ? __('1 reaction') : __('{0} reactions', total)"
       @click="open = true"
     >
       <span class="whitespace-nowrap text-sm leading-none">{{ entries.slice(0, 3).map(([emoji]) => emoji).join('') }}</span>
