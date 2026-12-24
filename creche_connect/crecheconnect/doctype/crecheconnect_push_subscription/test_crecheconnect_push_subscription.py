@@ -137,6 +137,12 @@ class IntegrationTestCrecheConnectPush(IntegrationTestCase):
 		frappe.set_user(self.volunteer)
 		push.subscribe(device(self.volunteer))
 
+	def test_one_unreachable_device_does_not_stop_the_rest(self):
+		thread = self.post(self.lead, [self.state])
+		with patch("creche_connect.push.webpush", side_effect=ConnectionError) as webpush:
+			push.thread_created(thread)
+		self.assertEqual(webpush.call_count, 2)
+
 	def test_only_real_push_services_are_accepted(self):
 		frappe.set_user(self.volunteer)
 		for endpoint in (

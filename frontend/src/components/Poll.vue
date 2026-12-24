@@ -6,7 +6,7 @@ import { errorText, online, reachOf, remindPoll, userById, vote, when } from '..
 
 const props = defineProps<{ thread: any }>()
 const poll = computed(() => props.thread.poll)
-const reach = computed(() => reachOf(props.thread))
+const reach = computed(() => reachOf({ ...props.thread, authorId: null }))
 const showResults = computed(() => poll.value.closed || poll.value.voted || poll.value.canManage)
 const top = computed(() => Math.max(0, ...poll.value.options.map((o) => o.count)))
 const leaders = computed(() => (top.value ? poll.value.options.filter((o) => o.count === top.value) : []))
@@ -94,7 +94,7 @@ async function remind() {
           {{ o.label }}
         </span>
         <template v-if="showResults">
-          <span class="relative shrink-0 text-xs font-medium text-ink-gray-6 tabular-nums">
+          <span class="relative shrink-0 text-xs font-medium text-ink-gray-7 tabular-nums">
             {{ o.count === 1 ? __('1 vote') : __('{0} votes', o.count) }}<span class="max-sm:hidden"> • {{ pct(o) }}%</span>
           </span>
           <Tooltip v-if="o.voters.length" :text="names(o.voters).join(', ')">

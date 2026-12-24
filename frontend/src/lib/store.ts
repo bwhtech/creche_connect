@@ -129,7 +129,7 @@ export const matchesGeo = (u, geo) =>
   geo.places.some((p) => inPlace(u.place, p)) &&
   (!geo.designations.length || geo.designations.includes(u.designation))
 export const audienceOf = (geo, authorId?: string) => activeUsers.value.filter((u) => u.id === authorId || matchesGeo(u, geo))
-export const reachOf = (a) => audienceOf(a.geo).length
+export const reachOf = (a) => activeUsers.value.filter((u) => u.id !== a.authorId && [a.geo, ...(a.reshareGeos ?? [])].some((g) => matchesGeo(u, g))).length
 const reachById = computed(() => Object.fromEntries(state.threads.map((t) => [t.id, reachOf(t)])))
 export const threadReach = (t) => reachById.value[t.id] ?? reachOf(t)
 export const allowedPlaces = (u) =>
@@ -506,8 +506,13 @@ export async function setNotify(t, notify: '' | 'Follow' | 'Mute') {
 }
 
 export async function setSaved(t, saved: boolean) {
-  await post('creche_connect.api.set_saved', { name: t.id, saved })
   for (const x of copies(t)) x.saved = saved
+  try {
+    await post('creche_connect.api.set_saved', { name: t.id, saved })
+  } catch (e) {
+    for (const x of copies(t)) x.saved = !saved
+    throw e
+  }
   if (!saved && state.feed.filter === 'saved') {
     dropRow(t.id)
     loadCounts()

@@ -85,6 +85,8 @@ def push(bodies: dict, title: str, url: str):
 				frappe.db.delete(SUBSCRIPTION, s.name)
 			else:
 				frappe.log_error("CrecheConnect push failed")
+		except Exception:
+			frappe.log_error("CrecheConnect push failed")
 
 
 def preview(html: str | None) -> str:
