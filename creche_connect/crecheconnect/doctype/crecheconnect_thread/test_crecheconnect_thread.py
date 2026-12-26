@@ -336,6 +336,37 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertEqual(api.get_thread(name)["seenBy"], [self.volunteer])
 		self.assertNotIn(name, self.feed(filter="unread"))
 
+	def test_people_who_left_the_audience_stop_counting(self):
+		name = self.post(self.lead, [self.district], ack_required=True)
+		for user in (self.coordinator, self.volunteer):
+			frappe.set_user(user)
+			api.acknowledge(name)
+
+		def counted():
+			frappe.set_user(self.lead)
+			thread = api.get_thread(name)
+			return set(thread["seenBy"]), set(thread["acks"])
+
+		def move(to):
+			frappe.db.set_value("CrecheConnect Member", {"user": self.volunteer}, "place", to)
+
+		self.addCleanup(move, self.block)
+		self.assertEqual(counted(), ({self.coordinator, self.volunteer},) * 2)
+		move(self.other_state)
+		self.assertEqual(counted(), ({self.coordinator},) * 2)
+		move(self.block)
+		self.assertEqual(counted(), ({self.coordinator, self.volunteer},) * 2)
+
+	def test_undoing_a_reshare_drops_the_people_it_reached(self):
+		name = self.post(self.lead, [self.state], designations=["Test coordinator"])
+		frappe.set_user(self.coordinator)
+		api.toggle_reshare(name, places=[self.district])
+		frappe.set_user(self.volunteer)
+		api.mark_read(name)
+		frappe.set_user(self.coordinator)
+		self.assertEqual(api.get_thread(name)["seenBy"], [self.volunteer])
+		self.assertEqual(api.toggle_reshare(name)["seenBy"], [])
+
 	def test_deleting_a_reply_updates_the_thread(self):
 		name = self.post(self.lead, [self.state])
 		frappe.set_user(self.volunteer)

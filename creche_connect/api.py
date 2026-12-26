@@ -479,9 +479,12 @@ def doc_audience(doc) -> set[str]:
 	return set(audience_users(doc.places, doc.designations)) if doc.places else set()
 
 
-def thread_audience(name: str) -> set[str]:
-	thread = load_threads({"name": name})[0]
+def full_audience(thread) -> set[str]:
 	return set().union(*(doc_audience(d) for d in (thread, *thread.reshares.values())))
+
+
+def thread_audience(name: str) -> set[str]:
+	return full_audience(load_threads({"name": name})[0])
 
 
 def refresh_last_activity(thread: str):
@@ -807,18 +810,23 @@ def load_replies(thread: str, before: int | None = None, limit: int = REPLY_PAGE
 	}
 
 
+def serialize_with_readers(doc, me) -> dict:
+	thread = serialize([doc], me)[0]
+	audience = full_audience(doc) - {doc.owner}
+	seen = frappe.get_all(
+		"CrecheConnect Thread Visit",
+		filters={"thread": doc.name, "last_visit": ["is", "set"]},
+		pluck="user",
+	)
+	thread["seenBy"] = [u for u in seen if u in audience]
+	thread["acks"] = [u for u in thread["acks"] if u in audience]
+	return thread
+
+
 @frappe.whitelist(methods=["GET"])
 def get_thread(name: str) -> dict:
 	me = get_me()
-	doc = get_visible_thread(name, me)
-	thread = serialize([doc], me)[0]
-	thread["seenBy"] = frappe.get_all(
-		"CrecheConnect Thread Visit",
-		filters={"thread": name, "user": ["!=", doc.owner], "last_visit": ["is", "set"], **ACTIVE_USER},
-		pluck="user",
-	)
-	thread.update(load_replies(name))
-	return thread
+	return {**serialize_with_readers(get_visible_thread(name, me), me), **load_replies(name)}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -982,7 +990,7 @@ def toggle_reshare(
 			}
 		).insert(ignore_permissions=True)
 	notify_audience(thread)
-	return serialize(load_threads({"name": thread}), me)[0]
+	return serialize_with_readers(load_threads({"name": thread})[0], me)
 
 
 def get_open_poll(thread: str, me, option: str | None = None, manage: bool = False):
