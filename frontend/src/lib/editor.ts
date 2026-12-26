@@ -3,14 +3,19 @@ import { Plugin } from '@tiptap/pm/state'
 import { RichTextKit } from 'frappe-ui/editor'
 import { Audio } from './audio'
 import { __ } from './translate'
-import { DESIGNATIONS, state, uploadFunction } from './store'
+import { DESIGNATIONS, errorText, state, uploadFunction } from './store'
 
 const mentionItems = (people: any[]) => [
   ...DESIGNATIONS.value.filter((d) => people.some((u) => u.designation === d)).map((d) => ({ label: __(d), value: `designation:${d}`, group: __('Groups') })),
   ...people.map((u) => ({ label: u.name, value: u.id, group: __('People') })),
 ]
-const pdfOnly: typeof uploadFunction = (file, o) =>
-  file.type === 'application/pdf' ? uploadFunction(file, o) : Promise.reject(new Error(__('Only PDF files can be attached')))
+export const isDocument = (file: File) => /\.(pdf|docx?|xlsx?)$/i.test(file.name)
+const documentsOnly: typeof uploadFunction = async (file, o) => {
+  if (!isDocument(file)) throw new Error(__('Only PDF, Word and Excel files can be attached'))
+  return uploadFunction(file, o).catch((e) => {
+    throw new Error(errorText(e, __('Could not upload {0}', file.name)))
+  })
+}
 
 const KeepCaretBesideImage = Extension.create({
   name: 'keepCaretBesideImage',
@@ -25,7 +30,7 @@ export const editorKit = (people: () => any[]) => [
     image: { uploadFunction },
     contentPaste: { uploadFunction },
     video: { uploadFunction, HTMLAttributes: { preload: 'metadata' } },
-    attachment: { uploadFunction: pdfOnly },
+    attachment: { uploadFunction: documentsOnly },
     mention: { items: () => mentionItems(people().filter((u) => u.id !== state.me?.id)) },
   }),
   Audio,

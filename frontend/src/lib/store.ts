@@ -176,6 +176,7 @@ export async function shareThread(t) {
   }
 }
 export const isBlank = (html: string) => !excerpt(html) && !/<(img|audio|video)/.test(html)
+export const isUploading = (html: string) => /<(a(?=[^>]*\sdata-attachment)|img|video)(?![^>]*\ssrc=)[^>]*>/.test(html)
 export const withPreviews = (html: string, first = false) =>
   (first ? html.replace('<img ', '<img fetchpriority="high" ') : html)
     .replace(/<img (?!fetchpriority)/g, '<img loading="lazy" ')

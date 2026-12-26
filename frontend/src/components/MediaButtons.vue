@@ -2,6 +2,7 @@
 import { ref, onBeforeUnmount, watchEffect } from 'vue'
 import { Button, Tooltip, toast } from 'frappe-ui'
 import { uploadFunction, errorText } from '../lib/store'
+import { isDocument } from '../lib/editor'
 import { __ } from '../lib/translate'
 
 const props = defineProps<{ editor: any }>()
@@ -15,11 +16,21 @@ const inserting = ref(false)
 watchEffect((onCleanup) => {
   const editor = props.editor
   if (!editor?.on) return
+  let failed = new Set<string>()
   const check = () => {
     let found = false
-    editor.state.doc.descendants((n) => !(found ||= !!n.attrs.loading))
+    const failing = new Set<string>()
+    editor.state.doc.descendants(({ type, attrs }) => {
+      found ||= !!attrs.loading || ('src' in attrs && !attrs.src)
+      if (type.name !== 'attachment' || attrs.src || attrs.loading) return
+      const id = attrs.uploadId ?? attrs.fileName
+      failing.add(id)
+      if (!failed.has(id)) toast.error(attrs.error ?? __('Could not upload {0}', attrs.fileName), { description: __('Try again, or delete the file to post.') })
+    })
+    failed = failing
     inserting.value = found
   }
+  check()
   editor.on('transaction', check)
   onCleanup(() => editor.off('transaction', check))
 })
@@ -41,7 +52,7 @@ async function addAudio(file: File) {
 function attach(file?: File) {
   if (!file) return
   if (file.type.startsWith('audio/')) addAudio(file)
-  else if (!/^(image|video)\/|^application\/pdf$/.test(file.type)) toast.error(__('Only photos, PDFs, audio and video can be attached'))
+  else if (!/^(image|video)\//.test(file.type) && !isDocument(file)) toast.error(__('Only photos, PDF, Word, Excel, audio and video files can be attached'))
   else props.editor.chain().focus().dropFiles([file]).run()
 }
 function onPick(e: Event) {
@@ -96,13 +107,13 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
       </Tooltip>
     </template>
     <template v-else>
-      <Tooltip :text="__('Attach PDF, audio or video')">
-        <Button variant="ghost" icon="lucide-paperclip" :aria-label="__('Attach PDF, audio or video')" :loading="uploading" @click="picker?.click()" />
+      <Tooltip :text="__('Attach PDF, Word, Excel, audio or video')">
+        <Button variant="ghost" icon="lucide-paperclip" :aria-label="__('Attach PDF, Word, Excel, audio or video')" :loading="uploading" @click="picker?.click()" />
       </Tooltip>
       <Tooltip :text="__('Record a voice note')">
         <Button variant="ghost" icon="lucide-mic" :aria-label="__('Record a voice note')" @click="record" />
       </Tooltip>
     </template>
-    <input ref="picker" type="file" accept="application/pdf,audio/*,video/*" class="hidden" @change="onPick" />
+    <input ref="picker" type="file" accept="application/pdf,.doc,.docx,.xls,.xlsx,audio/*,video/*" class="hidden" @change="onPick" />
   </div>
 </template>

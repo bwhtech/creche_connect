@@ -46,7 +46,7 @@ test('a tag typed but not confirmed is kept when posting', async ({ page }) => {
   expect(thread.tags.length).toBe(1)
 })
 
-test('Post waits for an attachment to finish uploading', async ({ page }) => {
+test('Post waits for an attachment to upload, and says why when it fails', async ({ page }) => {
   let release: () => void
   const held = new Promise<void>((r) => (release = r))
   await page.route('**/api/method/upload_file', async (route) => {
@@ -59,6 +59,9 @@ test('Post waits for an attachment to finish uploading', async ({ page }) => {
   const post = page.getByRole('button', { name: 'Post', exact: true })
   await expect(post).toBeDisabled()
   release!()
+  await expect(page.getByText('Could not upload plan.pdf')).toBeVisible()
+  await expect(post).toBeDisabled()
+  await page.locator('.ProseMirror').first().fill('')
   await expect(post).toBeEnabled()
 })
 

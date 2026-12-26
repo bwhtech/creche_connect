@@ -141,3 +141,79 @@ test.describe('photos in a thread', () => {
     await expect(photo).toBeFocused()
   })
 })
+
+test.describe('documents in a thread', () => {
+  test.use(as('anita'))
+  test('PDF, Word and Excel files open for a reader', async ({ page, browser }) => {
+    const types = {
+      'visit plan.pdf': 'application/pdf',
+      'visit plan.doc': 'application/msword',
+      'visit plan.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'stock & kits.xls': 'application/vnd.ms-excel',
+      'stock & kits.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }
+    await page.goto('/c/new')
+    await page.getByLabel('Topic').fill(`Documents ${Date.now()}`)
+    await page.getByLabel('Search places').fill('Bodh Gaya')
+    await page.getByLabel('Send to Bodh Gaya').click()
+    const picker = page.locator('input[type=file][accept^="application/pdf"]')
+    const pdf = await page.pdf()
+    for (const [name, mimeType] of Object.entries(types)) {
+      await picker.setInputFiles({ name, mimeType, buffer: mimeType.endsWith('pdf') ? pdf : Buffer.from(`${name} ${Date.now()}`) })
+      await expect(page.locator('.ProseMirror a', { hasText: name }).first()).toBeVisible()
+    }
+    await page.getByRole('button', { name: 'Post', exact: true }).click()
+    await page.waitForURL(/\/c\/threads\//)
+    const url = page.url()
+
+    const reader = await browser.newContext(as('meena'))
+    const theirs = await reader.newPage()
+    await theirs.goto(url)
+    const links = theirs.locator('.rich a')
+    await expect(links).toHaveText(Object.keys(types))
+    const statuses = []
+    for (const link of await links.all()) statuses.push((await reader.request.get(await link.evaluate((a: HTMLAnchorElement) => a.href))).status())
+    await reader.close()
+
+    await api(page, 'creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name: url.split('/').pop() })
+    expect(statuses).toEqual([200, 200, 200, 200, 200])
+  })
+
+  test('a file dropped while editing must finish uploading before Save', async ({ page }) => {
+    await page.goto('/c/new')
+    await page.getByLabel('Topic').fill(`Edit with a file ${Date.now()}`)
+    await page.locator('.ProseMirror').first().fill('Stock sheet for January.')
+    await page.getByLabel('Search places').fill('Bodh Gaya')
+    await page.getByLabel('Send to Bodh Gaya').click()
+    await page.getByRole('button', { name: 'Post', exact: true }).click()
+    await page.waitForURL(/\/c\/threads\//)
+
+    let release: () => void
+    const held = new Promise<void>((r) => (release = r))
+    await page.route('**/api/method/upload_file', async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.getByRole('button', { name: 'Thread actions' }).click()
+    await page.getByRole('menuitem', { name: 'Edit' }).click()
+    const editor = page.locator('.ProseMirror').first()
+    await expect(editor).toContainText('Stock sheet for January.')
+    const files = await page.evaluateHandle(() => {
+      const data = new DataTransfer()
+      data.items.add(new File([`stock ${Date.now()}`], 'stock.xlsx'))
+      return data
+    })
+    const box = (await editor.boundingBox())!
+    await editor.dispatchEvent('drop', { dataTransfer: files, clientX: box.x + 20, clientY: box.y + 15 })
+    const save = page.getByRole('button', { name: 'Save', exact: true }).filter({ hasText: 'Save' })
+    await expect(editor.getByText('stock.xlsx')).toBeVisible()
+    await expect(save).toBeDisabled()
+    release!()
+    await expect(save).toBeEnabled()
+    await save.click()
+    const link = page.locator('.rich a[data-attachment]')
+    await expect(link).toHaveAttribute('href', /\/private\/files\/stock.*\.xlsx/)
+
+    await api(page, 'creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name: page.url().split('/').pop() })
+  })
+})

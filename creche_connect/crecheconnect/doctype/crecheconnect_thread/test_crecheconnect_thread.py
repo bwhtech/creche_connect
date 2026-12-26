@@ -885,6 +885,27 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		frappe.delete_doc("CrecheConnect Reply", reply["id"])
 		self.assertFalse(frappe.db.exists("File", file.name))
 
+	def test_attached_documents_open_for_the_audience_only(self):
+		for name in ("plan.docx", 'Stock & "kits" (1).xlsx', "पोषण सूची.xls"):
+			with self.subTest(name):
+				thread = self.post(self.lead, [self.state])
+				frappe.set_user(self.volunteer)
+				file = insert(
+					{"doctype": "File", "file_name": name, "content": name.encode(), "is_private": 1}
+				)
+				url, label = frappe.utils.escape_html(file.file_url), frappe.utils.escape_html(name)
+				reply = api.add_reply(
+					thread, f'<p><a data-attachment="" src="{url}" href="{url}">{label}</a></p>'
+				)
+				file.reload()
+				frappe.set_user(self.coordinator)
+				self.assertTrue(file.is_downloadable())
+				frappe.set_user(self.outsider)
+				self.assertFalse(file.is_downloadable())
+				frappe.set_user("Administrator")
+				frappe.delete_doc("CrecheConnect Reply", reply["id"])
+				self.assertFalse(frappe.db.exists("File", file.name))
+
 	def test_deleting_a_thread_deletes_its_media(self):
 		name = self.post(self.lead, [self.state])
 		frappe.set_user(self.volunteer)
