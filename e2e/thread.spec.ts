@@ -122,3 +122,22 @@ test.describe('replying while editing', () => {
     await api(page, 'creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name })
   })
 })
+
+test.describe('photos in a thread', () => {
+  test.use({ ...as('anita'), serviceWorkers: 'block' })
+
+  test('a photo opens and closes from the keyboard', async ({ page }) => {
+    await page.route('**/api/method/creche_connect.api.get_thread?*', async (route) => {
+      const response = await route.fetch()
+      const json = await response.json()
+      json.message.body = '<p>Today</p><img src="/assets/creche_connect/logo-small.png">'
+      await route.fulfill({ response, json })
+    })
+    await page.goto('/c/threads/1')
+    const photo = page.getByRole('button', { name: 'Open photo' })
+    await photo.press('Space')
+    await expect(page.getByRole('button', { name: 'Close' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(photo).toBeFocused()
+  })
+})

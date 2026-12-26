@@ -2,8 +2,9 @@
 import { computed, ref, watch } from 'vue'
 import { Button, Checkbox, TextInput } from 'frappe-ui'
 import { __ } from '../lib/translate'
-import { activeUsers, useMe, allowedPlaces, inPlace, rootPlace, peopleByPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS, toggleIn, colorOf, placeById, placeIcon, isMobile } from '../lib/store'
+import { otherUsers, useMe, allowedPlaces, inPlace, rootPlace, peopleByPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS, toggleIn, colorOf, placeById, placeIcon, isMobile } from '../lib/store'
 
+defineProps<{ error?: string }>()
 const draft = defineModel<{ places: string[]; designations: string[] }>({ required: true })
 
 const me = useMe()
@@ -50,7 +51,7 @@ watch(
   (national) => !national && (draft.value.designations = draft.value.designations.filter((d) => !NATIONAL_DESIGNATIONS.value.includes(d))),
 )
 
-const inSelected = computed(() => activeUsers.value.filter((u) => draft.value.places.some((p) => inPlace(u.place, p))))
+const inSelected = computed(() => otherUsers.value.filter((u) => draft.value.places.some((p) => inPlace(u.place, p))))
 const designations = computed(() =>
   draft.value.places.includes(rootPlace.value?.id)
     ? DESIGNATIONS.value
@@ -67,7 +68,8 @@ const designationCounts = computed(() => {
   <div class="space-y-8">
     <div>
       <p class="text-base-semibold text-ink-gray-8">{{ __('1. Where') }} <span class="text-ink-red-6" aria-hidden="true">*</span></p>
-      <p v-if="!searching && results.some((p) => childCounts[p.id])" class="mt-1 text-p-sm text-ink-gray-6">{{ __('Tap a count to pick smaller areas.') }}</p>
+      <p v-if="!searching && results.some((p) => childCounts[p.id])" class="mt-1 text-p-sm text-ink-gray-6">{{ __('To pick smaller areas, open “districts” or “blocks”.') }}</p>
+      <p v-if="error" class="mt-1 text-p-sm text-ink-red-6" role="alert">{{ error }}</p>
 
       <div class="mt-3 overflow-hidden rounded-5 border border-outline-gray-1">
         <div v-if="scope.length" class="border-b border-outline-gray-1 p-2">
@@ -137,8 +139,8 @@ const designationCounts = computed(() => {
 
     <div>
       <p class="text-base-semibold text-ink-gray-8">{{ __('2. Designations (optional)') }}</p>
-      <p class="mt-1 text-p-sm text-ink-gray-6">{{ __('Everyone is included unless you pick some.') }}</p>
-      <div class="mt-3 grid gap-x-6 gap-y-1 rounded-5 border border-outline-gray-1 p-3 sm:grid-cols-2" :class="!draft.places.length && 'opacity-50'">
+      <p class="mt-1 text-p-sm text-ink-gray-6">{{ draft.places.length ? __('Everyone is included unless you pick some.') : __('Pick a place first.') }}</p>
+      <div class="mt-3 grid gap-x-6 gap-y-1 rounded-5 border border-outline-gray-1 p-3 sm:grid-cols-2" :class="!draft.places.length && 'opacity-50'" :inert="!draft.places.length">
         <label class="mb-1 flex cursor-pointer items-center gap-3 rounded-4 bg-surface-gray-1 px-2 py-2 max-md:min-h-11 select-none hover:bg-surface-gray-2 active:bg-surface-gray-3 sm:col-span-2">
           <Checkbox :model-value="!draft.designations.length" :disabled="!draft.places.length" @update:model-value="draft.designations = []" />
           <span class="truncate text-sm-semibold text-ink-gray-9">{{ __('All designations') }}</span>

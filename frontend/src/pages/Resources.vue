@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDropZone } from '@vueuse/core'
 import { Badge, Button, Dialog, FormControl, PageHeader, PageHeaderBackButton, PageHeaderMobile, Switch, TextInput, toast, useFileUpload } from 'frappe-ui'
@@ -84,10 +84,22 @@ function openEdit(r) {
   link.value = ''
   showNew.value = true
 }
+const tried = ref(false)
+watch(showNew, () => (tried.value = false))
 async function save() {
   addLink()
-  if (!form.value.title.trim() || !form.value.files.length) return toast.error(__('Add a title and at least one file or link'))
-  if (restricted.value && !form.value.places.length) return toast.error(__('Pick at least one place, or turn off the limit'))
+  const missing =
+    !form.value.title.trim() || !form.value.files.length
+      ? __('Add a title and at least one file or link')
+      : restricted.value && !form.value.places.length && __('Pick at least one place, or turn off the limit')
+  if (missing) {
+    if (isMobile.value) return toast.error(missing)
+    tried.value = true
+    await nextTick()
+    const first = document.querySelector<HTMLElement>('[role=dialog] :is(input:invalid, [role=alert])')
+    first?.scrollIntoView({ block: 'center' })
+    return first?.focus()
+  }
   if (!restricted.value) Object.assign(form.value, { places: [], designations: [] })
   if (form.value.kind !== 'Course') form.value.kind = guessKind(form.value.files[0].url)
   saving.value = true
@@ -148,6 +160,7 @@ function togglePin(r, pinned: boolean) {
           v-for="r in shown"
           :key="r.id"
           class="flex w-full items-center gap-3 rounded-4 px-2 py-2 text-left"
+          :aria-current="selected?.id === r.id || undefined"
           :class="[selected?.id === r.id ? 'bg-surface-gray-3' : 'hover:bg-surface-gray-1 active:bg-surface-gray-2', 'max-md:-mx-2 max-md:w-[calc(100%+1rem)]']"
           @click="pick(r)"
         >
@@ -206,10 +219,10 @@ function togglePin(r, pinned: boolean) {
 
     <Dialog v-model:open="showNew" :title="editing ? __('Edit resource') : __('Add resource')">
       <div class="-mx-4 max-h-[70dvh] space-y-4 overflow-y-auto overscroll-contain px-4 sm:-mx-6 sm:px-6">
-        <FormControl v-model="form.title" :label="__('Title')" required />
+        <FormControl v-model="form.title" :label="__('Title')" required :error="tried && !form.title.trim() ? __('Add a title') : undefined" />
         <FormControl v-model="form.description" :label="__('Short description')" :placeholder="__('Optional')" />
         <div>
-          <div class="mb-1.5 text-xs text-ink-gray-6">{{ __('Files and links') }}</div>
+          <div class="mb-1.5 text-xs text-ink-gray-6">{{ __('Files and links') }}<span class="ml-1 text-ink-red-6 max-md:hidden" aria-hidden="true">*</span></div>
           <div v-if="form.files.length" class="mb-2 divide-y divide-outline-gray-1 rounded-4 border border-outline-gray-2">
             <div v-for="(f, i) in form.files" :key="f.url + i" class="flex items-center gap-2 px-2 py-1.5">
               <span :class="fileIcon(f)" class="size-4 shrink-0 text-ink-gray-6" aria-hidden="true" />
@@ -225,7 +238,7 @@ function togglePin(r, pinned: boolean) {
             <div v-if="linking" class="flex gap-2">
               <TextInput v-model="link" class="flex-1" placeholder="https://" :aria-label="__('Link')" autofocus @keydown.enter="addLink" />
               <Button variant="solid" theme="gray" :label="__('Add link')" @click="addLink" />
-              <Button icon="lucide-x" :aria-label="__('Cancel link')" @click="linking = false" />
+              <Button icon="lucide-x" :aria-label="__('Cancel link')" @click="linking = false; link = ''" />
             </div>
             <template v-else>
               <p class="text-p-sm text-ink-gray-6">{{ isUploading ? __('Uploading {0}%…', progress) : __('Drag and drop files here or add from') }}</p>
@@ -247,14 +260,15 @@ function togglePin(r, pinned: boolean) {
             </template>
             <input ref="picker" type="file" multiple class="hidden" @change="uploadFiles(picker?.files)" />
           </div>
+          <p v-if="tried && !form.files.length" class="mt-1.5 text-p-sm text-ink-red-6" role="alert">{{ __('Add at least one file or link') }}</p>
         </div>
         <div>
           <Switch v-model="restricted" :label="__('Only some places and designations')" :description="__('Leave off to show it to every member')" />
-          <GeoPicker v-if="restricted" v-model="form" class="mt-3" />
+          <GeoPicker v-if="restricted" v-model="form" class="mt-3" :error="tried && !form.places.length ? __('Pick at least one place, or turn off the limit') : undefined" />
         </div>
         <div class="sticky bottom-0 flex justify-end gap-2 bg-surface-elevation-1 pt-2">
           <Button v-if="editing" class="mr-auto" theme="red" icon-left="lucide-trash-2" :label="__('Delete')" @click="confirmingDelete = true" />
-          <Button :label="__('Cancel')" @click="showNew = false" />
+          <Button :variant="isMobile ? 'subtle' : 'ghost'" :label="__('Cancel')" @click="showNew = false" />
           <Button variant="solid" theme="gray" :label="editing ? __('Save') : __('Add')" :loading="saving" :disabled="isUploading" @click="save" />
         </div>
       </div>

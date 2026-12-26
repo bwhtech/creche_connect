@@ -13,7 +13,7 @@ const note = ref('')
 const toTeam = ref(false)
 const geo = ref({ places: [], designations: [] })
 const count = computed(() => props.thread.reshares.length)
-const reach = computed(() => (geo.value.places.length ? reachOf({ geo: geo.value }) : 0))
+const reach = computed(() => (geo.value.places.length ? reachOf({ geo: geo.value, authorId: state.me.id }) : 0))
 const mine = computed(() => props.thread.reshares.includes(state.me.id))
 const choosing = ref(false)
 const trigger = computed(() => ({

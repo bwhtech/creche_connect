@@ -172,7 +172,7 @@ const showTabs = computed(() => !/^\/(threads|new|people)/.test(route.path))
             </div>
           </ScrollArea>
           <Dropdown :options="userMenu" side="top" align="start">
-            <button type="button" class="flex w-full items-center gap-2 border-t border-outline-gray-1 p-3 text-left hover:bg-surface-gray-2">
+            <button type="button" class="m-1.5 flex items-center gap-2 rounded-4 p-1.5 text-left hover:bg-surface-gray-2">
               <Avatar :label="me.name" :image="me.image" size="md" />
               <div class="min-w-0 flex-1">
                 <div class="truncate text-sm text-ink-gray-8">{{ me.name }}</div>

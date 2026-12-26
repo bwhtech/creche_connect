@@ -15,6 +15,7 @@ const tags = computed(() => [
     .map((t) => ({ id: t.id, name: t.name, dot: colorOf(t.color).dot, count: state.counts.tags[t.id] ?? 0 }))
     .filter((t) => t.count || t.id === active.value),
 ])
+const filled = computed(() => state.counts.ack || tags.value.length > 1)
 const setTag = (id?: string) => router.push({ path: '/', query: { ...route.query, tag: id } })
 
 const acks = ref<any[]>([])
@@ -38,7 +39,7 @@ watch(
 </script>
 
 <template>
-  <aside class="w-[20rem] shrink-0 divide-y divide-outline-gray-1 overflow-y-auto border-outline-gray-1 px-3 pt-2 pb-10" :class="{ 'border-l': state.counts.ack || tags.length > 1 }">
+  <aside v-if="!state.threadsLoaded || filled" class="w-[20rem] shrink-0 divide-y divide-outline-gray-1 overflow-y-auto border-outline-gray-1 px-3 pt-2 pb-10" :class="{ 'border-l': filled }">
     <section v-if="state.counts.ack" class="py-4">
       <div class="mb-2 flex items-center gap-2 px-2">
         <h2 class="text-sm text-ink-gray-6">{{ __('Needs your acknowledgment') }}</h2>

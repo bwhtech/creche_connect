@@ -6,7 +6,7 @@ test.use(as('anita'))
 test('the mobile compose bottom bar shows the place with its reach', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 })
   await page.goto('/c/new')
-  await page.getByRole('button', { name: 'Who is this for?' }).click()
+  await page.getByRole('button', { name: 'Choose audience' }).click()
   await page.getByLabel('Search places').fill('Bodh Gaya')
   await page.getByLabel('Send to Bodh Gaya').click()
   await page.getByRole('button', { name: /^Done/ }).click()
@@ -60,4 +60,12 @@ test('Post waits for an attachment to finish uploading', async ({ page }) => {
   await expect(post).toBeDisabled()
   release!()
   await expect(post).toBeEnabled()
+})
+
+test('on desktop, posting without a place says so once and moves to the picker', async ({ page }) => {
+  await page.goto('/c/new')
+  await page.getByLabel('Topic').fill('Attendance register')
+  await page.getByRole('button', { name: 'Post', exact: true }).click()
+  await expect(page.getByLabel('Search places')).toBeFocused()
+  await expect(page.getByText('Pick at least one place')).toHaveCount(1)
 })

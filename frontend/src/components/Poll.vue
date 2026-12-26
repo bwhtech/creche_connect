@@ -2,11 +2,11 @@
 import { computed, ref } from 'vue'
 import { Avatar, Badge, Button, Tooltip, toast } from 'frappe-ui'
 import { __ } from '../lib/translate'
-import { errorText, online, reachOf, remindPoll, userById, vote, when } from '../lib/store'
+import { errorText, isMobile, online, reachOf, remindPoll, userById, vote, when } from '../lib/store'
 
 const props = defineProps<{ thread: any }>()
 const poll = computed(() => props.thread.poll)
-const reach = computed(() => reachOf({ ...props.thread, authorId: null }))
+const reach = computed(() => reachOf(props.thread) + Number(!!userById(props.thread.authorId).enabled))
 const showResults = computed(() => poll.value.closed || poll.value.voted || poll.value.canManage)
 const top = computed(() => Math.max(0, ...poll.value.options.map((o) => o.count)))
 const leaders = computed(() => (top.value ? poll.value.options.filter((o) => o.count === top.value) : []))
@@ -26,9 +26,18 @@ const result = computed(() => {
 const hint = computed(() => {
   if (poll.value.closed) return ''
   if (!online.value) return __('You can vote when you’re back online.')
-  if (poll.value.voted) return __('You voted · tap to change')
-  return poll.value.canManage ? __('Tap to vote') : __('Tap to vote · results show after you vote')
+  if (poll.value.voted) return __('You voted · pick again to change')
+  return poll.value.canManage ? __('Pick an answer to vote') : __('Pick an answer · results show after you vote')
 })
+const notes = computed(() =>
+  !showResults.value
+    ? []
+    : [
+        reach.value > reachOf(props.thread) && __('The total includes the author.'),
+        poll.value.closed && poll.value.multiple && __('People could pick more than one answer.'),
+        poll.value.multiple && !isMobile.value && __('Percentages are of people who voted.'),
+      ].filter(Boolean),
+)
 
 const voting = ref(false)
 async function pick(o) {
@@ -91,7 +100,7 @@ async function remind() {
           :style="{ transform: `scaleX(${pct(o) / 100})` }"
         />
         <span v-if="!poll.closed || o.mine" class="relative size-3.5 shrink-0" :class="icon(o)" aria-hidden="true" />
-        <span class="relative min-w-0 flex-1 text-sm break-words" :class="o.mine ? 'font-medium text-ink-gray-9' : 'text-ink-gray-7'">
+        <span class="relative min-w-0 flex-1 text-sm break-words" :class="[o.mine ? 'font-medium text-ink-gray-9' : 'text-ink-gray-7', poll.closed && leaders.includes(o) && 'md:font-semibold md:text-ink-gray-9']">
           {{ o.label }}
         </span>
         <template v-if="showResults">
@@ -109,6 +118,7 @@ async function remind() {
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
       <p class="px-1 text-sm text-ink-gray-6">
         {{ __('{0} of {1} voted', poll.voterCount, reach) }}<template v-if="hint"> · {{ hint }}</template>
+        <span v-if="notes.length" class="mt-1 block text-p-xs">{{ notes.join(' ') }}</span>
       </p>
       <Button
         v-if="!poll.closed && poll.canManage"

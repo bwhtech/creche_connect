@@ -103,10 +103,11 @@ export function chain(id: string) {
 export const placePath = (id: string) => (id ? chain(id).map((p) => p.name).join(', ') : __('National'))
 
 export const activeUsers = computed(() => state.users.filter((u) => u.enabled))
+export const otherUsers = computed(() => activeUsers.value.filter((u) => u.id !== state.me?.id))
 export const peopleByPlace = computed(() => {
   const counts = {}
-  for (const u of activeUsers.value) for (const p of chain(u.place)) counts[p.id] = (counts[p.id] ?? 0) + 1
-  if (rootPlace.value) counts[rootPlace.value.id] = activeUsers.value.length
+  for (const u of otherUsers.value) for (const p of chain(u.place)) counts[p.id] = (counts[p.id] ?? 0) + 1
+  if (rootPlace.value) counts[rootPlace.value.id] = otherUsers.value.length
   return counts
 })
 
@@ -179,6 +180,12 @@ export const withPreviews = (html: string, first = false) =>
   (first ? html.replace('<img ', '<img fetchpriority="high" ') : html)
     .replace(/<img (?!fetchpriority)/g, '<img loading="lazy" ')
     .replace(/<video src="([^"#]+)"/g, '<video preload="metadata" src="$1#t=0.1"')
+    .replace(/<img /g, `<img tabindex="0" role="button" aria-label="${__('Open photo')}" `)
+export function openFocusedPhoto(e: KeyboardEvent) {
+  if (!(e.target instanceof HTMLImageElement)) return
+  e.preventDefault()
+  e.target.click()
+}
 const feedRow = (id: string) => state.threads.find((x) => x.id === id)
 const dropRow = (id: string) => (state.threads = state.threads.filter((x) => x.id !== id))
 const copies = (t) => [...new Set([t, feedRow(t.id)])].filter(Boolean)
@@ -455,8 +462,8 @@ export async function acknowledge(t) {
     return toast.error(errorText(e, __('Could not acknowledge')))
   }
   loadCounts()
-  for (const x of copies(t)) Object.assign(x, { needsAck: false, acks: [...x.acks, state.me.id] })
-  if (state.feed.filter === 'ack') dropRow(t.id)
+  for (const x of copies(t)) Object.assign(x, { needsAck: false, unread: false, acks: [...x.acks, state.me.id] })
+  if (['ack', 'unread'].includes(state.feed.filter)) dropRow(t.id)
 }
 
 export async function toggleReshare(t, note = '', geo?: { places: string[]; designations: string[] }) {
@@ -532,6 +539,8 @@ export async function vote(t, optionId: string) {
   for (const x of targets) applyVote(x.poll, optionId)
   try {
     await post('creche_connect.api.vote', { thread: t.id, option: optionId })
+    if (t.unread) loadCounts()
+    for (const x of targets) x.unread = false
   } catch (e) {
     targets.forEach((x, i) => (x.poll = before[i]))
     throw e
