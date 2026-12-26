@@ -13,6 +13,7 @@
   "audience_section",
   "places",
   "designations",
+  "people",
   "rules_section",
   "reply_policy",
   "ack_required",
@@ -49,8 +50,8 @@
    "fieldname": "places",
    "fieldtype": "Table MultiSelect",
    "label": "Places",
-   "options": "CrecheConnect Thread Place",
-   "reqd": 1
+   "mandatory_depends_on": "eval:!doc.people?.length",
+   "options": "CrecheConnect Thread Place"
   },
   {
    "description": "Leave empty to reach everyone in these places",
@@ -58,6 +59,13 @@
    "fieldtype": "Table MultiSelect",
    "label": "Designations",
    "options": "CrecheConnect Thread Designation"
+  },
+  {
+   "description": "Send to these people by name, wherever they work",
+   "fieldname": "people",
+   "fieldtype": "Table MultiSelect",
+   "label": "People",
+   "options": "CrecheConnect Thread Person"
   },
   {
    "fieldname": "rules_section",
@@ -144,7 +152,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-23 17:00:00.000000",
+ "modified": "2026-12-27 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "CrecheConnect",
  "name": "CrecheConnect Thread",

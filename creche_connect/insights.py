@@ -5,7 +5,7 @@ import frappe
 from frappe.utils import add_days, get_first_day_of_week, getdate, now_datetime
 from frappe.utils.caching import redis_cache
 
-from creche_connect.api import ACTIVE_USER, ADMIN_ROLES, MEMBER_FIELDS, ancestors, load_threads
+from creche_connect.api import ACTIVE_USER, ADMIN_ROLES, MEMBER_FIELDS, ancestors, load_threads, root_places
 
 PERIODS = {"7d": (7, "day"), "30d": (30, "day"), "90d": (91, "week")}
 
@@ -26,11 +26,11 @@ def index_members(members) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
 
 
 def thread_members(t, by_place: dict[str, set[str]], by_designation: dict[str, set[str]]) -> set[str]:
-	if not t.places:
-		return set()
 	users = set().union(*(by_place.get(p, ()) for p in t.places))
 	if t.designations:
 		users &= set().union(*(by_designation.get(d, ()) for d in t.designations))
+	if t.people:
+		users |= set(t.people).intersection(*(by_place[p] for p in root_places()))
 	return users
 
 

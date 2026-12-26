@@ -2738,3 +2738,54 @@ msgstr "{0} कम"
 #: frontend/src/components/Poll.vue
 msgid "Percentages are of people who voted."
 msgstr "प्रतिशत वोट देने वाले लोगों के हैं।"
+
+msgid "By place"
+msgstr "जगह से"
+
+msgid "By name"
+msgstr "नाम से"
+
+msgid "No one chosen yet"
+msgstr "अभी कोई नहीं चुना गया"
+
+msgid "1 person chosen"
+msgstr "1 व्यक्ति चुना गया"
+
+msgid "{0} people chosen"
+msgstr "{0} लोग चुने गए"
+
+msgid "Remove {0}"
+msgstr "{0} को हटाएँ"
+
+msgid "Tick names below, or search."
+msgstr "नीचे नामों पर टिक करें या खोजें।"
+
+msgid "Name, designation or place…"
+msgstr "नाम, पद या जगह…"
+
+msgid "Search people"
+msgstr "लोग खोजें"
+
+msgid "No one matches “{0}”"
+msgstr "“{0}” से कोई मेल नहीं खाता"
+
+msgid "No other people yet"
+msgstr "अभी और कोई नहीं है"
+
+msgid "Pick at least one person"
+msgstr "कम से कम एक व्यक्ति चुनें"
+
+msgid "Add a question, two options and people to post."
+msgstr "पोस्ट करने के लिए सवाल और दो विकल्प लिखें और लोग चुनें।"
+
+msgid "Add a topic and pick people to post."
+msgstr "पोस्ट करने के लिए विषय लिखें और लोग चुनें।"
+
+msgid "Only the people you choose can see this thread."
+msgstr "यह पोस्ट सिर्फ़ आपके चुने हुए लोगों को दिखेगा।"
+
+msgid "Only this person and you."
+msgstr "सिर्फ़ यह व्यक्ति और आप।"
+
+msgid "Only these {0} people and you."
+msgstr "सिर्फ़ ये {0} लोग और आप।"

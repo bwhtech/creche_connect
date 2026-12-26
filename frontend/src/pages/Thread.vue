@@ -34,6 +34,7 @@ import {
   isAuthor,
   updateMessage,
   audienceOf,
+  hasAudience,
   closePoll,
   isMobile,
   online,
@@ -314,7 +315,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                 <div class="flex flex-wrap items-center gap-x-1 text-xs text-ink-gray-6">
                   <span v-if="author.title">{{ author.title }} ·</span>
                   <span>{{ when(thread.createdAt).fromNow() }}</span>
-                  <span v-if="thread.geo?.places?.length" class="flex items-center gap-1">· <AudienceChips :geo="thread.geo" /></span>
+                  <span v-if="hasAudience(thread.geo)" class="flex items-center gap-1">· <AudienceChips :geo="thread.geo" /></span>
                   <Tooltip v-if="thread.editedAt" :text="__('Edited {0}', when(thread.editedAt).format('DD MMM YYYY, h:mm A'))">
                     <span>{{ __('(edited)') }}</span>
                   </Tooltip>
