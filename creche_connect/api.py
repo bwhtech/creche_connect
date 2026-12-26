@@ -458,6 +458,9 @@ def touch_visit(thread: str, user: str):
 		frappe.qb.into(Visit)
 		.columns("name", "thread", "user", "last_visit", "owner", "modified_by", "creation", "modified")
 		.insert(f"{thread}-{user}", thread, user, now, user, user, now, now)
+		.on_duplicate_key_update(
+			Visit.creation, Case().when(Visit.last_visit.isnull(), now).else_(Visit.creation)
+		)
 		.on_duplicate_key_update(Visit.last_visit, now)
 		.on_duplicate_key_update(Visit.modified, now)
 		.run()
@@ -945,6 +948,7 @@ def acknowledge(thread: str):
 	frappe.get_doc({"doctype": "CrecheConnect Acknowledgement", "thread": thread, "user": me.user}).insert(
 		ignore_permissions=True, ignore_if_duplicate=True
 	)
+	touch_visit(thread, me.user)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1010,6 +1014,7 @@ def vote(thread: str, option: str):
 		frappe.get_doc({"doctype": "CrecheConnect Poll Vote", **key}).insert(
 			ignore_permissions=True, ignore_if_duplicate=True
 		)
+	touch_visit(thread, me.user)
 	notify_live(thread)
 
 

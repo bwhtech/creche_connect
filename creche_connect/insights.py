@@ -39,7 +39,9 @@ def window_stats(start, end, by_place, by_designation) -> dict:
 	audience = {t.name: thread_members(t, by_place, by_designation) for t in threads}
 	in_threads = {"thread": ["in", list(audience) or [""]]}
 	visits = frappe.get_all(
-		"CrecheConnect Thread Visit", filters=in_threads, fields=["thread", "user", "creation"]
+		"CrecheConnect Thread Visit",
+		filters={**in_threads, "last_visit": ["is", "set"]},
+		fields=["thread", "user", "creation"],
 	)
 	acks = frappe.get_all("CrecheConnect Acknowledgement", filters=in_threads, fields=["thread", "user"])
 	replies = frappe.get_all(

@@ -34,6 +34,8 @@ const visibleRows = computed(() => rows.value.slice(0, visibleCount.value))
 
 const open = ref(false)
 const saving = ref(false)
+const tried = ref(false)
+watch(open, () => (tried.value = false))
 const form = ref(blank())
 function blank() {
   return { id: '', email: '', name: '', designation: DESIGNATIONS.value.at(-1) ?? '', state: '', district: '', block: '', canPost: false }
@@ -65,8 +67,12 @@ const blockOptions = computed(() => [{ label: __('Whole district'), value: '' },
 const formPlace = computed(() => placeFrom(form.value.state, form.value.district, form.value.block))
 
 async function save() {
-  if (!form.value.name.trim()) return toast.error(__('Add a name'))
-  if (!form.value.email.trim()) return toast.error(__('Add an email'))
+  const missing = !form.value.name.trim() ? __('Add a name') : !form.value.email.trim() ? __('Add an email') : ''
+  if (missing) {
+    if (isMobile.value) return toast.error(missing)
+    tried.value = true
+    return document.querySelector<HTMLInputElement>('[role=dialog] input:invalid')?.focus()
+  }
   const isNew = !form.value.id
   saving.value = true
   try {
@@ -113,7 +119,7 @@ async function save() {
           </div>
         </div>
         <p class="mb-5 text-p-sm text-ink-gray-6 max-md:mb-2 max-md:text-xs">
-          <span class="max-md:hidden">{{ __('Each user has a state, district, block and designation. Threads reach people by these four fields.') }}</span>
+          <span class="max-md:hidden">{{ __('A person’s work area and designation decide which threads they get.') }}</span>
           <span class="tabular-nums md:ml-1">{{ __('{0} of {1} shown.', rows.length, state.users.length) }}</span>
         </p>
         <List :columns="{ base: ['minmax(0,1fr)', '3rem'], md: ['minmax(0,1.4fr)', 'minmax(0,1fr)', 'minmax(0,1fr)', 'minmax(0,1fr)', '8rem', '4rem'] }" :row-height="isMobile ? 72 : 56">
@@ -132,7 +138,7 @@ async function save() {
                   <Avatar :label="item.name" :image="item.image" size="lg" />
                   <div class="min-w-0">
                     <div class="flex min-w-0 items-center gap-1.5">
-                      <span class="truncate text-base font-medium text-ink-gray-9">{{ item.name }}</span>
+                      <RouterLink :to="`/people/${item.id}`" class="truncate text-base font-medium text-ink-gray-9 hover:underline max-md:pointer-events-none">{{ item.name }}</RouterLink>
                       <Badge v-if="item.admin" :label="__('Admin')" theme="blue" variant="subtle" size="sm" />
                       <Badge v-if="!item.enabled" :label="__('Disabled')" theme="red" variant="subtle" size="sm" />
                     </div>
@@ -166,20 +172,20 @@ async function save() {
 
     <Dialog v-model:open="open" :title="form.id ? __('Edit user') : __('Add user')">
       <div class="-mx-4 max-h-[70dvh] space-y-5 overflow-y-auto overscroll-contain px-4 sm:-mx-6 sm:px-6">
-        <FormControl v-model="form.name" :label="__('Full name')" required />
-        <FormControl v-model="form.email" type="email" :label="__('Email')" required :disabled="!!form.id" />
+        <FormControl v-model="form.name" :label="__('Full name')" required :error="tried && !form.name.trim() ? __('Add a name') : undefined" />
+        <FormControl v-model="form.email" type="email" :label="__('Email')" required :disabled="!!form.id" :error="tried && !form.email.trim() ? __('Add an email') : undefined" />
         <FormControl v-model="form.designation" type="select" :label="__('Designation')" :options="DESIGNATIONS.map((d) => ({ label: __(d), value: d }))" />
 
         <div class="rounded-5 border border-outline-gray-1 p-4">
           <div class="mb-3 flex items-center gap-1.5 text-sm text-ink-gray-6">
-            <span class="lucide-map-pin size-3.5" aria-hidden="true" /> {{ __('Location') }}
+            <span class="lucide-map-pin size-3.5" aria-hidden="true" /> {{ __('Work area') }}
           </div>
           <div class="grid gap-3 sm:grid-cols-3">
             <FormControl
               v-model="form.state"
               type="select"
               :label="__('State')"
-              :options="[{ label: __('None (national)'), value: '' }, ...stateChoices]"
+              :options="[{ label: __('National'), value: '' }, ...stateChoices]"
             />
             <FormControl v-model="form.district" type="select" :label="__('District')" :options="districtOptions" :disabled="!form.state" />
             <FormControl v-model="form.block" type="select" :label="__('Block')" :options="blockOptions" :disabled="!form.district" />
@@ -190,7 +196,7 @@ async function save() {
         <Switch
           v-model="form.canPost"
           :label="__('Can start threads')"
-          :description="__('They can post to people in {0} and below.', formPlace ? placePath(formPlace) : __('all of India'))"
+          :description="formPlace ? __('When on, they can post to people in {0}.', placePath(formPlace)) : __('When on, they can post to people anywhere in India.')"
         />
         <Switch
           v-if="form.id"
@@ -201,7 +207,7 @@ async function save() {
         />
 
         <div class="sticky bottom-0 flex justify-end gap-2 bg-surface-elevation-1 pt-1">
-          <Button :label="__('Cancel')" @click="open = false" />
+          <Button :variant="isMobile ? 'subtle' : 'ghost'" :label="__('Cancel')" @click="open = false" />
           <Button variant="solid" theme="gray" :label="form.id ? __('Save') : __('Add user')" :loading="saving" @click="save" />
         </div>
       </div>

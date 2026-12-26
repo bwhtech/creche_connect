@@ -7,7 +7,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from creche_connect import api
-from creche_connect.insights import compute_insights, get_insights
+from creche_connect.insights import compute_insights, get_insights, window_stats
 from creche_connect.search import CrecheConnectSearch, search
 
 EXTRA_TEST_RECORD_DEPENDENCIES = []
@@ -329,6 +329,13 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertFalse(api.get_thread(name)["unread"])
 		self.assertEqual(api.get_thread(name)["seenBy"], [self.volunteer])
 
+	def test_acknowledging_counts_as_seen(self):
+		name = self.post(self.lead, [self.state], ack_required=True)
+		frappe.set_user(self.volunteer)
+		api.acknowledge(name)
+		self.assertEqual(api.get_thread(name)["seenBy"], [self.volunteer])
+		self.assertNotIn(name, self.feed(filter="unread"))
+
 	def test_deleting_a_reply_updates_the_thread(self):
 		name = self.post(self.lead, [self.state])
 		frappe.set_user(self.volunteer)
@@ -401,6 +408,25 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		api.mark_read(name)
 		row = next(t for t in api.get_threads()["threads"] if t["id"] == name)
 		self.assertEqual(row["seenCount"], 2)
+
+	def test_saving_an_unopened_thread_is_not_a_reader_in_insights(self):
+		name = self.post(self.lead, [self.state])
+		created = frappe.db.get_value("CrecheConnect Thread", name, "creation")
+
+		def seen():
+			return window_stats(created, created, {self.state: {self.volunteer}}, {})["seen"]
+
+		frappe.set_user(self.volunteer)
+		api.set_saved(name, True)
+		self.assertEqual(seen(), set())
+		visit = {"thread": name, "user": self.volunteer}
+		frappe.db.set_value("CrecheConnect Thread Visit", visit, "creation", "2020-01-01")
+		api.mark_read(name)
+		self.assertEqual(seen(), {self.volunteer})
+		first_read = frappe.db.get_value("CrecheConnect Thread Visit", visit, "creation")
+		self.assertGreater(first_read, created)
+		api.mark_read(name)
+		self.assertEqual(frappe.db.get_value("CrecheConnect Thread Visit", visit, "creation"), first_read)
 
 	def test_replies_load_newest_first_page_then_older(self):
 		name = self.post(self.lead, [self.state])
@@ -718,6 +744,12 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 			poll_closes_at="2000-01-01 00:00:00",
 		)
 		self.assertIsNone(self.poll_of(self.lead, self.post(self.lead, [self.block])))
+
+	def test_voting_counts_as_seen(self):
+		thread = self.poll()
+		self.vote(self.volunteer, thread, "Monday")
+		self.assertEqual(api.get_thread(thread)["seenBy"], [self.volunteer])
+		self.assertFalse(api.get_thread(thread)["unread"])
 
 	def test_voting_again_removes_the_vote(self):
 		thread = self.poll()

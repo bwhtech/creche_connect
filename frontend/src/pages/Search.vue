@@ -132,7 +132,7 @@ watchDebounced([query, filters], run, { debounce: 250, immediate: true, deep: tr
                 <span class="shrink-0">· {{ r.reply ? __('Reply') : __('Thread') }}</span>
                 <span class="ml-auto shrink-0 text-xs">{{ when(r.at * 1000).fromNow() }}</span>
               </div>
-              <div class="mt-1 text-base font-medium text-ink-gray-9 [overflow-wrap:anywhere] max-md:line-clamp-2 md:truncate" v-html="r.title" />
+              <div class="mt-1 text-base font-medium text-ink-gray-9 [overflow-wrap:anywhere] line-clamp-2" v-html="r.title" />
               <div class="mt-1 line-clamp-2 text-p-sm text-ink-gray-6 [overflow-wrap:anywhere]" v-html="r.snippet" />
             </div>
           </RouterLink>

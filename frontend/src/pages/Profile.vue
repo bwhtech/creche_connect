@@ -42,7 +42,15 @@ async function load(more = false) {
   }
   loading.value = loadingMore.value = false
 }
-watch(() => props.id, () => load(), { immediate: true })
+watch(
+  () => props.id,
+  () => {
+    posts.value = []
+    cursor.value = null
+    load()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -51,7 +59,7 @@ watch(() => props.id, () => load(), { immediate: true })
       <template #prefix><PageHeaderBackButton class="-ml-3" :fallback-route="{ path: '/' }" /></template>
     </PageHeaderMobile>
     <PageHeader v-else>
-      <Breadcrumbs :items="[{ label: __('Feed'), route: { path: '/' } }, { label: user.name }]" />
+      <Breadcrumbs :items="[{ label: __('Users'), route: { path: '/users' } }, { label: user.name }]" />
     </PageHeader>
 
     <NotFound v-if="!known" />

@@ -10,7 +10,7 @@ const EMPTY = {
   ack: { icon: 'lucide-badge-check', title: __('Nothing to acknowledge'), text: __("You've acknowledged everything sent to you.") },
   mentions: { icon: 'lucide-at-sign', title: __('No mentions yet'), text: __('When someone @mentions you, it shows here.') },
   mine: { icon: 'lucide-send', title: __('No posts yet'), text: __('Threads you post show here.') },
-  saved: { icon: 'lucide-bookmark', title: __('Nothing saved yet'), text: __('Tap the bookmark on a thread to keep it here.') },
+  saved: { icon: 'lucide-bookmark', title: __('Nothing saved yet'), text: __('Use the bookmark on a thread to keep it here.') },
 }
 const NOTHING = { icon: 'lucide-inbox', title: __('Nothing here'), text: __('No threads match this view yet.') }
 </script>
@@ -33,7 +33,7 @@ const NOTHING = { icon: 'lucide-inbox', title: __('Nothing here'), text: __('No 
     </div>
   </div>
 
-  <div v-else class="py-10 md:rounded-5 md:border md:border-dashed md:border-outline-gray-2 md:py-20">
+  <div v-else class="py-10 md:py-20">
     <StatusPage v-bind="($route.query.tag ? null : EMPTY[$route.query.filter as string]) ?? NOTHING">
       <Button v-if="Object.keys($route.query).length" :label="__('Show all threads')" route="/" class="mt-2" />
     </StatusPage>

@@ -143,3 +143,38 @@ test('reading or acknowledging a thread takes it off Unread and To acknowledge',
     await anita.close()
   }
 })
+
+test('a feed photo opens and closes from the keyboard', async ({ page }) => {
+  await page.route('**/api/method/creche_connect.api.get_threads*', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.message.threads[0].body = '<p>Today</p><img src="/assets/creche_connect/logo-small.png">'
+    await route.fulfill({ response, json })
+  })
+  await page.goto('/c/')
+  const photo = page.getByRole('button', { name: 'Open photo' }).first()
+  for (const key of ['Enter', 'Space']) {
+    await photo.press(key)
+    await expect(page.getByRole('button', { name: 'Close' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(photo).toBeFocused()
+  }
+})
+
+test('acknowledging from Unread takes the thread off the list', async ({ page, browser }) => {
+  const anita = await browser.newContext({ ...as('anita'), serviceWorkers: 'block' })
+  const author = await anita.newPage()
+  await author.goto('/c/')
+  const title = `Acknowledge from Unread ${Date.now()}`
+  const { name } = await api(author, 'creche_connect.api.create_thread', { title, content: '<p>Read me</p>', places: ['BR-GAY-BDG'], ack_required: true })
+  try {
+    await page.goto('/c/?filter=unread')
+    const card = page.locator('.thread-card', { hasText: title })
+    await expect(card).toBeVisible()
+    await card.getByRole('button', { name: 'Acknowledge' }).click()
+    await expect(card).toHaveCount(0)
+  } finally {
+    await api(author, 'creche_connect.api.delete_message', { doctype: 'CrecheConnect Thread', name })
+    await anita.close()
+  }
+})

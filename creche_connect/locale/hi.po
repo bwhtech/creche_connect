@@ -579,8 +579,8 @@ msgid "Each poll option must be different"
 msgstr "पोल का हर विकल्प अलग होना चाहिए"
 
 #: frontend/src/pages/Users.vue:109
-msgid "Each user has a state, district, block and designation. Threads reach people by these four fields."
-msgstr "हर उपयोगकर्ता का एक राज्य, ज़िला, ब्लॉक और पद होता है। पोस्ट इन्हीं चार के आधार पर लोगों तक पहुँचती हैं।"
+msgid "A person’s work area and designation decide which threads they get."
+msgstr "किसी व्यक्ति को कौन-सी पोस्ट मिलेंगी, यह उसके कार्य क्षेत्र और पद से तय होता है।"
 
 #: frontend/src/components/MessageItem.vue:18 frontend/src/pages/Thread.vue:170
 msgid "Edit"
@@ -978,6 +978,10 @@ msgstr "यह सिर्फ़ लिखने वाला या एडम�
 msgid "Only the ticked designations in these places."
 msgstr "इन जगहों पर सिर्फ़ चुने गए पद।"
 
+#: frontend/src/components/ThreadCard.vue:118
+msgid "Open photo"
+msgstr "फ़ोटो खोलें"
+
 #: frontend/src/lib/store.ts:123
 msgid "Open replies"
 msgstr "सबके जवाब"
@@ -1052,7 +1056,7 @@ msgid "Nothing saved yet"
 msgstr "अभी कुछ सेव नहीं किया है"
 
 #: frontend/src/components/FeedList.vue
-msgid "Tap the bookmark on a thread to keep it here."
+msgid "Use the bookmark on a thread to keep it here."
 msgstr "पोस्ट को यहाँ रखने के लिए उस पर बुकमार्क दबाएँ।"
 
 #: frontend/src/components/Reactions.vue frontend/src/pages/Insights.vue
@@ -1118,6 +1122,14 @@ msgstr "मेरा डिवाइस"
 #: frontend/src/pages/Resources.vue
 msgid "Add a title and at least one file or link"
 msgstr "शीर्षक और कम से कम एक फ़ाइल या लिंक जोड़ें"
+
+#: frontend/src/pages/Resources.vue
+msgid "Add a title"
+msgstr "शीर्षक जोड़ें"
+
+#: frontend/src/pages/Resources.vue
+msgid "Add at least one file or link"
+msgstr "कम से कम एक फ़ाइल या लिंक जोड़ें"
 
 #: frontend/src/pages/Resources.vue
 msgid "Pick at least one place, or turn off the limit"
@@ -1240,20 +1252,12 @@ msgid "Full name"
 msgstr "पूरा नाम"
 
 #: frontend/src/pages/Users.vue
-msgid "Location"
-msgstr "जगह"
+msgid "When on, they can post to people in {0}."
+msgstr "चालू होने पर ये {0} के लोगों को पोस्ट भेज सकते हैं।"
 
 #: frontend/src/pages/Users.vue
-msgid "None (national)"
-msgstr "कोई नहीं (राष्ट्रीय)"
-
-#: frontend/src/pages/Users.vue
-msgid "They can post to people in {0} and below."
-msgstr "ये {0} और उसके अंतर्गत आने वाली जगहों के लोगों को पोस्ट भेज सकते हैं।"
-
-#: frontend/src/pages/Users.vue
-msgid "all of India"
-msgstr "पूरे भारत"
+msgid "When on, they can post to people anywhere in India."
+msgstr "चालू होने पर ये पूरे भारत में कहीं भी लोगों को पोस्ट भेज सकते हैं।"
 
 #: frontend/src/pages/Users.vue
 msgid "Active"
@@ -1400,14 +1404,6 @@ msgid "No change"
 msgstr "कोई बदलाव नहीं"
 
 #: frontend/src/pages/Insights.vue
-msgid "+{0} pts"
-msgstr "+{0} प्रतिशत अंक"
-
-#: frontend/src/pages/Insights.vue
-msgid "{0} pts"
-msgstr "{0} प्रतिशत अंक"
-
-#: frontend/src/pages/Insights.vue
 msgid "{0} more"
 msgstr "{0} ज़्यादा"
 
@@ -1448,7 +1444,7 @@ msgid "One tile per state. Pick a state to see its districts."
 msgstr "हर खाने में एक राज्य है। ज़िले देखने के लिए राज्य चुनें।"
 
 #: frontend/src/pages/Insights.vue
-msgid "Map of programme states"
+msgid "Map of program states"
 msgstr "कार्यक्रम में शामिल राज्यों का नक्शा"
 
 #: frontend/src/pages/Insights.vue
@@ -1460,7 +1456,7 @@ msgid "No reach"
 msgstr "पहुँच नहीं"
 
 #: frontend/src/pages/Insights.vue
-msgid "{0}: not in the programme"
+msgid "{0}: not in the program"
 msgstr "{0}: कार्यक्रम में शामिल नहीं"
 
 #: frontend/src/pages/Insights.vue
@@ -1472,7 +1468,7 @@ msgid "{0} or no reach"
 msgstr "{0} या किसी तक पोस्ट नहीं पहुँची"
 
 #: frontend/src/pages/Insights.vue
-msgid "Not in the programme"
+msgid "Not in the program"
 msgstr "कार्यक्रम में शामिल नहीं"
 
 #: frontend/src/pages/Insights.vue
@@ -1492,16 +1488,12 @@ msgid "{0} seen"
 msgstr "{0} ने देखा"
 
 #: frontend/src/pages/Insights.vue
-msgid "New readers"
-msgstr "नए पाठक"
+msgid "Per week, people first opening a thread started in this period"
+msgstr "हर हफ़्ते, इस अवधि में शुरू हुई पोस्ट पहली बार खोलने वाले लोग"
 
 #: frontend/src/pages/Insights.vue
-msgid "Per week, people opening a thread for the first time"
-msgstr "हर हफ़्ते पहली बार कोई पोस्ट खोलने वाले लोग"
-
-#: frontend/src/pages/Insights.vue
-msgid "Per day, people opening a thread for the first time"
-msgstr "हर दिन पहली बार कोई पोस्ट खोलने वाले लोग"
+msgid "Per day, people first opening a thread started in this period"
+msgstr "हर दिन, इस अवधि में शुरू हुई पोस्ट पहली बार खोलने वाले लोग"
 
 #: frontend/src/pages/Insights.vue
 msgid "Reactions by topic"
@@ -1905,8 +1897,8 @@ msgid "Tags"
 msgstr "टैग"
 
 #: frontend/src/components/Poll.vue:28
-msgid "Tap to vote · results show after you vote"
-msgstr "वोट करने के लिए दबाएँ · वोट के बाद नतीजे दिखेंगे"
+msgid "Pick an answer · results show after you vote"
+msgstr "जवाब चुनें · वोट के बाद नतीजे दिखेंगे"
 
 #: frontend/src/lib/store.ts:296
 msgid "The reply and its reactions will be removed."
@@ -2199,8 +2191,8 @@ msgid "You can't start threads"
 msgstr "आप पोस्ट शुरू नहीं कर सकते"
 
 #: frontend/src/components/Poll.vue:28
-msgid "You voted · tap to change"
-msgstr "आपने वोट किया · बदलने के लिए दबाएँ"
+msgid "You voted · pick again to change"
+msgstr "आपने वोट किया · बदलने के लिए फिर से चुनें"
 
 #: frontend/src/lib/store.ts:385
 msgid "You won't get notifications from this thread unless someone mentions you"
@@ -2616,10 +2608,6 @@ msgid "Ack"
 msgstr "पुष्टि"
 
 #: frontend/src/components/GeoPicker.vue
-msgid "Tap a count to pick smaller areas."
-msgstr "छोटे इलाके चुनने के लिए गिनती पर टैप करें।"
-
-#: frontend/src/components/GeoPicker.vue
 msgid "2. Designations (optional)"
 msgstr "2. पद (वैकल्पिक)"
 
@@ -2648,8 +2636,8 @@ msgid "Could not close the poll. Try again."
 msgstr "पोल बंद नहीं हो सका। फिर कोशिश करें।"
 
 #: frontend/src/components/Poll.vue
-msgid "Tap to vote"
-msgstr "वोट करने के लिए दबाएँ"
+msgid "Pick an answer to vote"
+msgstr "वोट करने के लिए जवाब चुनें"
 
 #: frontend/src/components/MediaButtons.vue
 msgid "Only photos, PDFs, audio and video can be attached"
@@ -2690,3 +2678,59 @@ msgstr "1 अक्षर बाकी"
 #: frontend/src/pages/Search.vue
 msgid "Showing the first {0} matches. Add words to narrow it down."
 msgstr "पहले {0} नतीजे दिख रहे हैं। छाँटने के लिए और शब्द जोड़ें।"
+
+#: frontend/src/pages/Compose.vue
+msgid "Choose audience"
+msgstr "पाने वाले चुनें"
+
+#: frontend/src/pages/Compose.vue
+msgid "Edit audience"
+msgstr "पाने वाले बदलें"
+
+#: frontend/src/components/GeoPicker.vue
+msgid "To pick smaller areas, open “districts” or “blocks”."
+msgstr "छोटे इलाके चुनने के लिए “ज़िले” या “ब्लॉक” खोलें।"
+
+#: frontend/src/components/Poll.vue
+msgid "The total includes the author."
+msgstr "कुल संख्या में पोस्ट करने वाला भी शामिल है।"
+
+#: frontend/src/components/Poll.vue
+msgid "People could pick more than one answer."
+msgstr "लोग एक से ज़्यादा जवाब चुन सकते थे।"
+
+#: frontend/src/pages/Insights.vue
+msgid "No reactions on tagged threads in this period."
+msgstr "इस अवधि में टैग वाली पोस्ट पर कोई प्रतिक्रिया नहीं मिली।"
+
+#: frontend/src/components/GeoPicker.vue
+msgid "Pick a place first."
+msgstr "पहले जगह चुनें।"
+
+#: frontend/src/pages/Users.vue
+msgid "Work area"
+msgstr "कार्य क्षेत्र"
+
+#: frontend/src/pages/Insights.vue
+msgid "First reads"
+msgstr "पहली बार पढ़ा"
+
+#: frontend/src/pages/Insights.vue
+msgid "{0} points higher"
+msgstr "{0} प्रतिशत अंक ज़्यादा"
+
+#: frontend/src/pages/Insights.vue
+msgid "{0} points lower"
+msgstr "{0} प्रतिशत अंक कम"
+
+#: frontend/src/pages/Insights.vue
+msgid "{0} higher"
+msgstr "{0} ज़्यादा"
+
+#: frontend/src/pages/Insights.vue
+msgid "{0} lower"
+msgstr "{0} कम"
+
+#: frontend/src/components/Poll.vue
+msgid "Percentages are of people who voted."
+msgstr "प्रतिशत वोट देने वाले लोगों के हैं।"

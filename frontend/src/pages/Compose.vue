@@ -63,17 +63,19 @@ const triedPosting = ref(false)
 const choosingAudience = ref(false)
 const choosingReplies = ref(false)
 const replyPolicies = POLICIES.filter((p) => p.value !== 'posters')
-const audienceLabel = computed(() => (draft.value.places[0] ? placeById(draft.value.places[0]).name : __('Who is this for?')))
+const audienceLabel = computed(() => (draft.value.places[0] ? placeById(draft.value.places[0]).name : __('Choose audience')))
 const people = computed(() => (reach.value === 1 ? __('{0} person', 1) : __('{0} people', reach.value)))
 function askAudience(message?: string) {
   if (isMobile.value) return (choosingAudience.value = true)
-  document.getElementById('compose-audience')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const section = document.getElementById('compose-audience')
+  section?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  section?.querySelector('input')?.focus({ preventScroll: true })
   if (message) toast.error(message)
 }
 
 const geo = computed(() => (draft.value.places.length ? { ...draft.value } : null))
 const kit = editorKit(() => audienceOf(geo.value))
-const reach = computed(() => reachOf({ geo: geo.value }))
+const reach = computed(() => reachOf({ geo: geo.value, authorId: me.value.id }))
 const todo = computed(() => {
   if (!text.value.title.trim() && !geo.value) return isPoll.value ? __('Add a question, two options and a place to post.') : __('Add a topic and pick a place to post.')
   if (!text.value.title.trim()) return isPoll.value ? __('Add a question') : __('Add a topic')
@@ -103,7 +105,7 @@ async function post() {
     ;[...document.querySelectorAll<HTMLInputElement>('#compose-options input')].find((el) => !el.value.trim())?.focus()
     return
   }
-  if (!geo.value) return askAudience(__('Pick at least one place'))
+  if (!geo.value) return askAudience()
   if (!reach.value) return askAudience(__('No one matches this audience. Change the place or designation.'))
   const sentTo = reach.value
   posting.value = true
@@ -175,11 +177,11 @@ async function post() {
                 :options="KINDS"
               />
             </div>
-            <p class="!mt-2 text-p-sm text-ink-red-6 empty:sr-only" aria-live="polite">{{ triedPosting ? todo : '' }}</p>
-            <FormControl id="compose-topic" v-model="text.title" maxlength="140" variant="outline" :size="isMobile ? 'lg' : 'sm'" :label="isPoll ? __('Question') : __('Topic')" :placeholder="isPoll ? __('e.g. Which day suits you for training?') : __('e.g. Attendance register due Friday')" required />
+            <p v-if="isMobile" class="!mt-2 text-p-sm text-ink-red-6 empty:sr-only" aria-live="polite">{{ triedPosting ? todo : '' }}</p>
+            <FormControl id="compose-topic" v-model="text.title" maxlength="140" variant="outline" :size="isMobile ? 'lg' : 'sm'" :label="isPoll ? __('Question') : __('Topic')" :placeholder="isPoll ? __('e.g. Which day suits you for training?') : __('e.g. Attendance register due Friday')" required :error="!isMobile && triedPosting && !text.title.trim() ? (isPoll ? __('Add a question') : __('Add a topic')) : undefined" />
             <div v-if="isPoll">
               <div class="mb-1.5 flex items-baseline text-sm text-ink-gray-6">
-                {{ __('Options') }}
+                {{ __('Options') }}<span class="ml-1 text-ink-red-6 max-md:hidden" aria-hidden="true">*</span>
                 <span class="ml-auto text-ink-gray-6 tabular-nums">{{ __('At least 2, up to {0}', MAX_OPTIONS) }}</span>
               </div>
               <div id="compose-options" class="divide-y divide-outline-gray-2 overflow-hidden rounded-4 border border-outline-gray-2 bg-surface-base">
@@ -215,6 +217,7 @@ async function post() {
                   <span class="lucide-plus size-4" aria-hidden="true" />{{ __('Add option') }}
                 </button>
               </div>
+              <p v-if="!isMobile && triedPosting && filledOptions.length < 2" class="mt-1.5 text-p-sm text-ink-red-6" role="alert">{{ __('Add at least two options') }}</p>
               <p v-if="!isMobile" class="mt-1.5 text-xs text-ink-gray-6">{{ __('Press Enter for the next option, or paste a list to fill them all.') }}</p>
             </div>
             <div>
@@ -225,7 +228,7 @@ async function post() {
                     <EditorFixedMenu class="max-md:gap-4" size="sm" :items="[...minimalToolbar.map((i) => ({ ...i, isDisabled: undefined })), InsertImage]" />
                     <MediaButtons v-model:busy="mediaBusy" :editor="editor" />
                   </div>
-                  <EditorContent aria-labelledby="compose-message-label" class="rich min-h-[6rem] px-3 py-2 md:min-h-[10rem] text-p-base text-ink-gray-8" />
+                  <EditorContent aria-labelledby="compose-message-label" class="rich min-h-[6rem] px-3 py-2 text-p-base text-ink-gray-8" :class="!isPoll && 'md:min-h-[10rem]'" />
                 </Editor>
               </div>
             </div>
@@ -280,7 +283,7 @@ async function post() {
             <p class="mt-1.5 mb-6 text-p-sm text-ink-gray-6">
               {{ __('Pick where, then optionally who. Everyone who matches sees the thread in their feed.') }}
             </p>
-            <GeoPicker v-model="draft" />
+            <GeoPicker v-model="draft" :error="triedPosting && !geo ? __('Pick at least one place') : undefined" />
             <p v-if="geo && !reach" class="mt-3 flex items-center gap-2 text-p-sm text-ink-red-6" role="status">
               <span class="lucide-circle-alert size-4 shrink-0" aria-hidden="true" />{{ __('No one matches this audience. Change the place or designation.') }}
             </p>
@@ -297,14 +300,15 @@ async function post() {
               <span class="text-sm text-ink-gray-6">{{ reach === 1 ? __('person') : __('people') }}</span>
             </div>
             <AudienceChips v-if="geo" :geo="geo" class="mt-4 text-sm text-ink-gray-6" />
-            <Button v-else variant="subtle" theme="blue" class="mt-3 !text-ink-blue-8" icon-left="lucide-map-pin" :label="__('Who is this for?')" @click="askAudience()" />
             <p v-if="draft.places.length" class="mt-4 text-p-xs text-ink-gray-6">
               {{ draft.designations.length ? __('Only the ticked designations in these places.') : __('Everyone in these places, any designation.') }}
             </p>
+            <Button v-if="geo" class="mt-4" icon-left="lucide-pencil" :label="__('Edit audience')" @click="askAudience()" />
+            <Button v-else theme="blue" class="mt-3 !text-ink-blue-8" icon-left="lucide-map-pin" :label="__('Choose audience')" @click="askAudience()" />
           </section>
           <section class="space-y-4">
             <h2 class="text-sm text-ink-gray-6">{{ __('Thread rules') }}</h2>
-            <FormControl v-model="policy" type="select" :label="__('Who can reply')" :options="replyPolicies.map((p) => ({ label: p.label, value: p.value }))" />
+            <FormControl v-model="policy" type="select" variant="outline" :label="__('Who can reply')" :options="replyPolicies.map((p) => ({ label: p.label, value: p.value }))" />
             <Switch v-model="ackRequired" :label="__('Ask for acknowledgment')" :description="__('Readers get a button to confirm they have read it.')" />
           </section>
         </div>

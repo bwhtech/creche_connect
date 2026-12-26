@@ -24,6 +24,8 @@ const insights = useCall<any>({
   onError: (e) => toast.error(errorText(e, __('Could not load insights'))),
 })
 const data = computed(() => insights.data)
+const wholeNumbers = computed(() => (isMobile.value ? undefined : { echartOptions: { minInterval: 1 } }))
+const levelDates = computed(() => (isMobile.value ? undefined : { echartOptions: { axisLabel: { rotate: 0, hideOverlap: true } } }))
 
 const TILES = [
   ['JK', __('Jammu & Kashmir'), 3, 0],
@@ -52,14 +54,15 @@ const kpis = computed(() => {
   const delta = (key: string, count = false) => {
     if (p[key] == null || (count && !p[key])) return null
     const d = k[key] - p[key]
+    const few = count && p[key] < 20
+    const change = few ? d : Math.round((count ? d / p[key] : d) * 100)
+    const size = Math.abs(change)
     let text: string
-    if (!d) text = __('No change')
-    else if (!count) {
-      const points = Math.round(d * 100)
-      text = d > 0 ? __('+{0} pts', points) : __('{0} pts', points)
-    } else if (p[key] < 20) text = d > 0 ? __('{0} more', d) : __('{0} fewer', -d)
-    else text = `${d > 0 ? '+' : ''}${pct(d / p[key])}`
-    return { sign: Math.sign(d), text }
+    if (!change) text = __('No change')
+    else if (few) text = change > 0 ? __('{0} more', size) : __('{0} fewer', size)
+    else if (count) text = change > 0 ? __('{0} higher', `${size}%`) : __('{0} lower', `${size}%`)
+    else text = change > 0 ? __('{0} points higher', size) : __('{0} points lower', size)
+    return { sign: Math.sign(change), text }
   }
   return [
     { label: __('Threads started'), value: nf.format(k.threads), delta: delta('threads', true) },
@@ -173,14 +176,14 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <section class="rounded-5 border border-outline-gray-1 p-5">
             <div class="flex flex-wrap items-start gap-3">
-              <div>
+              <div class="md:min-w-0 md:flex-1">
                 <h2 class="text-lg-semibold text-ink-gray-9">{{ __('Reach across India') }}</h2>
-                <p class="mt-0.5 text-sm text-ink-gray-6">{{ __('One tile per state. Pick a state to see its districts.') }}</p>
+                <p class="mt-0.5 text-sm md:text-balance text-ink-gray-6">{{ __('One tile per state. Pick a state to see its districts.') }}</p>
               </div>
               <TabButtons v-model="metric" class="shrink-0 sm:ml-auto" :options="METRICS" />
             </div>
 
-            <div class="mt-6 grid grid-cols-8 gap-1.5" role="group" :aria-label="__('Map of programme states')">
+            <div class="mt-6 grid grid-cols-8 gap-1.5" role="group" :aria-label="__('Map of program states')">
               <template v-for="[code, name, col, row] in TILES" :key="code">
                 <Tooltip
                   v-if="stateByCode[code]"
@@ -212,7 +215,7 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
                   v-else
                   class="flex aspect-square items-center justify-center rounded-4 border border-dashed border-outline-gray-2 text-2xs text-ink-gray-4"
                   :style="{ gridColumnStart: col + 1, gridRowStart: row + 1 }"
-                  :title="__('{0}: not in the programme', name)"
+                  :title="__('{0}: not in the program', name)"
                 >
                   {{ code }}
                 </div>
@@ -226,7 +229,7 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
                 <span class="tabular-nums">{{ legendStops[1] }}</span>
               </span>
               <span class="flex items-center gap-1.5"><span class="size-3 rounded-1 border border-outline-gray-3 bg-surface-gray-2" />{{ __('{0} or no reach', metricDef.fmt(0)) }}</span>
-              <span class="flex items-center gap-1.5"><span class="size-3 rounded-1 border border-dashed border-outline-gray-2" />{{ __('Not in the programme') }}</span>
+              <span class="flex items-center gap-1.5"><span class="size-3 rounded-1 border border-dashed border-outline-gray-2" />{{ __('Not in the program') }}</span>
             </div>
           </section>
 
@@ -264,19 +267,20 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
         </div>
 
         <section class="rounded-5 border border-outline-gray-1 p-5">
-          <h2 class="text-lg-semibold text-ink-gray-9">{{ __('New readers') }}</h2>
-          <p class="mt-0.5 text-sm text-ink-gray-6">{{ data.step === 'week' ? __('Per week, people opening a thread for the first time') : __('Per day, people opening a thread for the first time') }}</p>
+          <h2 class="text-lg-semibold text-ink-gray-9">{{ __('First reads') }}</h2>
+          <p class="mt-0.5 text-sm text-ink-gray-6">{{ data.step === 'week' ? __('Per week, people first opening a thread started in this period') : __('Per day, people first opening a thread started in this period') }}</p>
           <div class="mt-4 h-64">
-            <AreaChart :data="data.engagement" x="date" y="people" :series-config="{ people: { label: __('People') } }" />
+            <AreaChart :data="data.engagement" x="date" y="people" :x-axis="levelDates" :y-axis="wholeNumbers" :series-config="{ people: { label: __('People') } }" />
           </div>
         </section>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section class="rounded-5 border border-outline-gray-1 p-5">
+          <section class="rounded-5 border border-outline-gray-1 p-5" :class="!topics.length && 'lg:self-start'">
             <h2 class="text-lg-semibold text-ink-gray-9">{{ __('Reactions by topic') }}</h2>
             <p class="mt-0.5 text-sm text-ink-gray-6">{{ __('Which tags people respond to most') }}</p>
-            <div class="mt-4 h-64">
-              <BarChart :data="topics" x="topic" y="Reactions" :series-config="{ Reactions: { label: __('Reactions') } }" />
+            <p v-if="!topics.length" class="mt-4 text-sm text-ink-gray-6">{{ __('No reactions on tagged threads in this period.') }}</p>
+            <div v-else class="mt-4 h-64">
+              <BarChart :data="topics" x="topic" y="Reactions" :y-axis="wholeNumbers" :series-config="{ Reactions: { label: __('Reactions') } }" />
             </div>
           </section>
 
@@ -299,7 +303,7 @@ const maxDesignation = computed(() => Math.max(1, ...data.value.designations.map
           <h2 class="text-lg-semibold text-ink-gray-9">{{ __('Reached and seen, by state') }}</h2>
           <p class="mt-0.5 text-sm text-ink-gray-6">{{ __('The gap is people who got a thread but never opened it') }}</p>
           <div class="mt-4 h-72">
-            <BarChart :data="stateBars" x="state" :y="['Reached', 'Seen']" :series-config="{ Reached: { label: __('Reached') }, Seen: { label: __('Seen') } }" />
+            <BarChart :data="stateBars" x="state" :y="['Reached', 'Seen']" :y-axis="wholeNumbers" :series-config="{ Reached: { label: __('Reached') }, Seen: { label: __('Seen') } }" />
           </div>
         </section>
 

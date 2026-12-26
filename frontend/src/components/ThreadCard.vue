@@ -22,7 +22,7 @@ import ReshareButton from './ReshareButton.vue'
 import SaveButton from './SaveButton.vue'
 import FileViewer from './FileViewer.vue'
 import { __ } from '../lib/translate'
-import { acknowledge, isMobile, online, shareThread, userById, policyOf, when, withPreviews, fetchLatestReplies } from '../lib/store'
+import { acknowledge, isMobile, online, openFocusedPhoto, shareThread, userById, policyOf, when, withPreviews, fetchLatestReplies } from '../lib/store'
 
 const props = defineProps<{ thread: any; first?: boolean }>()
 const router = useRouter()
@@ -86,6 +86,7 @@ function toggle() {
   <div
     class="thread-card relative cursor-pointer overflow-hidden bg-surface-base transition-colors md:rounded-5 md:hover:bg-surface-gray-1"
     @click="open"
+    @keydown.enter.space="openFocusedPhoto"
   >
     <div class="px-4 pt-3.5 pb-2 min-[360px]:pl-[4.125rem]">
       <p v-if="thread.resharedBy" class="mb-1.5 flex items-center gap-1.5 text-xs text-ink-gray-6 min-[360px]:-ml-5">

@@ -44,6 +44,7 @@ import {
   loggedOut,
   setNotify,
   withPreviews,
+  openFocusedPhoto,
   applyUpdate,
 } from '../lib/store'
 
@@ -301,7 +302,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
 
     <div v-else class="flex min-h-0 flex-1">
       <div class="flex min-w-0 flex-1 flex-col">
-        <div ref="scroller" class="zoomable min-h-0 flex-1 overflow-y-auto" @click="openImage">
+        <div ref="scroller" class="zoomable min-h-0 flex-1 overflow-y-auto" @click="openImage" @keydown.enter.space="openFocusedPhoto">
           <div class="mx-auto max-w-[770px] px-4 pt-5 pb-12 sm:px-6 md:pt-10">
             <TextInput v-if="editing" v-model="editing.title" size="lg" maxlength="140" :aria-label="__('Topic')" />
             <h1 v-else class="text-2xl font-semibold break-words text-ink-gray-9 md:text-3xl md:font-semibold">{{ thread.title }}</h1>
@@ -333,7 +334,7 @@ const sameAuthor = (i: number) => i > 0 && thread.value.replies[i - 1].authorId 
                 <RichEditor v-model="editing.body" :people="people" content-class="rich min-h-[10rem] px-3 py-2 text-p-md text-ink-gray-8" />
               </div>
               <div class="mt-2 flex justify-end gap-2">
-                <Button :label="__('Cancel')" @click="editing = null" />
+                <Button :variant="isMobile ? 'subtle' : 'ghost'" :label="__('Cancel')" @click="editing = null" />
                 <Button variant="solid" theme="gray" :label="__('Save')" :disabled="!editing.title.trim() || !online" :loading="saving" @click="saveEdit" />
               </div>
             </div>
