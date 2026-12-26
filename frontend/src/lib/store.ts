@@ -132,10 +132,11 @@ export const userById = (id: string) => userMap.value[id] ?? { id, name: id, des
 export const useMe = () => computed(() => state.me)
 export const namesOf = (uids: string[]) => uids.map((id) => (id === state.me.id ? __('You') : userById(id).name)).join(', ')
 
+export const hasAudience = (geo) => !!(geo?.places.length || geo?.people?.length)
 export const matchesGeo = (u, geo) =>
-  !!geo?.places.length &&
-  geo.places.some((p) => inPlace(u.place, p)) &&
-  (!geo.designations.length || geo.designations.includes(u.designation))
+  !!geo &&
+  (!!geo.people?.includes(u.id) ||
+    (geo.places.some((p) => inPlace(u.place, p)) && (!geo.designations.length || geo.designations.includes(u.designation))))
 export const audienceOf = (geo, authorId?: string) => activeUsers.value.filter((u) => u.id === authorId || matchesGeo(u, geo))
 export const reachOf = (a) => activeUsers.value.filter((u) => u.id !== a.authorId && [a.geo, ...(a.reshareGeos ?? [])].some((g) => matchesGeo(u, g))).length
 export const allowedPlaces = (u) =>
@@ -357,6 +358,7 @@ export async function createThread({ title, body, geo, tags, policy, ackRequired
     content: body,
     places: geo.places,
     designations: geo.designations,
+    people: geo.people,
     tags,
     reply_policy: policy,
     ack_required: ackRequired,

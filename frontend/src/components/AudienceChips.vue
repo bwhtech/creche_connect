@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { BottomSheet, Dialog } from 'frappe-ui'
-import { isMobile, placeById, placeIcon, rootPlace, DESIGNATIONS, NATIONAL_DESIGNATIONS } from '../lib/store'
+import PeopleList from './PeopleList.vue'
+import { isMobile, placeById, placeIcon, rootPlace, userById, DESIGNATIONS, NATIONAL_DESIGNATIONS } from '../lib/store'
 import { __, lang } from '../lib/translate'
 
 const props = defineProps<{ geo?: any }>()
 const open = ref(false)
 const places = computed(() => (props.geo?.places ?? []).map(placeById).filter(Boolean))
-const short = computed(() => (places.value.length > 1 ? `${places.value[0].name} +${places.value.length - 1}` : places.value[0]?.name))
+const people = computed<string[]>(() => props.geo?.people ?? [])
+const names = computed(() => (people.value.length ? people.value.map((id) => userById(id).name) : places.value.map((p) => p.name)))
+const short = computed(() => (names.value.length > 1 ? `${names.value[0]} +${names.value.length - 1}` : names.value[0]))
 const who = computed(() => {
   const g = props.geo
   const plural = (d: string) => (lang !== 'en' ? __(d) : d === 'Head of operations' ? 'Heads of operations' : `${d}s`)
@@ -18,12 +21,13 @@ const who = computed(() => {
 </script>
 
 <template>
-  <span v-if="places.length" class="inline-flex shrink-0">
+  <span v-if="names.length" class="inline-flex shrink-0">
     <button type="button" class="inline-flex items-center gap-1 hover:text-ink-gray-8 active:opacity-70 max-md:-my-3 max-md:py-3" :title="__('Who can see this')" @click="open = true">
-      <span class="lucide-map-pin size-3 shrink-0" aria-hidden="true" />{{ short }}
+      <span :class="people.length ? 'lucide-users' : 'lucide-map-pin'" class="size-3 shrink-0" aria-hidden="true" />{{ short }}
     </button>
     <component :is="isMobile ? BottomSheet : Dialog" v-if="open" v-model:open="open" :title="__('Who can see this')">
-      <div class="space-y-4 text-left" :class="isMobile && 'px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]'">
+      <PeopleList v-if="people.length" :ids="people" class="text-left md:max-h-[60dvh]" :class="isMobile && 'px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]'" @click="open = false" />
+      <div v-else class="space-y-4 text-left" :class="isMobile && 'px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]'">
         <div>
           <p class="pb-1.5 text-sm text-ink-gray-6">{{ __('Places') }}</p>
           <div v-for="p in places" :key="p.id" class="flex items-start gap-2.5 py-1.5">

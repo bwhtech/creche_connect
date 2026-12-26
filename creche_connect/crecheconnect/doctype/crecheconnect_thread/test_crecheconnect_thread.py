@@ -7,7 +7,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from creche_connect import api
-from creche_connect.insights import compute_insights, get_insights, window_stats
+from creche_connect.insights import compute_insights, get_insights, index_members, window_stats
 from creche_connect.search import CrecheConnectSearch, search
 
 EXTRA_TEST_RECORD_DEPENDENCIES = []
@@ -76,7 +76,7 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
 
-	def post(self, user: str, places: list, **kw) -> str:
+	def post(self, user: str, places: list | None = None, **kw) -> str:
 		frappe.set_user(user)
 		return api.create_thread("Test thread", "<p>Hello</p>", places, **kw)["name"]
 
@@ -121,6 +121,45 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertIn(name, self.visible_to(self.coordinator))
 		self.assertNotIn(name, self.visible_to(self.volunteer))
 		self.assertIn(name, self.visible_to(self.lead))
+
+	def test_thread_by_name_reaches_only_those_people_anywhere(self):
+		frappe.set_user(self.lead)
+		self.assertRaises(frappe.ValidationError, api.create_thread, "x", "<p>x</p>")
+		name = self.post(self.coordinator, people=[self.outsider, self.lead], ack_required=True)
+		self.assertIn(name, self.visible_to(self.outsider))
+		self.assertIn(name, self.visible_to(self.lead))
+		self.assertIn(name, self.visible_to(self.coordinator))
+		self.assertNotIn(name, self.visible_to(self.volunteer))
+		self.assertRaises(frappe.PermissionError, api.get_thread, name)
+		self.assertRaises(frappe.PermissionError, api.add_reply, name, "<p>Hi</p>")
+		self.assertEqual(api.thread_audience(name), {self.outsider, self.lead})
+		frappe.set_user(self.outsider)
+		self.assertIn(name, self.feed(filter="ack"))
+		api.acknowledge(name)
+		api.add_reply(name, "<p>Hi</p>")
+		frappe.set_user(self.coordinator)
+		thread = api.get_thread(name)
+		self.assertEqual(
+			thread["geo"], {"places": [], "designations": [], "people": [self.outsider, self.lead]}
+		)
+		self.assertEqual((thread["seenBy"], thread["acks"]), ([self.outsider], [self.outsider]))
+
+	def test_thread_by_name_cannot_be_reshared(self):
+		name = self.post(self.coordinator, people=[self.lead])
+		frappe.set_user(self.lead)
+		self.assertFalse(api.get_thread(name)["canReshare"])
+		self.assertRaises(frappe.PermissionError, api.toggle_reshare, name, places=[self.state])
+
+	def test_thread_by_name_counts_in_insights_without_disabled_people(self):
+		name = self.post(self.coordinator, people=[self.outsider, self.volunteer])
+		frappe.set_user("Administrator")
+		self.addCleanup(frappe.db.set_value, "User", self.volunteer, "enabled", 1)
+		frappe.db.set_value("User", self.volunteer, "enabled", 0)
+		self.assertEqual(api.thread_audience(name), {self.outsider})
+		created = frappe.db.get_value("CrecheConnect Thread", name, "creation")
+		members = frappe.get_all("CrecheConnect Member", filters=api.ACTIVE_USER, fields=api.MEMBER_FIELDS)
+		audience = window_stats(created, created, *index_members(members))["audience"]
+		self.assertEqual(audience[name], {self.outsider})
 
 	def test_hidden_thread_cannot_be_opened(self):
 		name = self.post(self.lead, [self.block])
@@ -855,6 +894,13 @@ class IntegrationTestCrecheConnectThread(IntegrationTestCase):
 		self.assertNotIn(self.coordinator, recipients)
 		self.assertNotIn(self.lead, recipients)
 		self.assertNotIn(self.outsider, recipients)
+
+	def test_reminder_for_a_poll_by_name_emails_only_those_people(self):
+		frappe.set_user(self.lead)
+		thread = api.create_thread("Day?", "", people=[self.volunteer], poll_options=["Monday", "Friday"])
+		with patch.object(frappe, "sendmail") as sendmail:
+			self.assertEqual(api.remind_poll(thread["name"]), 1)
+		self.assertEqual(sendmail.call_args.kwargs["recipients"], [self.volunteer])
 
 	def test_deleting_a_poll_removes_its_votes(self):
 		thread = self.poll()

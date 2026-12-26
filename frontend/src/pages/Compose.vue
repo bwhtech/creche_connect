@@ -4,20 +4,23 @@ import { useRouter } from 'vue-router'
 import { useStorage } from '@vueuse/core'
 import { BottomSheet, Breadcrumbs, Button, DateTimePicker, FormControl, PageHeader, PageHeaderBackButton, PageHeaderMobile, Switch, TabButtons, TextInput, toast } from 'frappe-ui'
 import { Editor, EditorContent, EditorFixedMenu, InsertImage, minimalToolbar } from 'frappe-ui/editor'
-import GeoPicker from '../components/GeoPicker.vue'
+import AudiencePicker from '../components/AudiencePicker.vue'
 import AudienceChips from '../components/AudienceChips.vue'
 import MediaButtons from '../components/MediaButtons.vue'
 import StatusPage from '../components/StatusPage.vue'
 import { __ } from '../lib/translate'
 import dayjs from 'dayjs'
 import { editorKit } from '../lib/editor'
-import { state, audienceOf, useMe, canStart, createThread, reachOf, toggleIn, colorOf, errorText, placeById, POLICIES, isMobile, online } from '../lib/store'
+import { state, audienceOf, hasAudience, userById, useMe, canStart, createThread, reachOf, toggleIn, colorOf, errorText, placeById, POLICIES, isMobile, online } from '../lib/store'
 
 const me = useMe()
 const router = useRouter()
 const key = `crecheconnect:compose-draft:${me.value.id}`
 const text = useStorage(key, { title: '', body: '' })
-const draft = useStorage(`${key}:audience`, { places: [] as string[], designations: [] as string[] })
+const blankAudience = () => ({ by: 'place', places: [] as string[], designations: [] as string[], people: [] as string[] })
+const draft = useStorage(`${key}:audience`, blankAudience(), undefined, { mergeDefaults: true })
+draft.value.people = draft.value.people.filter((id) => userById(id).enabled)
+const byName = computed(() => draft.value.by === 'name')
 const policy = useStorage(`${key}:policy`, 'everyone')
 const ackRequired = useStorage(`${key}:ack`, false)
 const picked = useStorage<string[]>(`${key}:tags`, [])
@@ -63,7 +66,8 @@ const triedPosting = ref(false)
 const choosingAudience = ref(false)
 const choosingReplies = ref(false)
 const replyPolicies = POLICIES.filter((p) => p.value !== 'posters')
-const audienceLabel = computed(() => (draft.value.places[0] ? placeById(draft.value.places[0]).name : __('Choose audience')))
+const chosen = computed(() => (byName.value ? draft.value.people.map((id) => userById(id).name) : draft.value.places.map((id) => placeById(id).name)))
+const pickSome = computed(() => (byName.value ? __('Pick at least one person') : __('Pick at least one place')))
 const people = computed(() => (reach.value === 1 ? __('{0} person', 1) : __('{0} people', reach.value)))
 function askAudience(message?: string) {
   if (isMobile.value) return (choosingAudience.value = true)
@@ -73,14 +77,20 @@ function askAudience(message?: string) {
   if (message) toast.error(message)
 }
 
-const geo = computed(() => (draft.value.places.length ? { ...draft.value } : null))
+const geo = computed(() => {
+  const audience = byName.value ? { places: [], designations: [], people: draft.value.people } : { ...draft.value, people: [] }
+  return hasAudience(audience) ? audience : null
+})
 const kit = editorKit(() => audienceOf(geo.value))
 const reach = computed(() => reachOf({ geo: geo.value, authorId: me.value.id }))
 const todo = computed(() => {
-  if (!text.value.title.trim() && !geo.value) return isPoll.value ? __('Add a question, two options and a place to post.') : __('Add a topic and pick a place to post.')
+  if (!text.value.title.trim() && !geo.value) {
+    if (byName.value) return isPoll.value ? __('Add a question, two options and people to post.') : __('Add a topic and pick people to post.')
+    return isPoll.value ? __('Add a question, two options and a place to post.') : __('Add a topic and pick a place to post.')
+  }
   if (!text.value.title.trim()) return isPoll.value ? __('Add a question') : __('Add a topic')
   if (isPoll.value && filledOptions.value.length < 2) return __('Add at least two options')
-  if (!geo.value) return __('Pick at least one place')
+  if (!geo.value) return pickSome.value
   return ''
 })
 
@@ -123,7 +133,7 @@ async function post() {
         : null,
     })
     text.value = { title: '', body: '' }
-    draft.value = { places: [], designations: [] }
+    draft.value = blankAudience()
     policy.value = 'everyone'
     ackRequired.value = false
     picked.value = []
@@ -281,9 +291,9 @@ async function post() {
           <section v-if="!isMobile" id="compose-audience" class="scroll-mt-4">
             <h2 class="text-xl font-semibold text-ink-gray-9">{{ __('Who is this for?') }}</h2>
             <p class="mt-1.5 mb-6 text-p-sm text-ink-gray-6">
-              {{ __('Pick where, then optionally who. Everyone who matches sees the thread in their feed.') }}
+              {{ byName ? __('Only the people you choose can see this thread.') : __('Pick where, then optionally who. Everyone who matches sees the thread in their feed.') }}
             </p>
-            <GeoPicker v-model="draft" :error="triedPosting && !geo ? __('Pick at least one place') : undefined" />
+            <AudiencePicker v-model="draft" :error="triedPosting && !geo ? pickSome : undefined" />
             <p v-if="geo && !reach" class="mt-3 flex items-center gap-2 text-p-sm text-ink-red-6" role="status">
               <span class="lucide-circle-alert size-4 shrink-0" aria-hidden="true" />{{ __('No one matches this audience. Change the place or designation.') }}
             </p>
@@ -300,8 +310,8 @@ async function post() {
               <span class="text-sm text-ink-gray-6">{{ reach === 1 ? __('person') : __('people') }}</span>
             </div>
             <AudienceChips v-if="geo" :geo="geo" class="mt-4 text-sm text-ink-gray-6" />
-            <p v-if="draft.places.length" class="mt-4 text-p-xs text-ink-gray-6">
-              {{ draft.designations.length ? __('Only the ticked designations in these places.') : __('Everyone in these places, any designation.') }}
+            <p v-if="geo" class="mt-4 text-p-xs text-ink-gray-6">
+              {{ byName ? (reach === 1 ? __('Only this person and you.') : __('Only these {0} people and you.', reach)) : draft.designations.length ? __('Only the ticked designations in these places.') : __('Everyone in these places, any designation.') }}
             </p>
             <Button v-if="geo" class="mt-4" icon-left="lucide-pencil" :label="__('Edit audience')" @click="askAudience()" />
             <Button v-else theme="blue" class="mt-3 !text-ink-blue-8" icon-left="lucide-map-pin" :label="__('Choose audience')" @click="askAudience()" />
@@ -317,9 +327,9 @@ async function post() {
 
     <template v-if="isMobile && canStart(me)">
       <div class="flex shrink-0 items-center justify-between gap-2 border-t border-outline-gray-1 px-1" :inert="posting">
-        <Button variant="ghost" size="md" :theme="!geo ? (triedPosting ? 'red' : 'blue') : reach ? 'gray' : 'red'" class="!h-12 min-w-0 !shrink" :class="!geo && !triedPosting && '!text-ink-blue-7'" icon-left="lucide-map-pin" @click="choosingAudience = true">
-          {{ audienceLabel }}
-          <template v-if="geo" #suffix><span class="-ml-1 shrink-0 tabular-nums">{{ draft.places.length > 1 ? `+${draft.places.length - 1} ` : '' }}· {{ people }}</span></template>
+        <Button variant="ghost" size="md" :theme="!geo ? (triedPosting ? 'red' : 'blue') : reach ? 'gray' : 'red'" class="!h-12 min-w-0 !shrink" :class="!geo && !triedPosting && '!text-ink-blue-7'" :icon-left="byName ? 'lucide-users' : 'lucide-map-pin'" @click="choosingAudience = true">
+          {{ chosen[0] ?? __('Choose audience') }}
+          <template v-if="geo" #suffix><span class="-ml-1 shrink-0 tabular-nums">{{ chosen.length > 1 ? `+${chosen.length - 1} ` : '' }}· {{ people }}</span></template>
         </Button>
         <Button variant="ghost" size="md" class="!h-12 shrink-0" :icon-left="policy === 'none' ? 'lucide-megaphone' : ackRequired ? 'lucide-globe' : 'lucide-settings-2'" @click="choosingReplies = true">
           <template v-if="ackRequired" #prefix><span class="lucide-badge-check size-4 shrink-0 text-ink-blue-6" aria-hidden="true" /></template>
@@ -328,7 +338,7 @@ async function post() {
       </div>
 
       <BottomSheet v-model:open="choosingAudience" :title="__('Who is this for?')">
-        <GeoPicker v-model="draft" class="min-h-[75dvh] px-4 pb-4" />
+        <AudiencePicker v-model="draft" class="min-h-[75dvh] px-4 pb-4" />
         <div class="sticky bottom-0 z-10 border-t border-outline-gray-1 bg-surface-base px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <p v-if="geo && !reach" class="mb-3 text-p-sm text-ink-red-6" role="status">{{ __('No one matches this audience. Change the place or designation.') }}</p>
           <Button variant="solid" size="lg" class="w-full" :label="geo ? `${__('Done')} · ${people}` : __('Done')" @click="choosingAudience = false" />

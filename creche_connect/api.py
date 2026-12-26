@@ -15,6 +15,7 @@ from pypika.terms import ExistsCriterion
 Thread = DocType("CrecheConnect Thread")
 ThreadPlace = DocType("CrecheConnect Thread Place")
 ThreadDesignation = DocType("CrecheConnect Thread Designation")
+ThreadPerson = DocType("CrecheConnect Thread Person")
 ThreadTag = DocType("CrecheConnect Thread Tag")
 Visit = DocType("CrecheConnect Thread Visit")
 Acknowledgement = DocType("CrecheConnect Acknowledgement")
@@ -121,8 +122,9 @@ def ancestors(place: str | None) -> list[str]:
 
 
 def matches(member, thread) -> bool:
-	return any(in_place(member.place, p) for p in thread.places) and (
-		not thread.designations or member.designation in thread.designations
+	return member.user in (thread.people or []) or (
+		any(in_place(member.place, p) for p in thread.places)
+		and (not thread.designations or member.designation in thread.designations)
 	)
 
 
@@ -139,7 +141,7 @@ def can_see(me, thread) -> bool:
 
 
 def can_reshare(me, thread) -> bool:
-	return bool(me.can_post) and thread.owner != me.user
+	return bool(me.can_post) and thread.owner != me.user and not thread.people
 
 
 def can_see_resource(me, resource) -> bool:
@@ -247,11 +249,16 @@ def load_threads(filters) -> list:
 	for doctype, field in (
 		("CrecheConnect Thread Place", "place"),
 		("CrecheConnect Thread Designation", "designation"),
+		("CrecheConnect Thread Person", "user"),
 		("CrecheConnect Thread Tag", "tag"),
 	):
 		rows = frappe.get_all(
 			doctype,
-			filters={"parenttype": "CrecheConnect Thread", "parent": ["in", names]},
+			filters={
+				"parenttype": "CrecheConnect Thread",
+				"parent": ["in", names],
+				**(ACTIVE_USER if field == "user" else {}),
+			},
 			fields=["parent", field],
 			order_by="idx asc",
 		)
@@ -293,6 +300,7 @@ def load_threads(filters) -> list:
 		t.reshares = reshares.get(t.name, {})
 		t.places = child["place"].get(t.name, [])
 		t.designations = child["designation"].get(t.name, [])
+		t.people = child["user"].get(t.name, [])
 		t.tags = child["tag"].get(t.name, [])
 	return threads
 
@@ -354,7 +362,7 @@ def serialize(threads, me, with_acks: bool = True) -> list:
 			"title": t.title,
 			"body": t.content or "",
 			"authorId": t.owner,
-			"geo": {"places": t.places, "designations": t.designations},
+			"geo": {"places": t.places, "designations": t.designations, "people": t.people},
 			"reshares": list(t.reshares),
 			"reshareGeos": [
 				{"places": r.places, "designations": r.designations} for r in t.reshares.values()
@@ -478,7 +486,11 @@ def audience_users(places: list, designations: list) -> list[str]:
 
 
 def doc_audience(doc) -> set[str]:
-	return set(audience_users(doc.places, doc.designations)) if doc.places else set()
+	users = set(audience_users(doc.places, doc.designations)) if doc.places else set()
+	if doc.people:
+		named = {"user": ["in", doc.people], **ACTIVE_USER}
+		users.update(frappe.get_all("CrecheConnect Member", filters=named, pluck="user"))
+	return users
 
 
 def full_audience(thread) -> set[str]:
@@ -660,7 +672,8 @@ def in_audience(me):
 		.select(Cast_(Reshare.thread, "unsigned"))
 		.where(audience_filter(me, Reshare.name, reshare_ids))
 	)
-	return audience_filter(me, Thread.name, thread_ids) | Thread.name.isin(reached)
+	named = thread_ids(ThreadPerson).where(ThreadPerson.user == me.user)
+	return audience_filter(me, Thread.name, thread_ids) | Thread.name.isin(reached) | Thread.name.isin(named)
 
 
 def feed_query(me, filter: str | None = None, tag: str | None = None, author: str | None = None):
@@ -881,8 +894,9 @@ def set_saved(name: str, saved: bool):
 def create_thread(
 	title: str,
 	content: str,
-	places: list,
+	places: list | None = None,
 	designations: list | None = None,
+	people: list | None = None,
 	tags: list | None = None,
 	reply_policy: Literal["everyone", "posters", "none"] = "everyone",
 	ack_required: bool = False,
@@ -894,17 +908,18 @@ def create_thread(
 	me = get_me()
 	if not me.can_post:
 		frappe.throw(_("You can't start threads"), frappe.PermissionError)
-	if not places:
+	if not places and not people:
 		frappe.throw(_("Pick at least one place"))
-	check_in_area(me, places)
+	check_in_area(me, places or [])
 	tag_names = list(dict.fromkeys(ensure_tag(t) for t in tags or []))
 	thread = frappe.get_doc(
 		{
 			"doctype": "CrecheConnect Thread",
 			"title": title.strip(),
 			"content": content,
-			"places": [{"place": p} for p in places],
+			"places": [{"place": p} for p in places or []],
 			"designations": [{"designation": d} for d in designations or []],
+			"people": [{"user": u} for u in people or []],
 			"tags": [{"tag": t} for t in tag_names],
 			"reply_policy": reply_policy,
 			"ack_required": cint(ack_required),
@@ -1045,7 +1060,7 @@ def remind_poll(thread: str) -> int:
 	):
 		frappe.throw(_("A reminder was already sent in the last hour"))
 	voted = set(frappe.get_all("CrecheConnect Poll Vote", filters={"thread": thread}, pluck="user"))
-	pending = sorted(set(audience_users(doc.places, doc.designations)) - voted - {doc.owner})
+	pending = sorted(doc_audience(doc) - voted - {doc.owner})
 	if not pending:
 		return 0
 	try:

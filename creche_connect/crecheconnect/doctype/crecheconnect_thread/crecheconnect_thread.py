@@ -33,6 +33,9 @@ class CrecheConnectThread(Document):
 		from creche_connect.crecheconnect.doctype.crecheconnect_thread_designation.crecheconnect_thread_designation import (
 			CrecheConnectThreadDesignation,
 		)
+		from creche_connect.crecheconnect.doctype.crecheconnect_thread_person.crecheconnect_thread_person import (
+			CrecheConnectThreadPerson,
+		)
 		from creche_connect.crecheconnect.doctype.crecheconnect_thread_place.crecheconnect_thread_place import (
 			CrecheConnectThreadPlace,
 		)
@@ -46,6 +49,7 @@ class CrecheConnectThread(Document):
 		edited_at: DF.Datetime | None
 		last_activity: DF.Datetime | None
 		name: DF.Int | None
+		people: DF.TableMultiSelect[CrecheConnectThreadPerson]
 		places: DF.TableMultiSelect[CrecheConnectThreadPlace]
 		reply_count: DF.Int
 		reply_policy: DF.Literal["everyone", "posters", "none"]

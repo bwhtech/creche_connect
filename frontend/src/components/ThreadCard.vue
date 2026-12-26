@@ -22,7 +22,7 @@ import ReshareButton from './ReshareButton.vue'
 import SaveButton from './SaveButton.vue'
 import FileViewer from './FileViewer.vue'
 import { __ } from '../lib/translate'
-import { acknowledge, isMobile, online, openFocusedPhoto, shareThread, userById, policyOf, when, withPreviews, fetchLatestReplies } from '../lib/store'
+import { acknowledge, hasAudience, isMobile, online, openFocusedPhoto, shareThread, userById, policyOf, when, withPreviews, fetchLatestReplies } from '../lib/store'
 
 const props = defineProps<{ thread: any; first?: boolean }>()
 const router = useRouter()
@@ -104,7 +104,7 @@ function toggle() {
           <div class="flex items-center gap-1 text-xs text-ink-gray-6">
             <span v-if="userById(thread.authorId).designation" class="truncate">{{ __(userById(thread.authorId).designation) }}{{ isMobile ? '' : ' ·' }}</span>
             <span v-if="!isMobile" class="shrink-0">{{ when(thread.createdAt).fromNow() }}</span>
-            <template v-if="thread.geo?.places?.length">{{ isMobile && !userById(thread.authorId).designation ? '' : '·' }} <AudienceChips :geo="thread.geo" /></template>
+            <template v-if="hasAudience(thread.geo)">{{ isMobile && !userById(thread.authorId).designation ? '' : '·' }} <AudienceChips :geo="thread.geo" /></template>
           </div>
         </div>
       </div>
