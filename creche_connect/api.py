@@ -1,4 +1,5 @@
 import re
+from html import unescape
 from pathlib import Path
 from typing import Literal
 
@@ -394,11 +395,12 @@ def serialize_reply(r, reactions=None) -> dict:
 	}
 
 
-PRIVATE_MEDIA = re.compile(r'src="(/private/files/[^"]+)"')
+def private_media(content: str | None) -> list[str]:
+	return [unescape(url) for url in re.findall(r'src="(/private/files/[^"]+)"', content or "")]
 
 
 def attach_media(thread: str, content: str | None):
-	if urls := PRIVATE_MEDIA.findall(content or ""):
+	if urls := private_media(content):
 		frappe.db.set_value(
 			"File",
 			{"file_url": ["in", urls], "owner": frappe.session.user, "attached_to_name": ["is", "not set"]},
@@ -407,7 +409,7 @@ def attach_media(thread: str, content: str | None):
 
 
 def delete_media(thread: str, content: str | None, owner: str):
-	if urls := PRIVATE_MEDIA.findall(content or ""):
+	if urls := private_media(content):
 		for name in frappe.get_all(
 			"File",
 			filters={

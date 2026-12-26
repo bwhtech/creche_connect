@@ -101,6 +101,38 @@
 	.rich a {
 		@apply text-ink-blue-link underline underline-offset-2;
 	}
+	.rich :is(a[data-attachment], [data-drag-handle] > :is(a, span)) {
+		--file: var(--ink-gray-6);
+		@apply my-0.5 mr-1.5 h-auto min-w-0 select-none rounded-6 border border-outline-gray-2 bg-surface-base px-2.5 py-1.5 align-middle text-sm text-ink-gray-8 no-underline hover:bg-surface-gray-2 active:bg-surface-gray-2 md:py-0.5;
+	}
+	.rich a[data-attachment] {
+		@apply inline-block max-w-44 truncate md:max-w-64;
+	}
+	.rich a[href$='.pdf' i] {
+		--file: var(--ink-red-6);
+	}
+	.rich a:is([href$='.doc' i], [href$='.docx' i]) {
+		--file: var(--ink-blue-6);
+	}
+	.rich a:is([href$='.xls' i], [href$='.xlsx' i]) {
+		--file: var(--ink-green-6);
+	}
+	.rich a[data-attachment]::before {
+		content: '';
+		@apply mr-1.5 inline-block align-[-2px];
+	}
+	.rich a[data-attachment]::before,
+	.rich [data-drag-handle] [class*='paperclip'] {
+		@apply lucide-file-text inline-block size-3.5;
+		color: var(--file);
+	}
+	.rich a:is([href$='.xls' i], [href$='.xlsx' i])[data-attachment]::before,
+	.rich a:is([href$='.xls' i], [href$='.xlsx' i]) [class*='paperclip'] {
+		@apply lucide-file-spreadsheet inline-block size-3.5;
+	}
+	.rich [data-drag-handle] > button {
+		@apply shrink-0 max-md:p-2.5;
+	}
 	.rich audio {
 		@apply my-1 w-full max-w-sm;
 	}
@@ -145,7 +177,18 @@
 }
 
 @media (max-width: 767px) {
-	.thread-card:active:not(:has(:is(button, input, audio, video, img, .cursor-auto):active)) {
+	.rich:not(.thread-card .rich) a[data-attachment] {
+		@apply relative my-1.5 mr-0 block max-w-full whitespace-normal rounded-5 py-[13px] pl-[52px] pr-3;
+	}
+	.rich:not(.thread-card .rich) a[data-attachment]::before {
+		@apply absolute left-4 top-1/2 m-0 size-4 -translate-y-1/2;
+	}
+	.rich:not(.thread-card .rich) a[data-attachment]::after {
+		content: '';
+		@apply absolute left-2 top-1/2 size-8 -translate-y-1/2 rounded-5;
+		background: color-mix(in srgb, var(--file) 12%, transparent);
+	}
+	.thread-card:active:not(:has(:is(button, input, audio, video, img, .cursor-auto, [data-attachment]):active)) {
 		background-color: var(--surface-gray-2);
 		transition: background-color 100ms 60ms;
 	}

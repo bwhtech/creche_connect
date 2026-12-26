@@ -191,8 +191,8 @@ msgstr "पढ़ने की पुष्टि माँगें"
 
 #: frontend/src/components/MediaButtons.vue:85
 #: frontend/src/components/MediaButtons.vue:86
-msgid "Attach PDF, audio or video"
-msgstr "PDF, ऑडियो या वीडियो जोड़ें"
+msgid "Attach PDF, Word, Excel, audio or video"
+msgstr "PDF, Word, Excel, ऑडियो या वीडियो जोड़ें"
 
 #. Label of the audience_section (Section Break) field in DocType
 #. 'CrecheConnect Thread'
@@ -2404,8 +2404,8 @@ msgid "See all"
 msgstr "सभी देखें"
 
 #: frontend/src/lib/editor.ts:6
-msgid "Only PDF files can be attached"
-msgstr "केवल PDF फ़ाइलें जोड़ी जा सकती हैं"
+msgid "Only PDF, Word and Excel files can be attached"
+msgstr "केवल PDF, Word और Excel फ़ाइलें जोड़ी जा सकती हैं"
 
 #: frontend/src/components/AudienceChips.vue
 msgid "Who can see this"
@@ -2640,8 +2640,8 @@ msgid "Pick an answer to vote"
 msgstr "वोट करने के लिए जवाब चुनें"
 
 #: frontend/src/components/MediaButtons.vue
-msgid "Only photos, PDFs, audio and video can be attached"
-msgstr "सिर्फ़ फ़ोटो, PDF, ऑडियो और वीडियो जोड़े जा सकते हैं"
+msgid "Only photos, PDF, Word, Excel, audio and video files can be attached"
+msgstr "सिर्फ़ फ़ोटो, PDF, Word, Excel, ऑडियो और वीडियो फ़ाइलें जोड़ी जा सकती हैं"
 
 #: frontend/src/components/AvatarPicker.vue
 msgid "Could not change your photo"
@@ -2650,6 +2650,10 @@ msgstr "आपकी फ़ोटो नहीं बदली जा सकी"
 #: frontend/src/pages/Resources.vue
 msgid "Could not upload {0}"
 msgstr "{0} अपलोड नहीं हो सका"
+
+#: frontend/src/components/MediaButtons.vue
+msgid "Try again, or delete the file to post."
+msgstr "फिर से कोशिश करें, या पोस्ट करने के लिए फ़ाइल हटाएँ।"
 
 #: frontend/src/pages/Profile.vue
 msgid "Could not load posts"
